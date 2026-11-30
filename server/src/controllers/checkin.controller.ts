@@ -1,0 +1,58 @@
+import { Request, Response, NextFunction } from 'express';
+import { CheckinService } from '../services/checkin.service.js';
+import { ApiResponseHelper } from '../utils/apiResponse.js';
+import { AuthenticatedRequest } from '../types/index.js';
+
+export class CheckinController {
+  // Public endpoint for students scanning wall QR poster
+  static async getPublicProperty(req: Request, res: Response, next: NextFunction): Promise<any> {
+    try {
+      const { propertyId } = req.params;
+      const data = await CheckinService.getPublicProperty(propertyId);
+      return ApiResponseHelper.success(res, data);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  // Public endpoint for submitting student check-in registration
+  static async submitCheckin(req: Request, res: Response, next: NextFunction): Promise<any> {
+    try {
+      const checkin = await CheckinService.submitCheckin(req.body);
+      return ApiResponseHelper.success(
+        res,
+        checkin,
+        'Registration submitted successfully! Please wait for PG owner verification.',
+        201
+      );
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  // Owner protected endpoint: list all student check-ins
+  static async list(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<any> {
+    try {
+      const orgId = req.user?.orgId;
+      if (!orgId) return ApiResponseHelper.badRequest(res, 'Organization context required');
+
+      const { status } = req.query;
+      const checkins = await CheckinService.listCheckins(orgId, status as string | undefined);
+      return ApiResponseHelper.success(res, checkins);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  // Owner protected endpoint: admit student and allocate bed
+  static async admit(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<any> {
+    try {
+      const { id } = req.params;
+      const { bed_id, monthly_rent, deposit } = req.body;
+      const result = await CheckinService.admitStudent(id, bed_id, monthly_rent, deposit);
+      return ApiResponseHelper.success(res, result, 'Student admitted and tenant profile created');
+    } catch (err) {
+      next(err);
+    }
+  }
+}

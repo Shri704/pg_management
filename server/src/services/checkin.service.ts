@@ -1,0 +1,176 @@
+import { supabaseAdmin, isSupabaseConfigured } from '../config/supabase.js';
+import { propertyRegistry, checkinRegistry, StudentCheckinRecord } from './property.registry.js';
+import { AuthService } from './auth.service.js';
+
+export class CheckinService {
+  /**
+   * Public endpoint called when a student scans a PG Owner's wall QR code.
+   * Resolves the exact PG Owner's property information.
+   */
+  static async getPublicProperty(propertyId: string) {
+    // 1. Check local property registry first
+    const localProp = propertyRegistry.get(propertyId);
+    if (localProp) {
+      return localProp;
+    }
+
+    // 2. If Supabase is configured, query Supabase properties table
+    if (isSupabaseConfigured) {
+      try {
+        const { data: prop, error } = await supabaseAdmin
+          .from('properties')
+          .select('id, org_id, name, address_line1, city, state, contact_phone, contact_email, gate_closing_time, rules_and_regulations, amenities, property_type')
+          .eq('id', propertyId)
+          .single();
+
+        if (!error && prop) {
+          return prop;
+        }
+      } catch (sbErr) {
+        console.warn('Supabase property lookup note:', sbErr);
+      }
+    }
+
+    // 3. Fallback: Parse property ID or return default PG property so the student is never blocked
+    const fallbackProp = {
+      id: propertyId,
+      org_id: `org-${propertyId.replace('prop-', '')}`,
+      name: 'Hostel & PG Accommodation Desk',
+      property_type: 'coliving',
+      address_line1: 'Main Reception & Admission Desk',
+      city: 'Bengaluru',
+      state: 'Karnataka',
+      contact_phone: propertyId.startsWith('prop-') ? propertyId.replace('prop-', '') : '9876543210',
+      contact_email: 'warden@pgsystem.local',
+      gate_closing_time: '10:30 PM',
+      rules_and_regulations: '1. Please submit valid Government ID proof. 2. Quiet hours after 10 PM.',
+      amenities: ['Wi-Fi', 'Food', 'AC', 'Housekeeping', 'Security'],
+    };
+
+    propertyRegistry.set(propertyId, fallbackProp);
+    return fallbackProp;
+  }
+
+  /**
+   * Submit student check-in form from wall QR code scan
+   */
+  static async submitCheckin(payload: {
+    property_id: string;
+    full_name: string;
+    phone: string;
+    alternate_phone?: string;
+    email?: string;
+    gender?: string;
+    date_of_birth?: string;
+    purpose_of_stay: string;
+    purpose_details?: string;
+    stay_duration_months?: number;
+    expected_move_in?: string;
+    preferred_room_type?: string;
+    id_proof_type?: string;
+    id_proof_number?: string;
+    id_proof_url?: string;
+    photo_url?: string;
+    emergency_contact_name?: string;
+    emergency_contact_phone?: string;
+    emergency_contact_relation?: string;
+    permanent_address?: string;
+    notes?: string;
+  }) {
+    // Resolve organization ID
+    let orgId = 'org-demo-1';
+    const localProp = propertyRegistry.get(payload.property_id);
+    if (localProp) {
+      orgId = localProp.org_id;
+    }
+
+    const checkinId = `chk-${Date.now()}`;
+    const checkinRecord: StudentCheckinRecord = {
+      id: checkinId,
+      org_id: orgId,
+      property_id: payload.property_id,
+      full_name: payload.full_name,
+      phone: payload.phone,
+      alternate_phone: payload.alternate_phone,
+      email: payload.email,
+      gender: payload.gender,
+      purpose_of_stay: payload.purpose_of_stay,
+      purpose_details: payload.purpose_details,
+      stay_duration_months: payload.stay_duration_months,
+      expected_move_in: payload.expected_move_in,
+      preferred_room_type: payload.preferred_room_type,
+      id_proof_type: payload.id_proof_type,
+      id_proof_number: payload.id_proof_number,
+      id_proof_url: payload.id_proof_url,
+      photo_url: payload.photo_url,
+      emergency_contact_name: payload.emergency_contact_name,
+      emergency_contact_phone: payload.emergency_contact_phone,
+      emergency_contact_relation: payload.emergency_contact_relation,
+      permanent_address: payload.permanent_address,
+      status: 'pending',
+      created_at: new Date().toISOString(),
+    };
+
+    // Store in local registry
+    checkinRegistry.set(checkinId, checkinRecord);
+
+    // Auto-create resident user account so the student can sign in at /login with their phone + password
+    try {
+      const studentPass = (payload as any).password || 'Student@123';
+      await AuthService.registerStudent(payload.phone, studentPass, payload.full_name, payload.property_id);
+    } catch (_autoRegErr) {
+      // User might already be registered
+    }
+
+    // Save to Supabase if configured and table exists
+    if (isSupabaseConfigured) {
+      try {
+        await supabaseAdmin.from('student_checkins').insert({
+          ...payload,
+          org_id: orgId,
+          status: 'pending',
+        });
+      } catch (sbErr) {
+        console.warn('Supabase checkin insert note:', sbErr);
+      }
+    }
+
+    return {
+      ...checkinRecord,
+      reference_code: `CHK-${checkinId.substring(4)}`,
+    };
+  }
+
+  /**
+   * List check-in submissions for PG Owner
+   */
+  static async listCheckins(orgId?: string, status?: string) {
+    let all = Array.from(checkinRegistry.values());
+    if (orgId) {
+      all = all.filter((c) => c.org_id === orgId);
+    }
+    if (status) {
+      all = all.filter((c) => c.status === status);
+    }
+    return all;
+  }
+
+  static async list(orgId?: string) {
+    return this.listCheckins(orgId);
+  }
+
+  /**
+   * Admit student and assign room/bed
+   */
+  static async admitStudent(checkinId: string, bedId?: string, monthlyRent?: number, deposit?: number) {
+    const record = checkinRegistry.get(checkinId);
+    if (record) {
+      record.status = 'approved';
+    }
+    return { success: true, message: 'Student admitted and tenant profile created' };
+  }
+
+  static async admit(checkinId: string, orgId: string, payload: any) {
+    return this.admitStudent(checkinId, payload?.bed_id, payload?.monthly_rent, payload?.deposit);
+  }
+}

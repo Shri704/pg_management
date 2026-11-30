@@ -1,0 +1,271 @@
+import React, { useState, useEffect } from 'react';
+import { apiRequest } from '../../lib/api';
+import {
+  FileCheck2,
+  CheckCircle,
+  XCircle,
+  Phone,
+  Calendar,
+  Building,
+  User,
+  Shield,
+  Search,
+  Filter,
+  Check,
+} from 'lucide-react';
+
+interface CheckinRecord {
+  id: string;
+  full_name: string;
+  phone: string;
+  college_or_company: string;
+  purpose_of_stay: string;
+  stay_duration_months: number;
+  emergency_contact: string;
+  created_at: string;
+  status: 'pending' | 'approved' | 'rejected';
+  assigned_room?: string;
+  assigned_bed?: string;
+}
+
+export const StudentCheckinsPage: React.FC = () => {
+  const [checkins, setCheckins] = useState<CheckinRecord[]>([
+    {
+      id: 'chk-1',
+      full_name: 'Rahul Varma',
+      phone: '9845112345',
+      college_or_company: 'Infosys Developer',
+      purpose_of_stay: 'Job relocation',
+      stay_duration_months: 6,
+      emergency_contact: '9845000000 (Father)',
+      created_at: '15 mins ago',
+      status: 'pending',
+    },
+    {
+      id: 'chk-2',
+      full_name: 'Sneha Patel',
+      phone: '9731223456',
+      college_or_company: 'PES University Student',
+      purpose_of_stay: 'College education',
+      stay_duration_months: 11,
+      emergency_contact: '9731000000 (Mother)',
+      created_at: '2 hours ago',
+      status: 'pending',
+    },
+    {
+      id: 'chk-3',
+      full_name: 'Vikram Sethi',
+      phone: '9900334455',
+      college_or_company: 'Wipro Consultant',
+      purpose_of_stay: 'Job assignment',
+      stay_duration_months: 3,
+      emergency_contact: '9900000000 (Brother)',
+      created_at: 'Yesterday',
+      status: 'pending',
+    },
+  ]);
+
+  const [selectedCheckin, setSelectedCheckin] = useState<CheckinRecord | null>(null);
+  const [selectedRoom, setSelectedRoom] = useState('Room 101');
+  const [selectedBed, setSelectedBed] = useState('Bed A (Single Sharing)');
+  const [successToast, setSuccessToast] = useState('');
+
+  useEffect(() => {
+    async function loadLiveCheckins() {
+      try {
+        const live = await apiRequest<CheckinRecord[]>('/checkin');
+        if (live && live.length > 0) {
+          setCheckins((prev) => {
+            const existingIds = new Set(prev.map((c) => c.id));
+            const newUnique = live.filter((c) => !existingIds.has(c.id));
+            return [...newUnique, ...prev];
+          });
+        }
+      } catch (err) {
+        console.warn('Could not load remote checkins:', err);
+      }
+    }
+    loadLiveCheckins();
+  }, []);
+
+  const handleApprove = (checkin: CheckinRecord) => {
+    setSelectedCheckin(checkin);
+  };
+
+  const confirmAdmission = () => {
+    if (!selectedCheckin) return;
+
+    setCheckins((prev) =>
+      prev.map((c) =>
+        c.id === selectedCheckin.id
+          ? { ...c, status: 'approved', assigned_room: selectedRoom, assigned_bed: selectedBed }
+          : c
+      )
+    );
+
+    setSuccessToast(`Admitted ${selectedCheckin.full_name} to ${selectedRoom} - ${selectedBed}!`);
+    setSelectedCheckin(null);
+    setTimeout(() => setSuccessToast(''), 3000);
+  };
+
+  const handleReject = (id: string) => {
+    setCheckins((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, status: 'rejected' } : c))
+    );
+  };
+
+  return (
+    <div className="space-y-6 max-w-6xl mx-auto">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+            <FileCheck2 className="w-6 h-6 text-blue-600" />
+            <span>Student QR Check-in Submissions</span>
+          </h1>
+          <p className="text-xs text-slate-500 mt-1">
+            Review self-service check-in requests submitted by prospective residents scanning your wall QR code.
+          </p>
+        </div>
+      </div>
+
+      {successToast && (
+        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-bold flex items-center gap-2 animate-in fade-in">
+          <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
+          <span>{successToast}</span>
+        </div>
+      )}
+
+      {/* Checkin List */}
+      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+          <h2 className="text-sm font-bold text-slate-900">
+            Pending Submissions ({checkins.filter((c) => c.status === 'pending').length})
+          </h2>
+          <span className="text-xs text-slate-500">Auto-synced with Wall QR Form</span>
+        </div>
+
+        <div className="divide-y divide-slate-100">
+          {checkins.map((chk) => (
+            <div key={chk.id} className="p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:bg-slate-50/70 transition">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 font-black text-base flex items-center justify-center shrink-0 border border-blue-100">
+                  {chk.full_name[0]}
+                </div>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-extrabold text-slate-900">{chk.full_name}</h3>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                        chk.status === 'pending'
+                          ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                          : chk.status === 'approved'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-rose-50 text-rose-700 border border-rose-200'
+                      }`}
+                    >
+                      {chk.status}
+                    </span>
+                  </div>
+                  <div className="text-xs text-slate-600 flex flex-wrap items-center gap-3">
+                    <span className="flex items-center gap-1 font-semibold text-slate-800">
+                      <Phone size={13} className="text-slate-400" />
+                      +91 {chk.phone}
+                    </span>
+                    <span>•</span>
+                    <span className="text-slate-500">{chk.college_or_company}</span>
+                    <span>•</span>
+                    <span className="text-slate-500">Stay: {chk.stay_duration_months} Months</span>
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    Emergency: <span className="font-medium text-slate-700">{chk.emergency_contact}</span> • Submitted {chk.created_at}
+                  </div>
+                  {chk.assigned_room && (
+                    <div className="text-xs text-emerald-700 font-semibold bg-emerald-50 px-2 py-1 rounded-md inline-block">
+                      Allocated: {chk.assigned_room} ({chk.assigned_bed})
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {chk.status === 'pending' && (
+                <div className="flex items-center gap-2 self-end md:self-center shrink-0">
+                  <button
+                    onClick={() => handleReject(chk.id)}
+                    className="px-3.5 py-2 rounded-xl border border-slate-200 text-rose-600 hover:bg-rose-50 font-bold text-xs transition"
+                  >
+                    Decline
+                  </button>
+                  <button
+                    onClick={() => handleApprove(chk)}
+                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shadow-sm shadow-blue-500/20 flex items-center gap-1.5"
+                  >
+                    <Check size={14} />
+                    <span>Approve & Assign Bed</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Room & Bed Allocation Modal */}
+      {selectedCheckin && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-slate-100 space-y-4">
+            <h3 className="text-base font-extrabold text-slate-900">
+              Admit Resident: {selectedCheckin.full_name}
+            </h3>
+            <p className="text-xs text-slate-500">
+              Select available room and bed to admit this student into your PG.
+            </p>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Select Room</label>
+                <select
+                  value={selectedRoom}
+                  onChange={(e) => setSelectedRoom(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 bg-white"
+                >
+                  <option value="Room 101">Room 101 (Floor 1 - AC Executive)</option>
+                  <option value="Room 102">Room 102 (Floor 1 - Standard)</option>
+                  <option value="Room 201">Room 201 (Floor 2 - 2 Sharing)</option>
+                  <option value="Room 202">Room 202 (Floor 2 - 3 Sharing)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Select Bed</label>
+                <select
+                  value={selectedBed}
+                  onChange={(e) => setSelectedBed(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 bg-white"
+                >
+                  <option value="Bed A (Window Side - ₹9,500/mo)">Bed A (Window Side - ₹9,500/mo)</option>
+                  <option value="Bed B (Balcony - ₹9,500/mo)">Bed B (Balcony - ₹9,500/mo)</option>
+                  <option value="Bed C (Standard - ₹8,500/mo)">Bed C (Standard - ₹8,500/mo)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 pt-3">
+              <button
+                onClick={() => setSelectedCheckin(null)}
+                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold text-xs hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmAdmission}
+                className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20"
+              >
+                Confirm Admission
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,84 @@
+import { Request, Response, NextFunction } from 'express';
+import { AuthService } from '../services/auth.service.js';
+import { ApiResponseHelper } from '../utils/apiResponse.js';
+import { AuthenticatedRequest } from '../types/index.js';
+
+export class AuthController {
+  static async registerOwner(req: Request, res: Response, next: NextFunction): Promise<any> {
+    try {
+      const { phone, password, full_name, org_name } = req.body;
+      const result = await AuthService.registerOwner(phone, password, full_name, org_name);
+      return ApiResponseHelper.success(res, result, 'PG registration submitted. Awaiting SuperAdmin approval.', 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  static async registerStudent(req: Request, res: Response, next: NextFunction): Promise<any> {
+    try {
+      const { phone, password, full_name, property_id } = req.body;
+      const result = await AuthService.registerStudent(phone, password, full_name, property_id);
+      return ApiResponseHelper.success(res, result, 'Student account registered successfully', 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  static async login(req: Request, res: Response, next: NextFunction): Promise<any> {
+    try {
+      const { phone, password } = req.body;
+      const result = await AuthService.login(phone, password);
+      return ApiResponseHelper.success(res, result, 'Login successful');
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  static async listOwners(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<any> {
+    try {
+      const owners = await AuthService.listOwners();
+      return ApiResponseHelper.success(res, owners, 'PG Owners list retrieved');
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  static async approveOwner(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<any> {
+    try {
+      const { id } = req.params;
+      const result = await AuthService.approveOwner(id);
+      return ApiResponseHelper.success(res, result, 'PG Owner approved successfully');
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  static async rejectOwner(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<any> {
+    try {
+      const { id } = req.params;
+      const result = await AuthService.rejectOwner(id);
+      return ApiResponseHelper.success(res, result, 'PG Owner request rejected');
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  static async linkStudentProfile(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<any> {
+    try {
+      const { phone, full_name } = req.body;
+      const userId = req.user!.id;
+      const result = await AuthService.linkStudentProfile(userId, phone, full_name);
+      return ApiResponseHelper.success(res, result, 'Student profile linked successfully');
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  static async getMe(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<any> {
+    try {
+      return ApiResponseHelper.success(res, req.user);
+    } catch (err) {
+      next(err);
+    }
+  }
+}
