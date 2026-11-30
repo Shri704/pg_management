@@ -10,6 +10,7 @@
     "start": "node server/dist/index.js",
     "build:server": "cd server && npm install && npm run build",
     "build:web": "cd web && npm install && npm run build",
+    "vercel-build": "cd web && npm install && npm run build",
     "start:server": "node server/dist/index.js"
   },
   "engines": {
