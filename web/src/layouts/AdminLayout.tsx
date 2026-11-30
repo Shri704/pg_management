@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { authService } from '../services/auth.service';
 import {
   LayoutDashboard,
   Building2,
@@ -13,18 +14,26 @@ import {
 
 export const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
+  const currentUser = authService.getCurrentUser();
+
+  useEffect(() => {
+    if (!currentUser || currentUser.role !== 'super_admin') {
+      navigate('/login');
+    }
+  }, [currentUser, navigate]);
 
   const handleSignOut = async () => {
+    authService.logout();
     await supabase.auth.signOut();
     navigate('/login');
   };
 
   const navItems = [
-    { label: 'Overview', to: '/', icon: LayoutDashboard },
-    { label: 'PG Businesses', to: '/owners', icon: Building2 },
-    { label: 'Subscriptions', to: '/subscriptions', icon: CreditCard },
-    { label: 'SaaS Plans', to: '/plans', icon: Layers },
-    { label: 'Security & Audit', to: '/audit', icon: Shield },
+    { label: 'Overview', to: '/admin', icon: LayoutDashboard, end: true },
+    { label: 'PG Businesses & Approvals', to: '/admin/owners', icon: Building2 },
+    { label: 'Subscriptions', to: '/admin/subscriptions', icon: CreditCard },
+    { label: 'SaaS Plans', to: '/admin/plans', icon: Layers },
+    { label: 'Security & Audit', to: '/admin/audit', icon: Shield },
   ];
 
   return (
@@ -53,6 +62,7 @@ export const AdminLayout: React.FC = () => {
                 <NavLink
                   key={item.to}
                   to={item.to}
+                  end={item.end}
                   className={({ isActive }) =>
                     `flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
                       isActive

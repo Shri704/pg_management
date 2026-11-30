@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { authService } from '../services/auth.service';
 import {
@@ -20,13 +20,19 @@ export const OwnerLayout: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const currentUser = authService.getCurrentUser();
 
+  useEffect(() => {
+    if (!currentUser || (currentUser.role !== 'owner' && currentUser.role !== 'super_admin')) {
+      navigate('/login');
+    }
+  }, [currentUser, navigate]);
+
   const handleSignOut = () => {
     authService.logout();
-    navigate('/login?role=owner');
+    navigate('/login');
   };
 
   const navItems = [
-    { label: 'Dashboard', to: '/owner/dashboard', icon: LayoutDashboard },
+    { label: 'Dashboard', to: '/owner/dashboard', icon: LayoutDashboard, end: true },
     { label: 'Wall QR Posters', to: '/owner/qr-poster', icon: QrCode },
     { label: 'Student Check-ins', to: '/owner/checkins', icon: FileCheck2 },
     { label: 'Properties & Beds', to: '/owner/properties', icon: Building2 },
@@ -61,6 +67,7 @@ export const OwnerLayout: React.FC = () => {
                 <NavLink
                   key={item.to}
                   to={item.to}
+                  end={item.end}
                   className={({ isActive }) =>
                     `flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition ${
                       isActive

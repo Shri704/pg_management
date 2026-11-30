@@ -36,13 +36,13 @@ export const StudentDashboardPage: React.FC = () => {
 
   useEffect(() => {
     if (!currentUser) {
-      navigate('/login?role=tenant');
+      navigate('/login');
     }
   }, [currentUser, navigate]);
 
   const handleSignOut = () => {
     authService.logout();
-    navigate('/login?role=tenant');
+    navigate('/login');
   };
 
   const handlePayRent = () => {

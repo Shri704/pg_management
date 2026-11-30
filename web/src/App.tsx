@@ -6,6 +6,7 @@ import { OwnerAuthPage } from './pages/auth/OwnerAuthPage';
 import { StudentAuthPage } from './pages/student/StudentAuthPage';
 import { StudentCheckinPage } from './pages/checkin/StudentCheckinPage';
 import { StudentDashboardPage } from './pages/student/StudentDashboardPage';
+import { authService } from './services/auth.service';
 
 // Super Admin Layout & Pages
 import { AdminLayout } from './layouts/AdminLayout';
@@ -24,6 +25,15 @@ import { OwnerTenantsPage } from './pages/owner/OwnerTenantsPage';
 // Global PWA Install Modal Prompt
 import { InstallPwaModal } from './components/InstallPwaModal';
 
+// Smart router to redirect /dashboard to the user's specific portal
+const SmartDashboardRedirect: React.FC = () => {
+  const user = authService.getCurrentUser();
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.role === 'super_admin') return <Navigate to="/admin" replace />;
+  if (user.role === 'owner') return <Navigate to="/owner/dashboard" replace />;
+  return <Navigate to="/student/dashboard" replace />;
+};
+
 export const App: React.FC = () => {
   return (
     <BrowserRouter>
@@ -37,9 +47,13 @@ export const App: React.FC = () => {
         {/* Unified Role-Based Login (Phone + Password for All Roles) */}
         <Route path="/login" element={<LoginPage />} />
 
+        {/* Smart Dynamic Dashboard Route */}
+        <Route path="/dashboard" element={<SmartDashboardRedirect />} />
+
         {/* Student & Resident Portal */}
-        <Route path="/student/login" element={<StudentAuthPage />} />
-        <Route path="/student/register" element={<StudentAuthPage />} />
+        <Route path="/student" element={<Navigate to="/student/dashboard" replace />} />
+        <Route path="/student/login" element={<StudentCheckinPage />} />
+        <Route path="/student/register" element={<StudentCheckinPage />} />
         <Route path="/student/dashboard" element={<StudentDashboardPage />} />
 
         {/* Public Student QR Check-In Website (When students scan wall QR code) */}
@@ -47,8 +61,9 @@ export const App: React.FC = () => {
         <Route path="/checkin" element={<StudentCheckinPage />} />
 
         {/* PG Owner Web Auth */}
-        <Route path="/owner/login" element={<OwnerAuthPage />} />
+        <Route path="/owner/login" element={<LoginPage />} />
         <Route path="/owner/register" element={<OwnerAuthPage />} />
+        <Route path="/register" element={<Navigate to="/owner/register" replace />} />
 
         {/* PG Owner Management Suite */}
         <Route path="/owner" element={<OwnerLayout />}>
@@ -60,6 +75,13 @@ export const App: React.FC = () => {
           <Route path="tenants" element={<OwnerTenantsPage />} />
         </Route>
 
+        {/* Direct Owner Shortcuts */}
+        <Route path="/qr-poster" element={<Navigate to="/owner/qr-poster" replace />} />
+        <Route path="/qr" element={<Navigate to="/owner/qr-poster" replace />} />
+        <Route path="/checkins" element={<Navigate to="/owner/checkins" replace />} />
+        <Route path="/properties" element={<Navigate to="/owner/properties" replace />} />
+        <Route path="/tenants" element={<Navigate to="/owner/tenants" replace />} />
+
         {/* Super Admin / Developer Control Center */}
         <Route path="/admin/login" element={<LoginPage />} />
         <Route path="/admin" element={<AdminLayout />}>
@@ -70,6 +92,13 @@ export const App: React.FC = () => {
           <Route path="audit" element={<DashboardPage />} />
         </Route>
 
+        {/* Direct Admin Shortcuts */}
+        <Route path="/owners" element={<Navigate to="/admin/owners" replace />} />
+        <Route path="/plans" element={<Navigate to="/admin/plans" replace />} />
+        <Route path="/subscriptions" element={<Navigate to="/admin/subscriptions" replace />} />
+        <Route path="/audit" element={<Navigate to="/admin/audit" replace />} />
+
+        {/* Fallback to Home */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
