@@ -324,6 +324,31 @@ export class AuthService {
   }
 
   /**
+   * SuperAdmin: Delete PG Owner & Organization
+   */
+  static async deleteOwner(ownerId: string) {
+    let foundPhone = '';
+    let foundOrgName = '';
+
+    for (const [phone, user] of userRegistry.entries()) {
+      if (user.id === ownerId || user.phone === ownerId) {
+        foundPhone = phone;
+        foundOrgName = user.orgName || user.full_name;
+        break;
+      }
+    }
+
+    if (foundPhone) {
+      userRegistry.delete(foundPhone);
+    }
+
+    return {
+      success: true,
+      message: `PG Owner "${foundOrgName || ownerId}" deleted successfully.`,
+    };
+  }
+
+  /**
    * Register a Student / Resident account (called during Wall QR Check-in)
    */
   static async registerStudent(phone: string, password: string, fullName: string, propertyId?: string) {

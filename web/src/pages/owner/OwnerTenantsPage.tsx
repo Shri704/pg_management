@@ -15,6 +15,7 @@ import {
   FileText,
   Printer,
   UserCheck,
+  Trash2,
 } from 'lucide-react';
 
 export const OwnerTenantsPage: React.FC = () => {
@@ -31,6 +32,14 @@ export const OwnerTenantsPage: React.FC = () => {
     setResidents(pgDataService.getResidents());
     setToast(`Updated police status for resident!`);
     setTimeout(() => setToast(''), 3000);
+  };
+
+  const handleDeleteResident = (id: string, name: string) => {
+    if (!confirm(`Are you sure you want to vacate and remove resident "${name}"? This will free up their allotted bed.`)) return;
+    pgDataService.deleteResident(id);
+    setResidents(pgDataService.getResidents());
+    setToast(`Resident "${name}" vacated & removed. Bed is now available!`);
+    setTimeout(() => setToast(''), 3500);
   };
 
   const filtered = residents.filter(
@@ -149,13 +158,22 @@ export const OwnerTenantsPage: React.FC = () => {
                     </span>
                   </td>
                   <td className="p-4 pr-6 text-right">
-                    <Link
-                      to="/owner/police-verification"
-                      className="px-3 py-1.5 rounded-xl border border-slate-200 text-blue-600 hover:bg-blue-50 font-bold text-[11px] transition inline-flex items-center gap-1"
-                    >
-                      <FileText size={13} />
-                      <span>Form C</span>
-                    </Link>
+                    <div className="flex items-center justify-end gap-2">
+                      <Link
+                        to="/owner/police-verification"
+                        className="px-3 py-1.5 rounded-xl border border-slate-200 text-blue-600 hover:bg-blue-50 font-bold text-[11px] transition inline-flex items-center gap-1"
+                      >
+                        <FileText size={13} />
+                        <span>Form C</span>
+                      </Link>
+                      <button
+                        onClick={() => handleDeleteResident(t.id, t.full_name)}
+                        className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition border border-transparent hover:border-rose-200"
+                        title="Vacate / Delete Resident"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

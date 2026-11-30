@@ -12,6 +12,7 @@ import {
   UserCheck,
   Check,
   Search,
+  Trash2,
 } from 'lucide-react';
 
 export const OwnersPage: React.FC = () => {
@@ -65,6 +66,21 @@ export const OwnersPage: React.FC = () => {
       setTimeout(() => setToast(''), 4000);
     } catch (err: any) {
       alert(err.message || 'Rejection failed');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleDelete = async (id: string, name: string) => {
+    if (!confirm(`Are you sure you want to permanently delete PG "${name}"?`)) return;
+    setActionLoading(id);
+    try {
+      await adminService.deleteOwner(id);
+      setToast(`PG "${name}" has been permanently removed.`);
+      setOwners((prev) => prev.filter((o) => o.id !== id));
+      setTimeout(() => setToast(''), 4000);
+    } catch (err: any) {
+      alert(err.message || 'Deletion failed');
     } finally {
       setActionLoading(null);
     }
@@ -141,7 +157,15 @@ export const OwnersPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5 self-end md:self-center shrink-0">
+                <div className="flex items-center gap-2 self-end md:self-center shrink-0">
+                  <button
+                    onClick={() => handleDelete(owner.id, owner.orgName || owner.full_name)}
+                    disabled={actionLoading === owner.id}
+                    className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition border border-transparent hover:border-rose-200"
+                    title="Delete Request"
+                  >
+                    <Trash2 size={16} />
+                  </button>
                   <button
                     onClick={() => handleReject(owner.id, owner.orgName || owner.full_name)}
                     disabled={actionLoading === owner.id}
@@ -188,7 +212,8 @@ export const OwnersPage: React.FC = () => {
                 <th className="py-3.5 px-6">Owner & Contact</th>
                 <th className="py-3.5 px-6">Property Code</th>
                 <th className="py-3.5 px-6">Approved Date</th>
-                <th className="py-3.5 px-6 text-right">Status</th>
+                <th className="py-3.5 px-6">Status</th>
+                <th className="py-3.5 px-6 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -208,10 +233,20 @@ export const OwnersPage: React.FC = () => {
                     {owner.propertyId || `prop-${owner.phone}`}
                   </td>
                   <td className="py-4 px-6 text-slate-500">{formatDate(owner.created_at)}</td>
-                  <td className="py-4 px-6 text-right">
+                  <td className="py-4 px-6">
                     <span className="bg-emerald-50 text-emerald-700 font-bold px-2.5 py-0.5 rounded-full text-[10px] border border-emerald-200">
                       APPROVED
                     </span>
+                  </td>
+                  <td className="py-4 px-6 text-right">
+                    <button
+                      onClick={() => handleDelete(owner.id, owner.orgName || owner.full_name)}
+                      disabled={actionLoading === owner.id}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition border border-transparent hover:border-rose-200"
+                      title="Delete PG"
+                    >
+                      <Trash2 size={16} />
+                    </button>
                   </td>
                 </tr>
               ))}

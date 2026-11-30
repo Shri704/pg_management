@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { authService } from '../services/auth.service';
 import {
@@ -9,16 +9,12 @@ import {
   FileCheck2,
   Receipt,
   LogOut,
-  Smartphone,
-  Menu,
-  X,
   Sparkles,
   ShieldCheck,
 } from 'lucide-react';
 
 export const OwnerLayout: React.FC = () => {
   const navigate = useNavigate();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const currentUser = authService.getCurrentUser();
 
   useEffect(() => {
@@ -33,18 +29,18 @@ export const OwnerLayout: React.FC = () => {
   };
 
   const navItems = [
-    { label: 'Dashboard', to: '/owner/dashboard', icon: LayoutDashboard, end: true },
-    { label: 'Wall QR Posters', to: '/owner/qr-poster', icon: QrCode },
-    { label: 'Student Check-ins', to: '/owner/checkins', icon: FileCheck2 },
-    { label: 'Rooms & Beds', to: '/owner/properties', icon: Building2 },
-    { label: 'Residents & Rent', to: '/owner/tenants', icon: Users },
-    { label: 'Police Verification', to: '/owner/police-verification', icon: ShieldCheck },
+    { label: 'Dashboard', shortLabel: 'Home', to: '/owner/dashboard', icon: LayoutDashboard, end: true },
+    { label: 'Rooms & Beds', shortLabel: 'Rooms', to: '/owner/properties', icon: Building2 },
+    { label: 'Student Check-ins', shortLabel: 'Check-ins', to: '/owner/checkins', icon: FileCheck2 },
+    { label: 'Residents & Rent', shortLabel: 'Residents', to: '/owner/tenants', icon: Users },
+    { label: 'Wall QR Posters', shortLabel: 'Wall QR', to: '/owner/qr-poster', icon: QrCode },
+    { label: 'Police Verification', shortLabel: 'Police', to: '/owner/police-verification', icon: ShieldCheck },
   ];
 
   return (
     <div className="flex h-screen bg-slate-50 font-sans overflow-hidden">
-      {/* Desktop Sidebar */}
-      <aside className="hidden md:flex w-64 bg-slate-900 text-white flex-col justify-between border-r border-slate-800">
+      {/* Desktop Sidebar (Only visible on screens >= 768px) */}
+      <aside className="hidden md:flex w-64 bg-slate-900 text-white flex-col justify-between border-r border-slate-800 shrink-0">
         <div>
           {/* Logo */}
           <div className="p-5 border-b border-slate-800 flex items-center space-x-3">
@@ -109,22 +105,24 @@ export const OwnerLayout: React.FC = () => {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
         {/* Top Navbar */}
-        <header className="h-16 bg-white border-b border-slate-200 px-4 md:px-8 flex items-center justify-between shrink-0">
+        <header className="h-16 bg-white border-b border-slate-200 px-4 md:px-8 flex items-center justify-between shrink-0 shadow-xs">
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100"
-            >
-              {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
-            </button>
-            <div className="text-sm font-bold text-slate-800 hidden sm:block">
-              {currentUser?.orgName || 'Hostel Operations Portal'}
+            <div className="md:hidden w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-black text-xs shadow-sm">
+              PG
+            </div>
+            <div>
+              <div className="text-sm font-bold text-slate-800 leading-tight">
+                {currentUser?.orgName || 'Hostel Operations Portal'}
+              </div>
+              <div className="text-[10px] text-emerald-600 font-semibold md:hidden">
+                ● Active Session
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <NavLink
               to="/owner/police-verification"
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100 transition border border-rose-200"
@@ -151,45 +149,57 @@ export const OwnerLayout: React.FC = () => {
                 </div>
                 <div className="text-[10px] text-emerald-600 font-semibold mt-0.5">● Active Session</div>
               </div>
+              <button
+                onClick={handleSignOut}
+                className="md:hidden p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                title="Sign Out"
+              >
+                <LogOut size={18} />
+              </button>
             </div>
           </div>
         </header>
 
-        {/* Mobile Navigation Drawer */}
-        {mobileMenuOpen && (
-          <div className="md:hidden bg-slate-900 text-white p-4 border-b border-slate-800 space-y-1 z-30">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={({ isActive }) =>
-                    `flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition ${
-                      isActive ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
-                    }`
-                  }
-                >
-                  <Icon size={18} />
-                  <span>{item.label}</span>
-                </NavLink>
-              );
-            })}
-            <button
-              onClick={handleSignOut}
-              className="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-500/10 w-full transition mt-2"
-            >
-              <LogOut size={18} />
-              <span>Sign Out</span>
-            </button>
-          </div>
-        )}
-
-        {/* Dynamic Page Outlet */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-8">
+        {/* Dynamic Page Outlet with bottom padding on mobile for the bottom nav */}
+        <main className="flex-1 overflow-y-auto p-4 md:p-8 pb-24 md:pb-8">
           <Outlet />
         </main>
+
+        {/* Modern Mobile Bottom Navigation Bar (Docked at bottom of screen) */}
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200/90 py-1.5 px-1 flex items-center justify-around shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  `flex flex-col items-center justify-center flex-1 py-1 px-0.5 rounded-xl transition ${
+                    isActive
+                      ? 'text-blue-600 font-bold'
+                      : 'text-slate-400 hover:text-slate-600 font-medium'
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <div
+                      className={`p-1.5 rounded-xl transition ${
+                        isActive ? 'bg-blue-50 text-blue-600 scale-105' : 'text-slate-400'
+                      }`}
+                    >
+                      <Icon size={19} />
+                    </div>
+                    <span className="text-[10px] mt-0.5 tracking-tight leading-none text-center truncate max-w-full">
+                      {item.shortLabel}
+                    </span>
+                  </>
+                )}
+              </NavLink>
+            );
+          })}
+        </nav>
       </div>
     </div>
   );

@@ -42,3 +42,4 @@ authRouter.get('/me', authMiddleware, AuthController.getMe);
 authRouter.get('/owners', authMiddleware, requireRole('super_admin'), AuthController.listOwners);
 authRouter.post('/owners/:id/approve', authMiddleware, requireRole('super_admin'), AuthController.approveOwner);
 authRouter.post('/owners/:id/reject', authMiddleware, requireRole('super_admin'), AuthController.rejectOwner);
+authRouter.delete('/owners/:id', authMiddleware, requireRole('super_admin'), AuthController.deleteOwner);

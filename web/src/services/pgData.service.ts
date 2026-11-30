@@ -204,6 +204,33 @@ export const pgDataService = {
     localStorage.setItem(STORAGE_KEY_RESIDENTS, JSON.stringify(residents));
   },
 
+  deleteResident(residentId: string): void {
+    const residents = this.getResidents().filter((r) => r.id !== residentId);
+    this.saveResidents(residents);
+
+    // Free up the bed in the room if this resident was allotted a bed
+    const rooms = this.getRooms();
+    let changed = false;
+    rooms.forEach((r) => {
+      r.beds.forEach((b) => {
+        if (b.tenant_id === residentId) {
+          b.status = 'available';
+          delete b.tenant_id;
+          delete b.tenant_name;
+          delete b.tenant_phone;
+          delete b.allotted_date;
+          changed = true;
+        }
+      });
+      if (changed) {
+        r.occupied_beds = r.beds.filter((b) => b.status === 'occupied').length;
+      }
+    });
+    if (changed) {
+      this.saveRooms(rooms);
+    }
+  },
+
   updatePoliceVerificationStatus(residentId: string, status: 'Verified' | 'Pending Submission' | 'Submitted to Station'): void {
     const residents = this.getResidents().map((r) =>
       r.id === residentId ? { ...r, police_verification_status: status } : r

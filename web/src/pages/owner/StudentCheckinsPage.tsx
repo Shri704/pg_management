@@ -16,6 +16,7 @@ import {
   Check,
   Bed,
   ShieldCheck,
+  Trash2,
 } from 'lucide-react';
 
 interface CheckinRecord {
@@ -112,6 +113,13 @@ export const StudentCheckinsPage: React.FC = () => {
     );
   };
 
+  const handleDeleteCheckin = (id: string) => {
+    if (!confirm('Are you sure you want to delete this check-in request?')) return;
+    setCheckins((prev) => prev.filter((c) => c.id !== id));
+    setSuccessToast('Check-in request removed.');
+    setTimeout(() => setSuccessToast(''), 3000);
+  };
+
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -196,23 +204,32 @@ export const StudentCheckinsPage: React.FC = () => {
                 </div>
               </div>
 
-              {chk.status === 'pending' && (
-                <div className="flex items-center gap-2 self-end md:self-center shrink-0">
-                  <button
-                    onClick={() => handleReject(chk.id)}
-                    className="px-3.5 py-2 rounded-xl border border-slate-200 text-rose-600 hover:bg-rose-50 font-bold text-xs transition"
-                  >
-                    Decline
-                  </button>
-                  <button
-                    onClick={() => handleApprove(chk)}
-                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shadow-sm shadow-blue-500/20 flex items-center gap-1.5"
-                  >
-                    <Check size={14} />
-                    <span>Approve & Assign Bed</span>
-                  </button>
-                </div>
-              )}
+              <div className="flex items-center gap-2 self-end md:self-center shrink-0">
+                <button
+                  onClick={() => handleDeleteCheckin(chk.id)}
+                  className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition border border-transparent hover:border-rose-200"
+                  title="Delete Check-in Request"
+                >
+                  <Trash2 size={16} />
+                </button>
+                {chk.status === 'pending' && (
+                  <>
+                    <button
+                      onClick={() => handleReject(chk.id)}
+                      className="px-3.5 py-2 rounded-xl border border-slate-200 text-rose-600 hover:bg-rose-50 font-bold text-xs transition"
+                    >
+                      Decline
+                    </button>
+                    <button
+                      onClick={() => handleApprove(chk)}
+                      className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shadow-sm shadow-blue-500/20 flex items-center gap-1.5"
+                    >
+                      <Check size={14} />
+                      <span>Approve & Assign Bed</span>
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           ))}
         </div>

@@ -64,6 +64,12 @@ export const adminService = {
     });
   },
 
+  async deleteOwner(ownerId: string) {
+    return await apiRequest(`/auth/owners/${ownerId}`, {
+      method: 'DELETE',
+    });
+  },
+
   async getSubscriptionPlans() {
     return [
       {
