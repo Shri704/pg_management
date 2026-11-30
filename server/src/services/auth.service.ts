@@ -19,49 +19,8 @@ export interface StoredUser {
   created_at: string;
 }
 
-// In-memory persistent user registry for reliable immediate operation
+// User registry for registered PG owners and residents (SuperAdmin is authenticated via environment credentials)
 export const userRegistry: Map<string, StoredUser> = new Map();
-
-// Initialize demo PG owner (pre-approved)
-userRegistry.set('9876543210', {
-  id: 'owner-demo-1',
-  phone: '9876543210',
-  password: 'Owner@123',
-  full_name: 'Rajesh Kumar',
-  role: 'owner',
-  orgId: 'org-demo-1',
-  orgName: 'Royal Luxury PG',
-  propertyId: 'prop-9876543210',
-  status: 'active',
-  created_at: '2026-11-20T10:00:00.000Z',
-});
-
-// Initialize demo resident
-userRegistry.set('9123456789', {
-  id: 'resident-demo-1',
-  phone: '9123456789',
-  password: 'Student@123',
-  full_name: 'Aarav Sharma',
-  role: 'tenant',
-  orgId: 'org-demo-1',
-  propertyId: 'prop-9876543210',
-  status: 'active',
-  created_at: '2026-11-22T10:00:00.000Z',
-});
-
-// Seed a pending demo PG owner so SuperAdmin can test 1-click approval right away!
-userRegistry.set('9111222333', {
-  id: 'owner-pending-1',
-  phone: '9111222333',
-  password: 'Owner@123',
-  full_name: 'Suresh Babu',
-  role: 'owner',
-  orgId: 'org-9111222333',
-  orgName: 'Galaxy Living Luxury PG',
-  propertyId: 'prop-9111222333',
-  status: 'pending_approval',
-  created_at: new Date(Date.now() - 3600000 * 2).toISOString(),
-});
 
 export class AuthService {
   /**

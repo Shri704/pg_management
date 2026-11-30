@@ -33,41 +33,7 @@ interface CheckinRecord {
 }
 
 export const StudentCheckinsPage: React.FC = () => {
-  const [checkins, setCheckins] = useState<CheckinRecord[]>([
-    {
-      id: 'chk-1',
-      full_name: 'Rahul Varma',
-      phone: '9845112345',
-      college_or_company: 'Infosys Developer',
-      purpose_of_stay: 'Job relocation',
-      stay_duration_months: 6,
-      emergency_contact: '9845000000 (Father)',
-      created_at: '15 mins ago',
-      status: 'pending',
-    },
-    {
-      id: 'chk-2',
-      full_name: 'Sneha Patel',
-      phone: '9731223456',
-      college_or_company: 'PES University Student',
-      purpose_of_stay: 'College education',
-      stay_duration_months: 11,
-      emergency_contact: '9731000000 (Mother)',
-      created_at: '2 hours ago',
-      status: 'pending',
-    },
-    {
-      id: 'chk-3',
-      full_name: 'Vikram Sethi',
-      phone: '9900334455',
-      college_or_company: 'Wipro Consultant',
-      purpose_of_stay: 'Job assignment',
-      stay_duration_months: 3,
-      emergency_contact: '9900000000 (Brother)',
-      created_at: 'Yesterday',
-      status: 'pending',
-    },
-  ]);
+  const [checkins, setCheckins] = useState<CheckinRecord[]>([]);
 
   const [selectedCheckin, setSelectedCheckin] = useState<CheckinRecord | null>(null);
   const [vacantBeds, setVacantBeds] = useState<ReturnType<typeof pgDataService.getVacantBeds>>([]);
@@ -176,8 +142,19 @@ export const StudentCheckinsPage: React.FC = () => {
           <span className="text-xs text-slate-500">Auto-synced with Wall QR Form</span>
         </div>
 
-        <div className="divide-y divide-slate-100">
-          {checkins.map((chk) => (
+        {checkins.length === 0 ? (
+          <div className="p-12 text-center text-xs text-slate-400 space-y-2">
+            <div className="w-12 h-12 rounded-2xl bg-slate-50 text-slate-400 flex items-center justify-center mx-auto">
+              <FileCheck2 size={24} />
+            </div>
+            <p className="font-bold text-slate-600">No student check-in submissions yet.</p>
+            <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
+              Print your Wall QR Poster from the sidebar and place it at your PG entrance. When walk-in students scan and submit their details, they will appear here in real-time.
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {checkins.map((chk) => (
             <div key={chk.id} className="p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:bg-slate-50/70 transition">
               <div className="flex items-start gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 font-black text-base flex items-center justify-center shrink-0 border border-blue-100">
@@ -239,6 +216,7 @@ export const StudentCheckinsPage: React.FC = () => {
             </div>
           ))}
         </div>
+        )}
       </div>
 
       {/* Room & Bed Allocation Modal */}

@@ -44,38 +44,12 @@ export const adminService = {
 
   async getOwners(): Promise<AdminOwnerRecord[]> {
     try {
-      // 1. Fetch from backend API
+      // Fetch dynamic registered owners from backend API
       const owners = await apiRequest<AdminOwnerRecord[]>('/auth/owners');
-      if (owners && owners.length > 0) {
-        return owners;
-      }
+      return owners || [];
     } catch (_err) {
-      // Fallback
+      return [];
     }
-
-    // Default mock list if offline
-    return [
-      {
-        id: 'owner-pending-1',
-        phone: '9111222333',
-        full_name: 'Suresh Babu',
-        role: 'owner',
-        orgName: 'Galaxy Living Luxury PG',
-        propertyId: 'prop-9111222333',
-        status: 'pending_approval',
-        created_at: new Date(Date.now() - 3600000 * 2).toISOString(),
-      },
-      {
-        id: 'owner-demo-1',
-        phone: '9876543210',
-        full_name: 'Rajesh Kumar',
-        role: 'owner',
-        orgName: 'Royal Luxury PG & Coliving',
-        propertyId: 'prop-9876543210',
-        status: 'active',
-        created_at: '2026-11-20T10:00:00.000Z',
-      },
-    ];
   },
 
   async approveOwner(ownerId: string) {

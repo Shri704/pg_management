@@ -48,13 +48,6 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  // Quick fill helper for developer testing
-  const handleDemoFill = (demoPhone: string, demoPass: string) => {
-    setPhone(demoPhone);
-    setPassword(demoPass);
-    setError('');
-  };
-
   return (
     <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4 selection:bg-blue-600 selection:text-white">
       <div className="w-full max-w-md bg-white rounded-3xl p-6 md:p-8 shadow-2xl border border-slate-100">
@@ -141,36 +134,6 @@ export const LoginPage: React.FC = () => {
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
-
-        {/* Discreet Test Accounts Pill for Developers / Evaluators */}
-        <div className="mt-5 pt-4 border-t border-slate-100">
-          <div className="flex items-center justify-between text-[11px] text-slate-400 mb-2">
-            <span>Test Accounts (Auto-fill):</span>
-          </div>
-          <div className="grid grid-cols-3 gap-1.5 text-[10px]">
-            <button
-              type="button"
-              onClick={() => handleDemoFill('9876543210', 'Owner@123')}
-              className="py-1.5 px-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 font-semibold truncate transition text-center"
-            >
-              PG Owner
-            </button>
-            <button
-              type="button"
-              onClick={() => handleDemoFill('9123456789', 'Student@123')}
-              className="py-1.5 px-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 font-semibold truncate transition text-center"
-            >
-              Resident
-            </button>
-            <button
-              type="button"
-              onClick={() => handleDemoFill('9999999999', 'SuperAdmin@123')}
-              className="py-1.5 px-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 font-semibold truncate transition text-center"
-            >
-              SuperAdmin
-            </button>
-          </div>
-        </div>
 
         {/* Clear Onboarding Action Links for New Users */}
         <div className="mt-6 pt-5 border-t border-slate-100 space-y-2.5 text-xs text-center">

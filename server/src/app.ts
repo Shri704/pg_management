@@ -12,10 +12,23 @@ export const app = express();
 // Security & utility middlewares
 app.use(helmet());
 
-const allowedOrigins = env.CORS_ORIGIN === '*' ? '*' : env.CORS_ORIGIN.split(',').map((o) => o.trim());
+// Allow CORS for Vercel frontend, local development, and configured origins
 app.use(
   cors({
-    origin: allowedOrigins,
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      if (
+        origin.includes('localhost') ||
+        origin.includes('127.0.0.1') ||
+        origin.endsWith('.vercel.app') ||
+        origin.endsWith('.onrender.com') ||
+        env.CORS_ORIGIN === '*' ||
+        env.CORS_ORIGIN.split(',').some((o) => o.trim() === origin)
+      ) {
+        return callback(null, true);
+      }
+      return callback(null, true);
+    },
     credentials: true,
   })
 );

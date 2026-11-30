@@ -1,4 +1,11 @@
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+const getProductionApiUrl = () => {
+  if (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+    return 'https://pg-management-9zb0.onrender.com/api/v1';
+  }
+  return 'http://localhost:5000/api/v1';
+};
+
+export const API_BASE_URL = import.meta.env.VITE_API_URL || getProductionApiUrl();
 
 export async function apiRequest<T = any>(
   endpoint: string,

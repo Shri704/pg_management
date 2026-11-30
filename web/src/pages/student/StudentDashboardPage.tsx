@@ -123,33 +123,33 @@ export const StudentDashboardPage: React.FC = () => {
                 <div className="inline-flex items-center gap-1 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider mb-1">
                   ● Active Resident
                 </div>
-                <h2 className="text-xl font-black text-white">{currentUser?.full_name || 'Aarav Sharma'}</h2>
-                <p className="text-xs text-slate-300">Tenant Code: <span className="font-mono font-bold text-white">PG-RES-2026-08</span></p>
+                <h2 className="text-xl font-black text-white">{currentUser?.full_name || 'Resident'}</h2>
+                <p className="text-xs text-slate-300">Mobile: <span className="font-mono font-bold text-white">+91 {currentUser?.phone}</span></p>
               </div>
             </div>
 
             <div className="text-left sm:text-right">
-              <span className="text-xs text-slate-400 block">Hostel & Location:</span>
-              <span className="text-sm font-bold text-white">Royal Living PG, Koramangala</span>
+              <span className="text-xs text-slate-400 block">Hostel & Campus:</span>
+              <span className="text-sm font-bold text-white">{currentUser?.orgName || 'Hostel Accommodation'}</span>
             </div>
           </div>
 
           <div className="mt-6 pt-5 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div>
               <span className="text-[11px] text-slate-400 block">Room Number</span>
-              <span className="font-bold text-white text-sm">Room 101</span>
+              <span className="font-bold text-white text-sm">Room Allotted</span>
             </div>
             <div>
               <span className="text-[11px] text-slate-400 block">Bed Allocation</span>
-              <span className="font-bold text-white text-sm">Bed A (AC Executive)</span>
+              <span className="font-bold text-white text-sm">Active Resident</span>
             </div>
             <div>
-              <span className="text-[11px] text-slate-400 block">Monthly Rent</span>
-              <span className="font-bold text-emerald-400 text-sm">₹9,500</span>
+              <span className="text-[11px] text-slate-400 block">Admission Status</span>
+              <span className="font-bold text-emerald-400 text-sm">Verified</span>
             </div>
             <div>
-              <span className="text-[11px] text-slate-400 block">Warden Helpline</span>
-              <span className="font-bold text-white text-sm">+91 9876543210</span>
+              <span className="text-[11px] text-slate-400 block">PG Support</span>
+              <span className="font-bold text-white text-sm">Admission Desk</span>
             </div>
           </div>
         </div>

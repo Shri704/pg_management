@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { authService } from '../../services/auth.service';
+import { pgDataService, RoomRecord, ResidentRecord } from '../../services/pgData.service';
 import { formatCurrency } from '../../lib/utils';
 import {
   Building2,
@@ -20,46 +21,20 @@ import {
 
 export const OwnerDashboardPage: React.FC = () => {
   const currentUser = authService.getCurrentUser();
-  const [metrics, setMetrics] = useState({
-    totalBeds: 48,
-    occupiedBeds: 42,
-    availableBeds: 6,
-    occupancyRate: 88,
-    pendingCheckins: 3,
-    activeTenants: 42,
-    totalCollected: 245000,
-    pendingDues: 18000,
-  });
+  const [rooms, setRooms] = useState<RoomRecord[]>([]);
+  const [residents, setResidents] = useState<ResidentRecord[]>([]);
 
-  const recentCheckins = [
-    {
-      id: 'chk-1',
-      full_name: 'Rahul Varma',
-      phone: '9845112345',
-      college_or_company: 'Infosys Developer',
-      stay_duration_months: 6,
-      created_at: '10 mins ago',
-      status: 'pending',
-    },
-    {
-      id: 'chk-2',
-      full_name: 'Sneha Patel',
-      phone: '9731223456',
-      college_or_company: 'PES University Student',
-      stay_duration_months: 11,
-      created_at: '2 hours ago',
-      status: 'pending',
-    },
-    {
-      id: 'chk-3',
-      full_name: 'Vikram Sethi',
-      phone: '9900334455',
-      college_or_company: 'Wipro Consultant',
-      stay_duration_months: 3,
-      created_at: 'Yesterday',
-      status: 'pending',
-    },
-  ];
+  useEffect(() => {
+    setRooms(pgDataService.getRooms());
+    setResidents(pgDataService.getResidents());
+  }, []);
+
+  const totalBeds = rooms.reduce((acc, r) => acc + r.total_beds, 0);
+  const occupiedBeds = rooms.reduce((acc, r) => acc + r.occupied_beds, 0);
+  const availableBeds = totalBeds - occupiedBeds;
+  const occupancyRate = totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 0;
+  const activeTenants = residents.length;
+  const totalCollected = residents.reduce((acc, res) => acc + res.monthly_rent, 0);
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
@@ -74,7 +49,7 @@ export const OwnerDashboardPage: React.FC = () => {
             Welcome back, {currentUser?.full_name || 'Owner'}!
           </h1>
           <p className="text-xs md:text-sm text-blue-100 mt-1">
-            Managing <span className="font-bold text-white">{currentUser?.orgName || 'Your PG'}</span> • {metrics.occupancyRate}% Beds Occupied
+            Managing <span className="font-bold text-white">{currentUser?.orgName || 'Your PG'}</span> • {occupancyRate}% Beds Occupied
           </p>
         </div>
 
@@ -91,7 +66,7 @@ export const OwnerDashboardPage: React.FC = () => {
             className="px-4 py-2.5 rounded-xl bg-blue-500/30 hover:bg-blue-500/40 border border-white/20 text-white font-bold text-xs transition flex items-center gap-2"
           >
             <FileCheck2 className="w-4 h-4" />
-            <span>Check-in Requests ({metrics.pendingCheckins})</span>
+            <span>Check-in Requests</span>
           </Link>
         </div>
       </div>
@@ -106,38 +81,39 @@ export const OwnerDashboardPage: React.FC = () => {
             </div>
           </div>
           <div className="mt-2">
-            <span className="text-2xl font-black text-slate-900">{metrics.occupancyRate}%</span>
-            <span className="text-[11px] text-slate-500 ml-1.5 font-medium">({metrics.occupiedBeds}/{metrics.totalBeds} beds)</span>
+            <span className="text-2xl font-black text-slate-900">{occupancyRate}%</span>
+            <span className="text-[11px] text-slate-500 ml-1.5 font-medium">({occupiedBeds}/{totalBeds} beds)</span>
           </div>
           <div className="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
-            <div className="bg-blue-600 h-1.5 rounded-full" style={{ width: `${metrics.occupancyRate}%` }} />
+            <div className="bg-blue-600 h-1.5 rounded-full" style={{ width: `${occupancyRate}%` }} />
           </div>
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Rent Collected (Nov)</span>
+            <span className="text-xs font-semibold text-slate-500">Active Residents</span>
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <Users size={18} />
+            </div>
+          </div>
+          <div className="mt-2">
+            <span className="text-2xl font-black text-slate-900">{activeTenants}</span>
+            <span className="text-[11px] text-slate-500 ml-1.5 font-medium">registered</span>
+          </div>
+          <span className="text-[11px] text-indigo-600 font-semibold mt-1 block">● Enrolled in PG Registry</span>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500">Monthly Rent Value</span>
             <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <IndianRupee size={18} />
             </div>
           </div>
           <div className="mt-2">
-            <span className="text-2xl font-black text-slate-900">{formatCurrency(metrics.totalCollected)}</span>
+            <span className="text-2xl font-black text-slate-900">{formatCurrency(totalCollected)}</span>
           </div>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">● 94% on-time payments</span>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">Pending Dues</span>
-            <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
-              <AlertCircle size={18} />
-            </div>
-          </div>
-          <div className="mt-2">
-            <span className="text-2xl font-black text-slate-900">{formatCurrency(metrics.pendingDues)}</span>
-          </div>
-          <span className="text-[11px] text-rose-600 font-semibold mt-1 block">3 tenants overdue</span>
+          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">● Active recurring rent</span>
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
@@ -148,18 +124,18 @@ export const OwnerDashboardPage: React.FC = () => {
             </div>
           </div>
           <div className="mt-2">
-            <span className="text-2xl font-black text-slate-900">{metrics.availableBeds}</span>
+            <span className="text-2xl font-black text-slate-900">{availableBeds}</span>
             <span className="text-[11px] text-slate-500 ml-1.5 font-medium">ready for move-in</span>
           </div>
           <Link to="/owner/properties" className="text-[11px] text-blue-600 font-bold hover:underline mt-1 block">
-            View room allocations →
+            Manage rooms & beds →
           </Link>
         </div>
       </div>
 
       {/* Action Sections */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Pending Student Check-ins from Wall QR */}
+        {/* Real Dynamic Check-ins from Wall QR */}
         <div className="lg:col-span-2 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs">
           <div className="flex items-center justify-between mb-4">
             <div>
@@ -177,32 +153,18 @@ export const OwnerDashboardPage: React.FC = () => {
             </Link>
           </div>
 
-          <div className="divide-y divide-slate-100">
-            {recentCheckins.map((chk) => (
-              <div key={chk.id} className="py-3.5 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-slate-100 text-slate-700 font-extrabold text-xs flex items-center justify-center">
-                    {chk.full_name[0]}
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-slate-900">{chk.full_name}</h3>
-                    <p className="text-[11px] text-slate-500">
-                      {chk.college_or_company} • +91 {chk.phone}
-                    </p>
-                    <span className="text-[10px] text-blue-600 font-semibold">{chk.created_at}</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <Link
-                    to="/owner/checkins"
-                    className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-xs"
-                  >
-                    Review & Admit
-                  </Link>
-                </div>
-              </div>
-            ))}
+          <div className="p-10 text-center text-xs text-slate-400 space-y-2 border border-dashed border-slate-200 rounded-2xl">
+            <QrCode size={32} className="mx-auto text-blue-600/70" />
+            <p className="font-bold text-slate-700">Ready for Live Student QR Check-ins</p>
+            <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
+              Print your Wall QR Poster and place it at your PG entrance. Scanned admissions will appear here in real-time.
+            </p>
+            <Link
+              to="/owner/qr-poster"
+              className="inline-block mt-2 px-3.5 py-1.5 rounded-xl bg-blue-50 text-blue-700 font-bold text-xs hover:bg-blue-100 transition"
+            >
+              Print Wall QR Poster →
+            </Link>
           </div>
         </div>
 
