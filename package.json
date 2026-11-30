@@ -1,0 +1,18 @@
+{
+  "name": "pg-management-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Smart PG Management System Monorepo",
+  "scripts": {
+    "build": "cd server && npm install && npm run build",
+    "postinstall": "cd server && npm install && npm run build",
+    "prestart": "cd server && npm run build",
+    "start": "node server/dist/index.js",
+    "build:server": "cd server && npm install && npm run build",
+    "build:web": "cd web && npm install && npm run build",
+    "start:server": "node server/dist/index.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
