@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { apiRequest } from '../../lib/api';
+import { pgDataService } from '../../services/pgData.service';
+import { formatCurrency } from '../../lib/utils';
 import {
   FileCheck2,
   CheckCircle,
@@ -12,6 +14,8 @@ import {
   Search,
   Filter,
   Check,
+  Bed,
+  ShieldCheck,
 } from 'lucide-react';
 
 interface CheckinRecord {
@@ -66,11 +70,12 @@ export const StudentCheckinsPage: React.FC = () => {
   ]);
 
   const [selectedCheckin, setSelectedCheckin] = useState<CheckinRecord | null>(null);
-  const [selectedRoom, setSelectedRoom] = useState('Room 101');
-  const [selectedBed, setSelectedBed] = useState('Bed A (Single Sharing)');
+  const [vacantBeds, setVacantBeds] = useState<ReturnType<typeof pgDataService.getVacantBeds>>([]);
+  const [selectedBedKey, setSelectedBedKey] = useState('');
   const [successToast, setSuccessToast] = useState('');
 
   useEffect(() => {
+    loadVacantBeds();
     async function loadLiveCheckins() {
       try {
         const live = await apiRequest<CheckinRecord[]>('/checkin');
@@ -88,24 +93,51 @@ export const StudentCheckinsPage: React.FC = () => {
     loadLiveCheckins();
   }, []);
 
+  const loadVacantBeds = () => {
+    const available = pgDataService.getVacantBeds();
+    setVacantBeds(available);
+    if (available.length > 0) {
+      setSelectedBedKey(`${available[0].roomId}___${available[0].bedId}`);
+    }
+  };
+
   const handleApprove = (checkin: CheckinRecord) => {
     setSelectedCheckin(checkin);
+    loadVacantBeds();
   };
 
   const confirmAdmission = () => {
     if (!selectedCheckin) return;
 
+    const chosen = vacantBeds.find(
+      (b) => `${b.roomId}___${b.bedId}` === selectedBedKey
+    );
+
+    const roomNum = chosen ? chosen.roomNumber : '102';
+    const bedLbl = chosen ? chosen.bedLabel : 'Bed B';
+
+    if (chosen) {
+      pgDataService.allotBed(chosen.roomId, chosen.bedId, {
+        full_name: selectedCheckin.full_name,
+        phone: selectedCheckin.phone,
+        college_or_company: selectedCheckin.college_or_company,
+        purpose_of_stay: selectedCheckin.purpose_of_stay,
+      });
+    }
+
     setCheckins((prev) =>
       prev.map((c) =>
         c.id === selectedCheckin.id
-          ? { ...c, status: 'approved', assigned_room: selectedRoom, assigned_bed: selectedBed }
+          ? { ...c, status: 'approved', assigned_room: `Room ${roomNum}`, assigned_bed: bedLbl }
           : c
       )
     );
 
-    setSuccessToast(`Admitted ${selectedCheckin.full_name} to ${selectedRoom} - ${selectedBed}!`);
+    setSuccessToast(
+      `Admitted ${selectedCheckin.full_name} to Room ${roomNum} (${bedLbl})! Added to Police Verification Register.`
+    );
     setSelectedCheckin(null);
-    setTimeout(() => setSuccessToast(''), 3000);
+    setTimeout(() => setSuccessToast(''), 4000);
   };
 
   const handleReject = (id: string) => {
@@ -222,30 +254,36 @@ export const StudentCheckinsPage: React.FC = () => {
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Select Room</label>
-                <select
-                  value={selectedRoom}
-                  onChange={(e) => setSelectedRoom(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 bg-white"
-                >
-                  <option value="Room 101">Room 101 (Floor 1 - AC Executive)</option>
-                  <option value="Room 102">Room 102 (Floor 1 - Standard)</option>
-                  <option value="Room 201">Room 201 (Floor 2 - 2 Sharing)</option>
-                  <option value="Room 202">Room 202 (Floor 2 - 3 Sharing)</option>
-                </select>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Select Available Room & Bed Slot
+                </label>
+                {vacantBeds.length === 0 ? (
+                  <div className="p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-xs">
+                    No vacant beds available currently. Please add a new room or vacate an existing bed first.
+                  </div>
+                ) : (
+                  <select
+                    value={selectedBedKey}
+                    onChange={(e) => setSelectedBedKey(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 bg-white"
+                  >
+                    {vacantBeds.map((bed) => (
+                      <option
+                        key={`${bed.roomId}___${bed.bedId}`}
+                        value={`${bed.roomId}___${bed.bedId}`}
+                      >
+                        Room {bed.roomNumber} • {bed.bedLabel} ({bed.category} - {formatCurrency(bed.rent)}/mo)
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Select Bed</label>
-                <select
-                  value={selectedBed}
-                  onChange={(e) => setSelectedBed(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 bg-white"
-                >
-                  <option value="Bed A (Window Side - ₹9,500/mo)">Bed A (Window Side - ₹9,500/mo)</option>
-                  <option value="Bed B (Balcony - ₹9,500/mo)">Bed B (Balcony - ₹9,500/mo)</option>
-                  <option value="Bed C (Standard - ₹8,500/mo)">Bed C (Standard - ₹8,500/mo)</option>
-                </select>
+              <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-[11px] text-blue-900 flex items-center gap-2">
+                <ShieldCheck size={16} className="text-blue-600 shrink-0" />
+                <span>
+                  Admitting will assign the room & automatically add to the <strong>Police Verification Register</strong>.
+                </span>
               </div>
             </div>
 

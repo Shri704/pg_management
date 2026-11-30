@@ -15,6 +15,7 @@ import {
   AlertCircle,
   Sparkles,
   Phone,
+  ShieldCheck,
 } from 'lucide-react';
 
 export const OwnerDashboardPage: React.FC = () => {
@@ -233,6 +234,19 @@ export const OwnerDashboardPage: React.FC = () => {
               <div className="text-left">
                 <div className="text-xs font-bold text-slate-900">Manage Rooms & Beds</div>
                 <div className="text-[11px] text-slate-500">Configure sharing, pricing & amenities</div>
+              </div>
+            </Link>
+
+            <Link
+              to="/owner/police-verification"
+              className="w-full p-3.5 rounded-2xl bg-rose-50 border border-rose-100 flex items-center gap-3 hover:bg-rose-100/70 transition"
+            >
+              <div className="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
+                <ShieldCheck size={20} />
+              </div>
+              <div className="text-left">
+                <div className="text-xs font-bold text-slate-900">Police Enquiry Reports</div>
+                <div className="text-[11px] text-slate-500">Print Form C & Station Resident Registers</div>
               </div>
             </Link>
 

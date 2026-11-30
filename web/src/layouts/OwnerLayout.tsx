@@ -13,6 +13,7 @@ import {
   Menu,
   X,
   Sparkles,
+  ShieldCheck,
 } from 'lucide-react';
 
 export const OwnerLayout: React.FC = () => {
@@ -35,8 +36,9 @@ export const OwnerLayout: React.FC = () => {
     { label: 'Dashboard', to: '/owner/dashboard', icon: LayoutDashboard, end: true },
     { label: 'Wall QR Posters', to: '/owner/qr-poster', icon: QrCode },
     { label: 'Student Check-ins', to: '/owner/checkins', icon: FileCheck2 },
-    { label: 'Properties & Beds', to: '/owner/properties', icon: Building2 },
+    { label: 'Rooms & Beds', to: '/owner/properties', icon: Building2 },
     { label: 'Residents & Rent', to: '/owner/tenants', icon: Users },
+    { label: 'Police Verification', to: '/owner/police-verification', icon: ShieldCheck },
   ];
 
   return (
@@ -123,6 +125,14 @@ export const OwnerLayout: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-3">
+            <NavLink
+              to="/owner/police-verification"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100 transition border border-rose-200"
+            >
+              <ShieldCheck size={15} />
+              <span>Police Verification</span>
+            </NavLink>
+
             <NavLink
               to="/owner/qr-poster"
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold hover:bg-blue-100 transition border border-blue-200"

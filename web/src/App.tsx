@@ -21,6 +21,7 @@ import { QrPosterPage } from './pages/owner/QrPosterPage';
 import { StudentCheckinsPage } from './pages/owner/StudentCheckinsPage';
 import { OwnerPropertiesPage } from './pages/owner/OwnerPropertiesPage';
 import { OwnerTenantsPage } from './pages/owner/OwnerTenantsPage';
+import { PoliceVerificationPage } from './pages/owner/PoliceVerificationPage';
 
 // Global PWA Install Modal Prompt
 import { InstallPwaModal } from './components/InstallPwaModal';
@@ -73,6 +74,7 @@ export const App: React.FC = () => {
           <Route path="checkins" element={<StudentCheckinsPage />} />
           <Route path="properties" element={<OwnerPropertiesPage />} />
           <Route path="tenants" element={<OwnerTenantsPage />} />
+          <Route path="police-verification" element={<PoliceVerificationPage />} />
         </Route>
 
         {/* Direct Owner Shortcuts */}
@@ -81,6 +83,8 @@ export const App: React.FC = () => {
         <Route path="/checkins" element={<Navigate to="/owner/checkins" replace />} />
         <Route path="/properties" element={<Navigate to="/owner/properties" replace />} />
         <Route path="/tenants" element={<Navigate to="/owner/tenants" replace />} />
+        <Route path="/police-verification" element={<Navigate to="/owner/police-verification" replace />} />
+        <Route path="/police" element={<Navigate to="/owner/police-verification" replace />} />
 
         {/* Super Admin / Developer Control Center */}
         <Route path="/admin/login" element={<LoginPage />} />
