@@ -50,8 +50,9 @@ app.get('/health', (_req, res) => {
   });
 });
 
-// Mount consolidated API v1 router
+// Mount consolidated API router on both /api/v1 and root /
 app.use('/api/v1', apiRouter);
+app.use('/', apiRouter);
 
 // 404 handler
 app.use((_req, res) => {
