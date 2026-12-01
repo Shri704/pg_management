@@ -30,8 +30,8 @@ export const AdminLayout: React.FC = () => {
 
   const navItems = [
     { label: 'Overview', shortLabel: 'Overview', to: '/admin', icon: LayoutDashboard, end: true },
-    { label: 'PG Businesses & Approvals', shortLabel: 'PG Approvals', to: '/admin/owners', icon: Building2 },
-    { label: 'Subscriptions', shortLabel: 'Billing', to: '/admin/subscriptions', icon: CreditCard },
+    { label: 'PG Businesses & Approvals', shortLabel: 'Approvals', to: '/admin/owners', icon: Building2 },
+    { label: 'All Users', shortLabel: 'Users', to: '/admin/users', icon: Users },
     { label: 'SaaS Plans', shortLabel: 'Plans', to: '/admin/plans', icon: Layers },
     { label: 'Security & Audit', shortLabel: 'Audit', to: '/admin/audit', icon: Shield },
   ];

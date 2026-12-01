@@ -67,7 +67,26 @@ export class AuthController {
     try {
       const { id } = req.params;
       const result = await AuthService.deleteOwner(id);
-      return ApiResponseHelper.success(res, result, 'PG Owner deleted successfully');
+      return ApiResponseHelper.success(res, result, 'PG Owner permanently deleted');
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  static async listAllUsers(_req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<any> {
+    try {
+      const users = await AuthService.listAllUsers();
+      return ApiResponseHelper.success(res, users, 'All platform users retrieved');
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  static async hardDeleteUser(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<any> {
+    try {
+      const { id } = req.params;
+      const result = await AuthService.hardDeleteUser(id);
+      return ApiResponseHelper.success(res, result, 'User permanently hard-deleted');
     } catch (err) {
       next(err);
     }

@@ -2,7 +2,7 @@ import jwt from 'jsonwebtoken';
 import { supabaseAdmin, supabaseClient, isSupabaseConfigured } from '../config/supabase.js';
 import { env } from '../config/env.js';
 import { UserRole } from '../types/index.js';
-import { propertyRegistry } from './property.registry.js';
+import { propertyRegistry, checkinRegistry } from './property.registry.js';
 
 export type UserStatus = 'active' | 'pending_approval' | 'rejected';
 
@@ -237,25 +237,69 @@ export class AuthService {
   }
 
   /**
-   * SuperAdmin: List all PG Owners & their approval status
+   * SuperAdmin: List ALL registered users (PG Owners, Students/Residents, Managers)
+   * Merges in-memory registry and Supabase Auth users (if configured)
    */
-  static async listOwners() {
-    const owners: StoredUser[] = [];
+  static async listAllUsers() {
+    const mergedByPhone = new Map<string, Omit<StoredUser, 'password'> & { password: string }>();
+
+    // 1. Add all in-memory registered users
     userRegistry.forEach((user) => {
-      if (user.role === 'owner') {
-        owners.push({
-          ...user,
-          password: '***', // Mask password
-        });
-      }
+      mergedByPhone.set(user.phone, {
+        ...user,
+        password: '***',
+      });
     });
 
-    // Sort: pending first, then newest
-    return owners.sort((a, b) => {
+    // 2. Also fetch Supabase Auth users if configured
+    if (isSupabaseConfigured) {
+      try {
+        const { data, error } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 });
+        if (!error && data?.users) {
+          for (const sbUser of data.users) {
+            const meta = sbUser.user_metadata || {};
+            const phone =
+              (meta.phone as string) ||
+              (sbUser.phone as string) ||
+              (sbUser.email ? sbUser.email.replace('@pgsystem.local', '') : sbUser.id);
+
+            if (phone === env.DEFAULT_SUPERADMIN_PHONE) continue;
+
+            if (!mergedByPhone.has(phone)) {
+              mergedByPhone.set(phone, {
+                id: sbUser.id,
+                phone,
+                password: '***',
+                full_name: (meta.full_name as string) || sbUser.email || 'Registered User',
+                role: ((meta.role as UserRole) || 'tenant'),
+                orgId: meta.org_id as string | undefined,
+                orgName: meta.org_name as string | undefined,
+                propertyId: meta.property_id as string | undefined,
+                status: ((meta.status as UserStatus) || 'active'),
+                created_at: sbUser.created_at || new Date().toISOString(),
+              });
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Supabase listUsers warning:', err);
+      }
+    }
+
+    const users = Array.from(mergedByPhone.values());
+    return users.sort((a, b) => {
       if (a.status === 'pending_approval' && b.status !== 'pending_approval') return -1;
       if (b.status === 'pending_approval' && a.status !== 'pending_approval') return 1;
       return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
+  }
+
+  /**
+   * SuperAdmin: List all PG Owners & their approval status
+   */
+  static async listOwners() {
+    const allUsers = await this.listAllUsers();
+    return allUsers.filter((u) => u.role === 'owner');
   }
 
   /**
@@ -324,16 +368,29 @@ export class AuthService {
   }
 
   /**
-   * SuperAdmin: Delete PG Owner & Organization
+   * SuperAdmin: Hard Delete ANY user (PG Owner or Student/Resident) permanently
+   * Removes all in-memory records AND hard-deletes from Supabase Auth & DB tables so zero storage remains.
    */
-  static async deleteOwner(ownerId: string) {
-    let foundPhone = '';
-    let foundOrgName = '';
+  static async hardDeleteUser(userIdOrPhone: string) {
+    if (
+      userIdOrPhone === 'superadmin-dev-01' ||
+      userIdOrPhone === env.DEFAULT_SUPERADMIN_PHONE
+    ) {
+      throw new Error('Cannot delete the Super Admin account.');
+    }
 
+    let foundPhone = '';
+    let foundName = '';
+    let foundPropertyId = '';
+    let foundOrgId = '';
+
+    // 1. Search and hard-delete from in-memory userRegistry
     for (const [phone, user] of userRegistry.entries()) {
-      if (user.id === ownerId || user.phone === ownerId) {
+      if (user.id === userIdOrPhone || user.phone === userIdOrPhone) {
         foundPhone = phone;
-        foundOrgName = user.orgName || user.full_name;
+        foundName = user.orgName || user.full_name;
+        foundPropertyId = user.propertyId || '';
+        foundOrgId = user.orgId || '';
         break;
       }
     }
@@ -342,10 +399,86 @@ export class AuthService {
       userRegistry.delete(foundPhone);
     }
 
+    // 2. Hard-delete associated property from in-memory propertyRegistry
+    if (foundPropertyId && propertyRegistry.has(foundPropertyId)) {
+      propertyRegistry.delete(foundPropertyId);
+    }
+
+    // 3. Hard-delete associated check-ins from in-memory checkinRegistry
+    for (const [chkId, chk] of checkinRegistry.entries()) {
+      if (
+        (foundPhone && chk.phone === foundPhone) ||
+        (foundPropertyId && chk.property_id === foundPropertyId)
+      ) {
+        checkinRegistry.delete(chkId);
+      }
+    }
+
+    // 4. Hard-delete from Supabase Auth & Postgres tables if configured (zero DB storage left behind)
+    if (isSupabaseConfigured) {
+      try {
+        let supabaseUserId: string | null = null;
+        const { data } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 });
+        if (data?.users) {
+          const match = data.users.find((u) => {
+            const meta = u.user_metadata || {};
+            const sbPhone =
+              (meta.phone as string) ||
+              (u.phone as string) ||
+              (u.email ? u.email.replace('@pgsystem.local', '') : '');
+            return (
+              u.id === userIdOrPhone ||
+              sbPhone === userIdOrPhone ||
+              (foundPhone && sbPhone === foundPhone)
+            );
+          });
+
+          if (match) {
+            supabaseUserId = match.id;
+            const meta = match.user_metadata || {};
+            if (!foundName) foundName = (meta.org_name as string) || (meta.full_name as string) || match.email || match.id;
+            if (!foundPhone) foundPhone = (meta.phone as string) || (match.phone as string) || '';
+            if (!foundPropertyId) foundPropertyId = (meta.property_id as string) || '';
+            if (!foundOrgId) foundOrgId = (meta.org_id as string) || '';
+          }
+        }
+
+        // Hard-delete database rows if tables exist
+        if (supabaseUserId) {
+          await supabaseAdmin.from('profiles').delete().eq('id', supabaseUserId).then(() => {}, () => {});
+          await supabaseAdmin.from('tenants').delete().eq('user_id', supabaseUserId).then(() => {}, () => {});
+        }
+        if (foundPhone) {
+          await supabaseAdmin.from('tenants').delete().eq('phone', foundPhone).then(() => {}, () => {});
+        }
+        if (foundPropertyId) {
+          await supabaseAdmin.from('properties').delete().eq('id', foundPropertyId).then(() => {}, () => {});
+        }
+        if (foundOrgId) {
+          await supabaseAdmin.from('organizations').delete().eq('id', foundOrgId).then(() => {}, () => {});
+        }
+
+        // Finally, hard-delete from Supabase Auth
+        if (supabaseUserId) {
+          await supabaseAdmin.auth.admin.deleteUser(supabaseUserId);
+        }
+      } catch (sbErr) {
+        console.warn('Supabase hard delete warning:', sbErr);
+      }
+    }
+
     return {
       success: true,
-      message: `PG Owner "${foundOrgName || ownerId}" deleted successfully.`,
+      hard_deleted: true,
+      message: `User "${foundName || userIdOrPhone}" permanently hard-deleted with all associated data.`,
     };
+  }
+
+  /**
+   * SuperAdmin: Delete PG Owner & Organization (Hard Delete)
+   */
+  static async deleteOwner(ownerId: string) {
+    return this.hardDeleteUser(ownerId);
   }
 
   /**

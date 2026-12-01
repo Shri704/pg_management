@@ -1,11 +1,11 @@
 import { supabase } from '../lib/supabase';
 import { apiRequest } from '../lib/api';
 
-export interface AdminOwnerRecord {
+export interface AdminUserRecord {
   id: string;
   phone: string;
   full_name: string;
-  role: string;
+  role: 'owner' | 'tenant' | 'manager' | 'super_admin' | string;
   orgId?: string;
   orgName?: string;
   propertyId?: string;
@@ -13,33 +13,53 @@ export interface AdminOwnerRecord {
   created_at: string;
 }
 
+export type AdminOwnerRecord = AdminUserRecord;
+
 export const adminService = {
   async getPlatformStats() {
     try {
-      const owners = await this.getOwners();
-      const totalOrgs = owners.length;
+      const users = await this.getAllUsers();
+      const owners = users.filter((u) => u.role === 'owner');
+      const students = users.filter((u) => u.role === 'tenant');
       const activeOwners = owners.filter((o) => o.status === 'active').length;
 
       return {
-        totalOrgs,
-        totalProperties: totalOrgs * 2,
-        totalTenants: activeOwners * 15,
-        totalBeds: activeOwners * 20,
+        totalUsers: users.length,
+        totalOrgs: owners.length,
+        totalProperties: activeOwners,
+        totalTenants: students.length,
+        totalBeds: 0,
         activeSubscriptions: activeOwners,
         mrr: activeOwners * 4999,
         pendingApprovals: owners.filter((o) => o.status === 'pending_approval').length,
       };
     } catch (_err) {
       return {
-        totalOrgs: 5,
-        totalProperties: 8,
-        totalTenants: 120,
-        totalBeds: 150,
-        activeSubscriptions: 4,
-        mrr: 20000,
-        pendingApprovals: 1,
+        totalUsers: 0,
+        totalOrgs: 0,
+        totalProperties: 0,
+        totalTenants: 0,
+        totalBeds: 0,
+        activeSubscriptions: 0,
+        mrr: 0,
+        pendingApprovals: 0,
       };
     }
+  },
+
+  async getAllUsers(): Promise<AdminUserRecord[]> {
+    try {
+      const users = await apiRequest<AdminUserRecord[]>('/auth/users');
+      return users || [];
+    } catch (_err) {
+      return [];
+    }
+  },
+
+  async hardDeleteUser(userId: string) {
+    return await apiRequest(`/auth/users/${userId}`, {
+      method: 'DELETE',
+    });
   },
 
   async getOwners(): Promise<AdminOwnerRecord[]> {

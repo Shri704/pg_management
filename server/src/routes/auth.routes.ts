@@ -38,8 +38,12 @@ authRouter.post('/login', validateBody(loginSchema), AuthController.login);
 authRouter.post('/link-student', authMiddleware, validateBody(linkStudentSchema), AuthController.linkStudentProfile);
 authRouter.get('/me', authMiddleware, AuthController.getMe);
 
-// SuperAdmin Owner Approval Management endpoints
+// SuperAdmin Owner Approval & All Users Management endpoints
 authRouter.get('/owners', authMiddleware, requireRole('super_admin'), AuthController.listOwners);
 authRouter.post('/owners/:id/approve', authMiddleware, requireRole('super_admin'), AuthController.approveOwner);
 authRouter.post('/owners/:id/reject', authMiddleware, requireRole('super_admin'), AuthController.rejectOwner);
 authRouter.delete('/owners/:id', authMiddleware, requireRole('super_admin'), AuthController.deleteOwner);
+
+// SuperAdmin All Users (Owners + Students) & Hard Delete endpoints
+authRouter.get('/users', authMiddleware, requireRole('super_admin'), AuthController.listAllUsers);
+authRouter.delete('/users/:id', authMiddleware, requireRole('super_admin'), AuthController.hardDeleteUser);

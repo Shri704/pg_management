@@ -12,6 +12,7 @@ import { authService } from './services/auth.service';
 import { AdminLayout } from './layouts/AdminLayout';
 import { DashboardPage } from './pages/dashboard/DashboardPage';
 import { OwnersPage } from './pages/owners/OwnersPage';
+import { UsersPage } from './pages/admin/UsersPage';
 import { PlansPage } from './pages/subscriptions/PlansPage';
 
 // PG Owner Layout & Pages
@@ -91,6 +92,7 @@ export const App: React.FC = () => {
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="owners" element={<OwnersPage />} />
+          <Route path="users" element={<UsersPage />} />
           <Route path="plans" element={<PlansPage />} />
           <Route path="subscriptions" element={<PlansPage />} />
           <Route path="audit" element={<DashboardPage />} />
@@ -98,6 +100,7 @@ export const App: React.FC = () => {
 
         {/* Direct Admin Shortcuts */}
         <Route path="/owners" element={<Navigate to="/admin/owners" replace />} />
+        <Route path="/users" element={<Navigate to="/admin/users" replace />} />
         <Route path="/plans" element={<Navigate to="/admin/plans" replace />} />
         <Route path="/subscriptions" element={<Navigate to="/admin/subscriptions" replace />} />
         <Route path="/audit" element={<Navigate to="/admin/audit" replace />} />
