@@ -148,16 +148,16 @@ export const OwnersPage: React.FC = () => {
 
       {/* ─── 1. PENDING APPROVALS SECTION ─── */}
       <div className="bg-white rounded-3xl border border-amber-200 shadow-xs overflow-hidden">
-        <div className="p-5 border-b border-amber-100 bg-amber-50/50 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold text-xs">
-              <Clock size={16} />
+        <div className="p-4 md:p-5 border-b border-amber-100 bg-amber-50/50 flex items-center justify-between">
+          <div className="flex items-start sm:items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+              <Clock size={17} />
             </div>
             <div>
-              <h2 className="text-sm font-extrabold text-amber-950">
+              <h2 className="text-sm font-extrabold text-amber-950 leading-snug">
                 New PG Sign-Up Requests Awaiting Your Approval ({pendingOwners.length})
               </h2>
-              <p className="text-[11px] text-amber-700">
+              <p className="text-[11px] text-amber-700 mt-0.5">
                 These PG owners have signed up and cannot access their dashboard until you approve them.
               </p>
             </div>
@@ -226,61 +226,55 @@ export const OwnersPage: React.FC = () => {
 
       {/* ─── 2. APPROVED & SUSPENDED PG OPERATORS ─── */}
       <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-        <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+        <div className="p-4 md:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
             <h2 className="text-sm font-extrabold text-slate-900">
               Verified & Suspended PG Businesses ({activeOrSuspendedOwners.length})
             </h2>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-slate-500 mt-0.5">
               Manage approved PG operators — suspend access, reactivate, or hard-delete
             </p>
           </div>
-          <span className="text-[11px] text-emerald-700 font-bold bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+          <span className="self-start sm:self-center whitespace-nowrap shrink-0 text-[11px] text-emerald-700 font-bold bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
             ● Full Platform Control
           </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                <th className="py-3.5 px-6">PG Brand Name</th>
-                <th className="py-3.5 px-6">Owner & Contact</th>
-                <th className="py-3.5 px-6">Property Code</th>
-                <th className="py-3.5 px-6">Joined</th>
-                <th className="py-3.5 px-6">Status</th>
-                <th className="py-3.5 px-6 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-700">
+        {activeOrSuspendedOwners.length === 0 ? (
+          <div className="p-8 text-center text-xs text-slate-400">
+            No approved PG businesses yet. Approve a pending request above to activate a PG.
+          </div>
+        ) : (
+          <>
+            {/* Mobile Card View (< md) */}
+            <div className="md:hidden divide-y divide-slate-100">
               {activeOrSuspendedOwners.map((owner) => {
                 const isSuspended = owner.status === 'suspended';
                 return (
-                  <tr
+                  <div
                     key={owner.id}
-                    className={`transition ${isSuspended ? 'bg-rose-50/30' : 'hover:bg-slate-50/70'}`}
+                    className={`p-4 space-y-3 ${isSuspended ? 'bg-rose-50/30' : ''}`}
                   >
-                    <td className="py-4 px-6 font-bold text-slate-900 flex items-center gap-3">
-                      <div
-                        className={`w-8 h-8 rounded-full font-black flex items-center justify-center text-xs ${
-                          isSuspended ? 'bg-rose-100 text-rose-700' : 'bg-blue-50 text-blue-700'
-                        }`}
-                      >
-                        {(owner.orgName || 'P')[0]}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div
+                          className={`w-9 h-9 rounded-xl font-black flex items-center justify-center text-xs shrink-0 ${
+                            isSuspended ? 'bg-rose-100 text-rose-700' : 'bg-blue-50 text-blue-700'
+                          }`}
+                        >
+                          {(owner.orgName || 'P')[0].toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-extrabold text-slate-900 truncate">
+                            {owner.orgName || 'Unnamed PG'}
+                          </p>
+                          <p className="text-xs text-slate-600 truncate">
+                            {owner.full_name} • <span className="font-mono">+91 {owner.phone}</span>
+                          </p>
+                        </div>
                       </div>
-                      <span>{owner.orgName || 'Unnamed PG'}</span>
-                    </td>
-                    <td className="py-4 px-6 text-slate-600">
-                      <span className="font-semibold text-slate-900 block">{owner.full_name}</span>
-                      <span className="text-[11px] text-slate-400 font-mono">+91 {owner.phone}</span>
-                    </td>
-                    <td className="py-4 px-6 font-mono text-slate-600 text-[11px]">
-                      {owner.propertyId || `prop-${owner.phone}`}
-                    </td>
-                    <td className="py-4 px-6 text-slate-500">{formatDate(owner.created_at)}</td>
-                    <td className="py-4 px-6">
                       <span
-                        className={`font-bold px-2.5 py-0.5 rounded-full text-[10px] border ${
+                        className={`shrink-0 font-bold px-2.5 py-0.5 rounded-full text-[10px] border ${
                           isSuspended
                             ? 'bg-rose-100 text-rose-700 border-rose-200'
                             : 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -288,44 +282,137 @@ export const OwnersPage: React.FC = () => {
                       >
                         {isSuspended ? 'SUSPENDED' : 'ACTIVE'}
                       </span>
-                    </td>
-                    <td className="py-4 px-6 text-right">
-                      <div className="inline-flex items-center gap-2">
-                        {isSuspended ? (
-                          <button
-                            onClick={() => handleReactivate(owner.id, owner.orgName || owner.full_name)}
-                            disabled={actionLoading === owner.id}
-                            className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] inline-flex items-center gap-1 transition disabled:opacity-50"
-                          >
-                            <RotateCcw size={13} />
-                            <span>Reactivate</span>
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => handleSuspend(owner.id, owner.orgName || owner.full_name)}
-                            disabled={actionLoading === owner.id}
-                            className="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[11px] inline-flex items-center gap-1 transition disabled:opacity-50"
-                          >
-                            <Ban size={13} />
-                            <span>Suspend</span>
-                          </button>
-                        )}
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px] text-slate-400">
+                      <span className="font-mono">{owner.propertyId || `prop-${owner.phone}`}</span>
+                      <span>Joined: {formatDate(owner.created_at)}</span>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-1">
+                      {isSuspended ? (
                         <button
-                          onClick={() => handleDelete(owner.id, owner.orgName || owner.full_name)}
+                          onClick={() => handleReactivate(owner.id, owner.orgName || owner.full_name)}
                           disabled={actionLoading === owner.id}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition border border-transparent hover:border-rose-200"
-                          title="Hard Delete PG"
+                          className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition disabled:opacity-50"
                         >
-                          <Trash2 size={16} />
+                          <RotateCcw size={14} />
+                          <span>Reactivate PG</span>
                         </button>
-                      </div>
-                    </td>
-                  </tr>
+                      ) : (
+                        <button
+                          onClick={() => handleSuspend(owner.id, owner.orgName || owner.full_name)}
+                          disabled={actionLoading === owner.id}
+                          className="flex-1 py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold text-xs flex items-center justify-center gap-1.5 transition disabled:opacity-50"
+                        >
+                          <Ban size={14} />
+                          <span>Suspend PG</span>
+                        </button>
+                      )}
+                      <button
+                        onClick={() => handleDelete(owner.id, owner.orgName || owner.full_name)}
+                        disabled={actionLoading === owner.id}
+                        className="py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs flex items-center justify-center gap-1.5 transition disabled:opacity-50"
+                        title="Hard Delete PG"
+                      >
+                        <Trash2 size={14} />
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                  </div>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
+            </div>
+
+            {/* Desktop Table View (>= md) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    <th className="py-3.5 px-6">PG Brand Name</th>
+                    <th className="py-3.5 px-6">Owner & Contact</th>
+                    <th className="py-3.5 px-6">Property Code</th>
+                    <th className="py-3.5 px-6">Joined</th>
+                    <th className="py-3.5 px-6">Status</th>
+                    <th className="py-3.5 px-6 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  {activeOrSuspendedOwners.map((owner) => {
+                    const isSuspended = owner.status === 'suspended';
+                    return (
+                      <tr
+                        key={owner.id}
+                        className={`transition ${isSuspended ? 'bg-rose-50/30' : 'hover:bg-slate-50/70'}`}
+                      >
+                        <td className="py-4 px-6 font-bold text-slate-900 flex items-center gap-3">
+                          <div
+                            className={`w-8 h-8 rounded-full font-black flex items-center justify-center text-xs ${
+                              isSuspended ? 'bg-rose-100 text-rose-700' : 'bg-blue-50 text-blue-700'
+                            }`}
+                          >
+                            {(owner.orgName || 'P')[0]}
+                          </div>
+                          <span>{owner.orgName || 'Unnamed PG'}</span>
+                        </td>
+                        <td className="py-4 px-6 text-slate-600">
+                          <span className="font-semibold text-slate-900 block">{owner.full_name}</span>
+                          <span className="text-[11px] text-slate-400 font-mono">+91 {owner.phone}</span>
+                        </td>
+                        <td className="py-4 px-6 font-mono text-slate-600 text-[11px]">
+                          {owner.propertyId || `prop-${owner.phone}`}
+                        </td>
+                        <td className="py-4 px-6 text-slate-500">{formatDate(owner.created_at)}</td>
+                        <td className="py-4 px-6">
+                          <span
+                            className={`font-bold px-2.5 py-0.5 rounded-full text-[10px] border ${
+                              isSuspended
+                                ? 'bg-rose-100 text-rose-700 border-rose-200'
+                                : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            }`}
+                          >
+                            {isSuspended ? 'SUSPENDED' : 'ACTIVE'}
+                          </span>
+                        </td>
+                        <td className="py-4 px-6 text-right">
+                          <div className="inline-flex items-center gap-2">
+                            {isSuspended ? (
+                              <button
+                                onClick={() => handleReactivate(owner.id, owner.orgName || owner.full_name)}
+                                disabled={actionLoading === owner.id}
+                                className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] inline-flex items-center gap-1 transition disabled:opacity-50"
+                              >
+                                <RotateCcw size={13} />
+                                <span>Reactivate</span>
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => handleSuspend(owner.id, owner.orgName || owner.full_name)}
+                                disabled={actionLoading === owner.id}
+                                className="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[11px] inline-flex items-center gap-1 transition disabled:opacity-50"
+                              >
+                                <Ban size={13} />
+                                <span>Suspend</span>
+                              </button>
+                            )}
+                            <button
+                              onClick={() => handleDelete(owner.id, owner.orgName || owner.full_name)}
+                              disabled={actionLoading === owner.id}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition border border-transparent hover:border-rose-200"
+                              title="Hard Delete PG"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
