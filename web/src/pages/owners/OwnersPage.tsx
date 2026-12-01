@@ -13,6 +13,8 @@ import {
   Check,
   Search,
   Trash2,
+  Ban,
+  RotateCcw,
 } from 'lucide-react';
 
 export const OwnersPage: React.FC = () => {
@@ -71,12 +73,45 @@ export const OwnersPage: React.FC = () => {
     }
   };
 
+  const handleSuspend = async (id: string, name: string) => {
+    if (!confirm(`Suspend PG "${name}"? The owner will be blocked from signing in until reactivated.`)) return;
+    setActionLoading(id);
+    try {
+      await adminService.suspendOwner(id);
+      setToast(`PG "${name}" has been SUSPENDED.`);
+      setOwners((prev) =>
+        prev.map((o) => (o.id === id ? { ...o, status: 'suspended' } : o))
+      );
+      setTimeout(() => setToast(''), 4000);
+    } catch (err: any) {
+      alert(err.message || 'Suspend failed');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleReactivate = async (id: string, name: string) => {
+    setActionLoading(id);
+    try {
+      await adminService.reactivateOwner(id);
+      setToast(`PG "${name}" has been REACTIVATED!`);
+      setOwners((prev) =>
+        prev.map((o) => (o.id === id ? { ...o, status: 'active' } : o))
+      );
+      setTimeout(() => setToast(''), 4000);
+    } catch (err: any) {
+      alert(err.message || 'Reactivation failed');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
   const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to permanently delete PG "${name}"?`)) return;
+    if (!confirm(`PERMANENT HARD DELETE: Are you sure you want to permanently erase PG "${name}"?`)) return;
     setActionLoading(id);
     try {
       await adminService.deleteOwner(id);
-      setToast(`PG "${name}" has been permanently removed.`);
+      setToast(`PG "${name}" has been permanently hard-deleted.`);
       setOwners((prev) => prev.filter((o) => o.id !== id));
       setTimeout(() => setToast(''), 4000);
     } catch (err: any) {
@@ -87,8 +122,9 @@ export const OwnersPage: React.FC = () => {
   };
 
   const pendingOwners = owners.filter((o) => o.status === 'pending_approval');
-  const activeOwners = owners.filter((o) => o.status === 'active');
-  const rejectedOwners = owners.filter((o) => o.status === 'rejected');
+  const activeOrSuspendedOwners = owners.filter(
+    (o) => o.status === 'active' || o.status === 'suspended'
+  );
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
@@ -188,19 +224,19 @@ export const OwnersPage: React.FC = () => {
         )}
       </div>
 
-      {/* ─── 2. APPROVED / ACTIVE PG OPERATORS ─── */}
+      {/* ─── 2. APPROVED & SUSPENDED PG OPERATORS ─── */}
       <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
         <div className="p-5 border-b border-slate-100 flex items-center justify-between">
           <div>
             <h2 className="text-sm font-extrabold text-slate-900">
-              Active Verified PG Businesses ({activeOwners.length})
+              Verified & Suspended PG Businesses ({activeOrSuspendedOwners.length})
             </h2>
             <p className="text-[11px] text-slate-500">
-              Approved operators currently managing properties, beds & QR check-ins
+              Manage approved PG operators — suspend access, reactivate, or hard-delete
             </p>
           </div>
           <span className="text-[11px] text-emerald-700 font-bold bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-            ● Full Platform Access
+            ● Full Platform Control
           </span>
         </div>
 
@@ -211,45 +247,82 @@ export const OwnersPage: React.FC = () => {
                 <th className="py-3.5 px-6">PG Brand Name</th>
                 <th className="py-3.5 px-6">Owner & Contact</th>
                 <th className="py-3.5 px-6">Property Code</th>
-                <th className="py-3.5 px-6">Approved Date</th>
+                <th className="py-3.5 px-6">Joined</th>
                 <th className="py-3.5 px-6">Status</th>
-                <th className="py-3.5 px-6 text-right">Action</th>
+                <th className="py-3.5 px-6 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
-              {activeOwners.map((owner) => (
-                <tr key={owner.id} className="hover:bg-slate-50/70 transition">
-                  <td className="py-4 px-6 font-bold text-slate-900 flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-700 font-black flex items-center justify-center text-xs">
-                      {(owner.orgName || 'P')[0]}
-                    </div>
-                    <span>{owner.orgName || 'Royal Luxury PG'}</span>
-                  </td>
-                  <td className="py-4 px-6 text-slate-600">
-                    <span className="font-semibold text-slate-900 block">{owner.full_name}</span>
-                    <span className="text-[11px] text-slate-400 font-mono">+91 {owner.phone}</span>
-                  </td>
-                  <td className="py-4 px-6 font-mono text-slate-600 text-[11px]">
-                    {owner.propertyId || `prop-${owner.phone}`}
-                  </td>
-                  <td className="py-4 px-6 text-slate-500">{formatDate(owner.created_at)}</td>
-                  <td className="py-4 px-6">
-                    <span className="bg-emerald-50 text-emerald-700 font-bold px-2.5 py-0.5 rounded-full text-[10px] border border-emerald-200">
-                      APPROVED
-                    </span>
-                  </td>
-                  <td className="py-4 px-6 text-right">
-                    <button
-                      onClick={() => handleDelete(owner.id, owner.orgName || owner.full_name)}
-                      disabled={actionLoading === owner.id}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition border border-transparent hover:border-rose-200"
-                      title="Delete PG"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {activeOrSuspendedOwners.map((owner) => {
+                const isSuspended = owner.status === 'suspended';
+                return (
+                  <tr
+                    key={owner.id}
+                    className={`transition ${isSuspended ? 'bg-rose-50/30' : 'hover:bg-slate-50/70'}`}
+                  >
+                    <td className="py-4 px-6 font-bold text-slate-900 flex items-center gap-3">
+                      <div
+                        className={`w-8 h-8 rounded-full font-black flex items-center justify-center text-xs ${
+                          isSuspended ? 'bg-rose-100 text-rose-700' : 'bg-blue-50 text-blue-700'
+                        }`}
+                      >
+                        {(owner.orgName || 'P')[0]}
+                      </div>
+                      <span>{owner.orgName || 'Unnamed PG'}</span>
+                    </td>
+                    <td className="py-4 px-6 text-slate-600">
+                      <span className="font-semibold text-slate-900 block">{owner.full_name}</span>
+                      <span className="text-[11px] text-slate-400 font-mono">+91 {owner.phone}</span>
+                    </td>
+                    <td className="py-4 px-6 font-mono text-slate-600 text-[11px]">
+                      {owner.propertyId || `prop-${owner.phone}`}
+                    </td>
+                    <td className="py-4 px-6 text-slate-500">{formatDate(owner.created_at)}</td>
+                    <td className="py-4 px-6">
+                      <span
+                        className={`font-bold px-2.5 py-0.5 rounded-full text-[10px] border ${
+                          isSuspended
+                            ? 'bg-rose-100 text-rose-700 border-rose-200'
+                            : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        }`}
+                      >
+                        {isSuspended ? 'SUSPENDED' : 'ACTIVE'}
+                      </span>
+                    </td>
+                    <td className="py-4 px-6 text-right">
+                      <div className="inline-flex items-center gap-2">
+                        {isSuspended ? (
+                          <button
+                            onClick={() => handleReactivate(owner.id, owner.orgName || owner.full_name)}
+                            disabled={actionLoading === owner.id}
+                            className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] inline-flex items-center gap-1 transition disabled:opacity-50"
+                          >
+                            <RotateCcw size={13} />
+                            <span>Reactivate</span>
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => handleSuspend(owner.id, owner.orgName || owner.full_name)}
+                            disabled={actionLoading === owner.id}
+                            className="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[11px] inline-flex items-center gap-1 transition disabled:opacity-50"
+                          >
+                            <Ban size={13} />
+                            <span>Suspend</span>
+                          </button>
+                        )}
+                        <button
+                          onClick={() => handleDelete(owner.id, owner.orgName || owner.full_name)}
+                          disabled={actionLoading === owner.id}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition border border-transparent hover:border-rose-200"
+                          title="Hard Delete PG"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

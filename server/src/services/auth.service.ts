@@ -4,7 +4,7 @@ import { env } from '../config/env.js';
 import { UserRole } from '../types/index.js';
 import { propertyRegistry, checkinRegistry } from './property.registry.js';
 
-export type UserStatus = 'active' | 'pending_approval' | 'rejected';
+export type UserStatus = 'active' | 'pending_approval' | 'rejected' | 'suspended';
 
 export interface StoredUser {
   id: string;
@@ -67,6 +67,10 @@ export class AuthService {
         throw new Error('Your PG account request has been declined. Please contact platform support.');
       }
 
+      if (localUser.status === 'suspended') {
+        throw new Error('Your PG account has been SUSPENDED by the Super Admin. Please contact platform support to reactivate.');
+      }
+
       const propertyId = localUser.propertyId || `prop-${localUser.phone}`;
 
       // Ensure property registry has owner's property
@@ -126,6 +130,14 @@ export class AuthService {
           throw new Error(
             'Your PG registration is currently PENDING APPROVAL by the Super Admin. You will be granted dashboard access once approved.'
           );
+        }
+
+        if (status === 'rejected') {
+          throw new Error('Your PG account request has been declined. Please contact platform support.');
+        }
+
+        if (status === 'suspended') {
+          throw new Error('Your PG account has been SUSPENDED by the Super Admin. Please contact platform support to reactivate.');
         }
 
         return {
@@ -303,38 +315,79 @@ export class AuthService {
   }
 
   /**
-   * SuperAdmin: Approve PG Owner
+   * Internal helper to update a user's status in both in-memory registry and Supabase Auth
    */
-  static async approveOwner(ownerId: string) {
+  private static async updateOwnerStatus(ownerId: string, newStatus: UserStatus) {
     let foundOwner: StoredUser | null = null;
     let ownerPhone = '';
+    let ownerName = '';
 
     for (const [phone, user] of userRegistry.entries()) {
       if (user.id === ownerId || user.phone === ownerId) {
         foundOwner = user;
         ownerPhone = phone;
+        ownerName = user.orgName || user.full_name;
         break;
       }
     }
 
-    if (!foundOwner) {
+    if (foundOwner) {
+      foundOwner.status = newStatus;
+      userRegistry.set(ownerPhone, foundOwner);
+    }
+
+    let updatedInSupabase = false;
+    if (isSupabaseConfigured) {
+      try {
+        const { data } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 });
+        const match = data?.users?.find((u) => {
+          const meta = u.user_metadata || {};
+          const sbPhone =
+            (meta.phone as string) ||
+            (u.phone as string) ||
+            (u.email ? u.email.replace('@pgsystem.local', '') : '');
+          return u.id === ownerId || sbPhone === ownerId || (ownerPhone && sbPhone === ownerPhone);
+        });
+
+        if (match) {
+          const meta = match.user_metadata || {};
+          if (!ownerName) ownerName = (meta.org_name as string) || (meta.full_name as string) || match.email || match.id;
+          if (!ownerPhone) ownerPhone = (meta.phone as string) || (match.phone as string) || '';
+          await supabaseAdmin.auth.admin.updateUserById(match.id, {
+            user_metadata: {
+              ...meta,
+              status: newStatus,
+            },
+          });
+          updatedInSupabase = true;
+        }
+      } catch (sbErr) {
+        console.warn('Supabase status update warning:', sbErr);
+      }
+    }
+
+    if (!foundOwner && !updatedInSupabase) {
       throw new Error('PG Owner account not found');
     }
 
-    const owner: StoredUser = foundOwner;
-    owner.status = 'active';
-    userRegistry.set(ownerPhone, owner);
+    return {
+      id: foundOwner?.id || ownerId,
+      phone: foundOwner?.phone || ownerPhone,
+      full_name: foundOwner?.full_name || ownerName,
+      orgName: foundOwner?.orgName || ownerName,
+      status: newStatus,
+    };
+  }
 
+  /**
+   * SuperAdmin: Approve PG Owner
+   */
+  static async approveOwner(ownerId: string) {
+    const owner = await this.updateOwnerStatus(ownerId, 'active');
     return {
       success: true,
-      message: `PG Owner "${owner.orgName || owner.full_name}" has been approved! They can now access their dashboard.`,
-      owner: {
-        id: owner.id,
-        phone: owner.phone,
-        full_name: owner.full_name,
-        orgName: owner.orgName,
-        status: 'active',
-      },
+      message: `PG "${owner.orgName || owner.full_name}" has been approved! They can now access their dashboard.`,
+      owner,
     };
   }
 
@@ -342,28 +395,35 @@ export class AuthService {
    * SuperAdmin: Reject PG Owner
    */
   static async rejectOwner(ownerId: string) {
-    let foundOwner: StoredUser | null = null;
-    let ownerPhone = '';
-
-    for (const [phone, user] of userRegistry.entries()) {
-      if (user.id === ownerId || user.phone === ownerId) {
-        foundOwner = user;
-        ownerPhone = phone;
-        break;
-      }
-    }
-
-    if (!foundOwner) {
-      throw new Error('PG Owner account not found');
-    }
-
-    const owner: StoredUser = foundOwner;
-    owner.status = 'rejected';
-    userRegistry.set(ownerPhone, owner);
-
+    const owner = await this.updateOwnerStatus(ownerId, 'rejected');
     return {
       success: true,
-      message: `PG Owner "${owner.orgName || owner.full_name}" has been rejected.`,
+      message: `PG "${owner.orgName || owner.full_name}" has been rejected.`,
+      owner,
+    };
+  }
+
+  /**
+   * SuperAdmin: Suspend PG Business (blocks owner login until reactivated)
+   */
+  static async suspendOwner(ownerId: string) {
+    const owner = await this.updateOwnerStatus(ownerId, 'suspended');
+    return {
+      success: true,
+      message: `PG "${owner.orgName || owner.full_name}" has been SUSPENDED. Owner dashboard access is blocked.`,
+      owner,
+    };
+  }
+
+  /**
+   * SuperAdmin: Reactivate a Suspended PG Business
+   */
+  static async reactivateOwner(ownerId: string) {
+    const owner = await this.updateOwnerStatus(ownerId, 'active');
+    return {
+      success: true,
+      message: `PG "${owner.orgName || owner.full_name}" has been REACTIVATED.`,
+      owner,
     };
   }
 

@@ -63,6 +63,26 @@ export class AuthController {
     }
   }
 
+  static async suspendOwner(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<any> {
+    try {
+      const { id } = req.params;
+      const result = await AuthService.suspendOwner(id);
+      return ApiResponseHelper.success(res, result, 'PG suspended successfully');
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  static async reactivateOwner(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<any> {
+    try {
+      const { id } = req.params;
+      const result = await AuthService.reactivateOwner(id);
+      return ApiResponseHelper.success(res, result, 'PG reactivated successfully');
+    } catch (err) {
+      next(err);
+    }
+  }
+
   static async deleteOwner(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<any> {
     try {
       const { id } = req.params;

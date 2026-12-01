@@ -12,6 +12,8 @@ import {
   RefreshCw,
   ShieldAlert,
   Check,
+  Ban,
+  RotateCcw,
 } from 'lucide-react';
 
 export const UsersPage: React.FC = () => {
@@ -69,6 +71,39 @@ export const UsersPage: React.FC = () => {
       setTimeout(() => setToast(''), 3500);
     } catch (err: any) {
       alert(err.message || 'Approval failed');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleSuspendOwner = async (user: AdminUserRecord) => {
+    if (!confirm(`Suspend PG "${user.orgName || user.full_name}"? Owner login will be blocked.`)) return;
+    setActionLoading(user.id);
+    try {
+      await adminService.suspendOwner(user.id);
+      setUsers((prev) =>
+        prev.map((u) => (u.id === user.id ? { ...u, status: 'suspended' } : u))
+      );
+      setToast(`Suspended PG "${user.orgName || user.full_name}".`);
+      setTimeout(() => setToast(''), 3500);
+    } catch (err: any) {
+      alert(err.message || 'Suspend failed');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleReactivateOwner = async (user: AdminUserRecord) => {
+    setActionLoading(user.id);
+    try {
+      await adminService.reactivateOwner(user.id);
+      setUsers((prev) =>
+        prev.map((u) => (u.id === user.id ? { ...u, status: 'active' } : u))
+      );
+      setToast(`Reactivated PG "${user.orgName || user.full_name}".`);
+      setTimeout(() => setToast(''), 3500);
+    } catch (err: any) {
+      alert(err.message || 'Reactivation failed');
     } finally {
       setActionLoading(null);
     }
@@ -272,6 +307,26 @@ export const UsersPage: React.FC = () => {
                         <span>Approve</span>
                       </button>
                     )}
+                    {isOwner && user.status === 'active' && (
+                      <button
+                        onClick={() => handleSuspendOwner(user)}
+                        disabled={actionLoading === user.id}
+                        className="flex-1 py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold text-xs flex items-center justify-center gap-1.5 transition disabled:opacity-50"
+                      >
+                        <Ban size={14} />
+                        <span>Suspend</span>
+                      </button>
+                    )}
+                    {isOwner && user.status === 'suspended' && (
+                      <button
+                        onClick={() => handleReactivateOwner(user)}
+                        disabled={actionLoading === user.id}
+                        className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition disabled:opacity-50"
+                      >
+                        <RotateCcw size={14} />
+                        <span>Reactivate</span>
+                      </button>
+                    )}
                     <button
                       onClick={() => handleHardDelete(user)}
                       disabled={actionLoading === user.id}
@@ -361,6 +416,26 @@ export const UsersPage: React.FC = () => {
                               >
                                 <Check size={13} />
                                 <span>Approve</span>
+                              </button>
+                            )}
+                            {isOwner && user.status === 'active' && (
+                              <button
+                                onClick={() => handleSuspendOwner(user)}
+                                disabled={actionLoading === user.id}
+                                className="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[11px] inline-flex items-center gap-1 transition disabled:opacity-50"
+                              >
+                                <Ban size={13} />
+                                <span>Suspend</span>
+                              </button>
+                            )}
+                            {isOwner && user.status === 'suspended' && (
+                              <button
+                                onClick={() => handleReactivateOwner(user)}
+                                disabled={actionLoading === user.id}
+                                className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] inline-flex items-center gap-1 transition disabled:opacity-50"
+                              >
+                                <RotateCcw size={13} />
+                                <span>Reactivate</span>
                               </button>
                             )}
                             <button

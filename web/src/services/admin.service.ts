@@ -9,7 +9,7 @@ export interface AdminUserRecord {
   orgId?: string;
   orgName?: string;
   propertyId?: string;
-  status: 'active' | 'pending_approval' | 'rejected';
+  status: 'active' | 'pending_approval' | 'rejected' | 'suspended';
   created_at: string;
 }
 
@@ -20,14 +20,17 @@ export const adminService = {
     try {
       const users = await this.getAllUsers();
       const owners = users.filter((u) => u.role === 'owner');
-      const students = users.filter((u) => u.role === 'tenant');
+      const residents = users.filter((u) => u.role === 'tenant');
       const activeOwners = owners.filter((o) => o.status === 'active').length;
+      const suspendedOwners = owners.filter((o) => o.status === 'suspended').length;
 
       return {
         totalUsers: users.length,
         totalOrgs: owners.length,
+        activeOrgs: activeOwners,
+        suspendedOrgs: suspendedOwners,
         totalProperties: activeOwners,
-        totalTenants: students.length,
+        totalTenants: residents.length,
         totalBeds: 0,
         activeSubscriptions: activeOwners,
         mrr: activeOwners * 4999,
@@ -37,6 +40,8 @@ export const adminService = {
       return {
         totalUsers: 0,
         totalOrgs: 0,
+        activeOrgs: 0,
+        suspendedOrgs: 0,
         totalProperties: 0,
         totalTenants: 0,
         totalBeds: 0,
@@ -80,6 +85,18 @@ export const adminService = {
 
   async rejectOwner(ownerId: string) {
     return await apiRequest(`/auth/owners/${ownerId}/reject`, {
+      method: 'POST',
+    });
+  },
+
+  async suspendOwner(ownerId: string) {
+    return await apiRequest(`/auth/owners/${ownerId}/suspend`, {
+      method: 'POST',
+    });
+  },
+
+  async reactivateOwner(ownerId: string) {
+    return await apiRequest(`/auth/owners/${ownerId}/reactivate`, {
       method: 'POST',
     });
   },
