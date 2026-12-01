@@ -55,15 +55,15 @@ export async function authMiddleware(
           .eq('user_id', user.id)
           .single();
 
-        let resolvedRole: UserRole = 'tenant';
-        let resolvedOrgId: string | undefined = undefined;
+        let resolvedRole: UserRole = (user.user_metadata?.role as UserRole) || 'tenant';
+        let resolvedOrgId: string | undefined = user.user_metadata?.org_id as string | undefined;
 
         if (orgMember) {
-          resolvedRole = (orgMember.role as UserRole) || 'owner';
-          resolvedOrgId = orgMember.org_id;
+          resolvedRole = (orgMember.role as UserRole) || resolvedRole;
+          resolvedOrgId = orgMember.org_id || resolvedOrgId;
         } else if (tenant) {
           resolvedRole = 'tenant';
-          resolvedOrgId = tenant.org_id;
+          resolvedOrgId = tenant.org_id || resolvedOrgId;
         }
 
         req.user = {

@@ -24,11 +24,19 @@ export const userRegistry: Map<string, StoredUser> = new Map();
 
 export class AuthService {
   /**
+   * Normalize phone numbers to 10 digits (handles "+91 9900334627", "9900334627", spaces, etc.)
+   */
+  private static normalizePhone(phone: string): string {
+    const digits = phone.replace(/\D/g, '');
+    return digits.length > 10 ? digits.slice(-10) : digits;
+  }
+
+  /**
    * Universal Login using Phone Number + Password
    * Automatically validates role & approval status
    */
   static async login(phone: string, password: string) {
-    const cleanPhone = phone.trim();
+    const cleanPhone = this.normalizePhone(phone);
 
     // 1. Check Developer / SuperAdmin master credentials from .env
     if (
@@ -140,20 +148,32 @@ export class AuthService {
           throw new Error('Your PG account has been SUSPENDED by the Super Admin. Please contact platform support to reactivate.');
         }
 
+        const userPayload = {
+          id: data.user.id,
+          phone: cleanPhone,
+          full_name: (metadata.full_name as string) || 'PG User',
+          role,
+          orgId: (metadata.org_id as string) || `org-${cleanPhone}`,
+          orgName: metadata.org_name as string | undefined,
+          propertyId,
+          status,
+        };
+
+        // Re-hydrate in-memory registry so subsequent lookups & restarts stay fast and consistent
+        userRegistry.set(cleanPhone, {
+          ...userPayload,
+          password,
+          created_at: data.user.created_at || new Date().toISOString(),
+        });
+
+        // Sign a standard app JWT containing role, orgId, orgName, propertyId
+        const token = jwt.sign(userPayload, env.JWT_SECRET, { expiresIn: '7d' });
+
         return {
-          access_token: data.session.access_token,
+          access_token: token,
           token_type: 'bearer',
-          expires_in: data.session.expires_in,
-          user: {
-            id: data.user.id,
-            phone: cleanPhone,
-            full_name: metadata.full_name || 'PG User',
-            role,
-            orgId: metadata.org_id,
-            orgName: metadata.org_name,
-            propertyId,
-            status,
-          },
+          expires_in: 604800,
+          user: userPayload,
         };
       }
     }
@@ -166,7 +186,7 @@ export class AuthService {
    * Automatically sets status to 'pending_approval' for Super Admin verification
    */
   static async registerOwner(phone: string, password: string, fullName: string, orgName: string) {
-    const cleanPhone = phone.trim();
+    const cleanPhone = this.normalizePhone(phone);
 
     if (userRegistry.has(cleanPhone)) {
       throw new Error('A user with this mobile number already exists. Please sign in instead.');
@@ -207,26 +227,30 @@ export class AuthService {
     };
     userRegistry.set(cleanPhone, newOwner);
 
-    // Sync to Supabase if configured
+    // Sync to Supabase using Admin createUser with email_confirm: true so re-login works even after server restarts
     if (isSupabaseConfigured) {
       try {
         const email = `${cleanPhone}@pgsystem.local`;
-        await supabaseAdmin.auth.signUp({
+        const { data: created, error: createErr } = await supabaseAdmin.auth.admin.createUser({
           email,
           password,
-          phone: cleanPhone,
-          options: {
-            data: {
-              full_name: fullName,
-              phone: cleanPhone,
-              role: 'owner',
-              org_id: orgId,
-              org_name: orgName,
-              property_id: propertyId,
-              status: 'pending_approval',
-            },
+          email_confirm: true,
+          user_metadata: {
+            full_name: fullName.trim(),
+            phone: cleanPhone,
+            role: 'owner',
+            org_id: orgId,
+            org_name: orgName.trim(),
+            property_id: propertyId,
+            status: 'pending_approval',
           },
         });
+        if (createErr) {
+          console.warn('Supabase admin.createUser warning:', createErr.message);
+        } else if (created?.user?.id) {
+          newOwner.id = created.user.id;
+          userRegistry.set(cleanPhone, newOwner);
+        }
       } catch (sbErr) {
         console.warn('Supabase sync warning:', sbErr);
       }
@@ -354,6 +378,7 @@ export class AuthService {
           if (!ownerName) ownerName = (meta.org_name as string) || (meta.full_name as string) || match.email || match.id;
           if (!ownerPhone) ownerPhone = (meta.phone as string) || (match.phone as string) || '';
           await supabaseAdmin.auth.admin.updateUserById(match.id, {
+            email_confirm: true,
             user_metadata: {
               ...meta,
               status: newStatus,
@@ -545,13 +570,13 @@ export class AuthService {
    * Register a Student / Resident account (called during Wall QR Check-in)
    */
   static async registerStudent(phone: string, password: string, fullName: string, propertyId?: string) {
-    const cleanPhone = phone.trim();
+    const cleanPhone = this.normalizePhone(phone);
 
     if (userRegistry.has(cleanPhone)) {
       throw new Error('An account with this phone number already exists.');
     }
 
-    const userId = `resident-${Date.now()}`;
+    let userId = `resident-${Date.now()}`;
 
     const newStudent: StoredUser = {
       id: userId,
@@ -565,6 +590,33 @@ export class AuthService {
       created_at: new Date().toISOString(),
     };
     userRegistry.set(cleanPhone, newStudent);
+
+    // Also persist resident to Supabase Auth (confirmed) so re-login works across server restarts
+    if (isSupabaseConfigured) {
+      try {
+        const email = `${cleanPhone}@pgsystem.local`;
+        const { data: created } = await supabaseAdmin.auth.admin.createUser({
+          email,
+          password,
+          email_confirm: true,
+          user_metadata: {
+            full_name: fullName.trim(),
+            phone: cleanPhone,
+            role: 'tenant',
+            org_id: propertyId,
+            property_id: propertyId,
+            status: 'active',
+          },
+        });
+        if (created?.user?.id) {
+          userId = created.user.id;
+          newStudent.id = userId;
+          userRegistry.set(cleanPhone, newStudent);
+        }
+      } catch (sbErr) {
+        console.warn('Supabase resident sync warning:', sbErr);
+      }
+    }
 
     const token = jwt.sign(
       {
