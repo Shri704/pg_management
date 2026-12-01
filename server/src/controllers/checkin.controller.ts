@@ -30,6 +30,17 @@ export class CheckinController {
     }
   }
 
+  // Owner protected endpoint: save custom check-in form fields & mandatory files for QR code
+  static async saveFormConfig(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<any> {
+    try {
+      const { propertyId } = req.params;
+      const updated = await CheckinService.saveFormConfig(propertyId, req.body);
+      return ApiResponseHelper.success(res, updated, 'Check-in form configuration saved successfully');
+    } catch (err) {
+      next(err);
+    }
+  }
+
   // Owner protected endpoint: list all student check-ins
   static async list(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<any> {
     try {

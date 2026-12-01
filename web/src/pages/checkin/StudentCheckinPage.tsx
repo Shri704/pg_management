@@ -4,6 +4,10 @@ import { supabase } from '../../lib/supabase';
 import { apiRequest } from '../../lib/api';
 import { authService } from '../../services/auth.service';
 import {
+  CheckinFormConfig,
+  DEFAULT_CHECKIN_FORM_CONFIG,
+} from '../owner/QrPosterPage';
+import {
   Building2,
   MapPin,
   Phone,
@@ -34,6 +38,7 @@ interface PropertyInfo {
   contact_email?: string;
   gate_closing_time?: string;
   rules_and_regulations?: string;
+  checkin_form_config?: CheckinFormConfig;
 }
 
 export const StudentCheckinPage: React.FC = () => {
@@ -99,6 +104,11 @@ export const StudentCheckinPage: React.FC = () => {
   const [emergencyRelation, setEmergencyRelation] = useState('Parent');
   const [permanentAddress, setPermanentAddress] = useState('');
 
+  // Dynamic Check-in Form Config from PG Owner's QR Generator
+  const [formConfig, setFormConfig] = useState<CheckinFormConfig>(DEFAULT_CHECKIN_FORM_CONFIG);
+  const [customValues, setCustomValues] = useState<Record<string, string>>({});
+  const [customFiles, setCustomFiles] = useState<Record<string, File | null>>({});
+
   // Submission State
   const [agreed, setAgreed] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -128,16 +138,38 @@ export const StudentCheckinPage: React.FC = () => {
         return;
       }
       try {
-        // 1. Try Backend API first (which has all registered PG owners)
+        // 1. Try Backend API first (which has all registered PG owners & custom check-in form config)
         try {
           const apiProp = await apiRequest<PropertyInfo>(`/checkin/public/${propertyId}`);
           if (apiProp && apiProp.name) {
             setProperty(apiProp);
+            if (apiProp.checkin_form_config) {
+              setFormConfig({ ...DEFAULT_CHECKIN_FORM_CONFIG, ...apiProp.checkin_form_config });
+            } else {
+              try {
+                const localSaved = localStorage.getItem(`pg_checkin_form_config_${propertyId}`);
+                if (localSaved) {
+                  const parsed = JSON.parse(localSaved);
+                  if (parsed.formConfig) {
+                    setFormConfig({ ...DEFAULT_CHECKIN_FORM_CONFIG, ...parsed.formConfig });
+                  }
+                }
+              } catch {}
+            }
             setPropLoading(false);
             return;
           }
         } catch (_apiErr) {
-          // Backend API missed, fallback to Supabase
+          // Backend API missed, fallback to Supabase / localStorage
+          try {
+            const localSaved = localStorage.getItem(`pg_checkin_form_config_${propertyId}`);
+            if (localSaved) {
+              const parsed = JSON.parse(localSaved);
+              if (parsed.formConfig) {
+                setFormConfig({ ...DEFAULT_CHECKIN_FORM_CONFIG, ...parsed.formConfig });
+              }
+            }
+          } catch {}
         }
 
         // 2. Try Supabase RPC or select
@@ -257,6 +289,26 @@ export const StudentCheckinPage: React.FC = () => {
       setFormError('Please provide Parent / Guardian emergency contact details.');
       return;
     }
+    if (formConfig.requireCollegeOrCompanyId && !customFiles['college_company_id']) {
+      setFormError('Please upload your College / Company ID Card.');
+      return;
+    }
+    if (formConfig.requireGuardianLetter && !customFiles['guardian_letter']) {
+      setFormError('Please upload the Parent Consent / Police Verification document.');
+      return;
+    }
+    for (const field of formConfig.extraFields) {
+      if (field.required) {
+        if (field.type === 'file' && !customFiles[field.id]) {
+          setFormError(`Please upload required document: ${field.label}`);
+          return;
+        }
+        if (field.type !== 'file' && !(customValues[field.id] || '').trim()) {
+          setFormError(`Please fill required field: ${field.label}`);
+          return;
+        }
+      }
+    }
     if (!agreed) {
       setFormError('Please accept the declaration before submitting.');
       return;
@@ -318,6 +370,14 @@ export const StudentCheckinPage: React.FC = () => {
             emergency_contact_relation: emergencyRelation.trim(),
             permanent_address: permanentAddress.trim() || undefined,
             password: residentPassword.trim() || undefined,
+            custom_fields: {
+              ...customValues,
+              ...Object.fromEntries(
+                Object.entries(customFiles)
+                  .filter(([, f]) => Boolean(f))
+                  .map(([k, f]) => [k, f!.name])
+              ),
+            },
           }),
         });
 
@@ -1022,6 +1082,173 @@ export const StudentCheckinPage: React.FC = () => {
                 />
               </div>
             </section>
+
+            {/* ─── 6. DYNAMIC PG OWNER EXTRA FIELDS & EXTRA FILE UPLOADS ─── */}
+            {(formConfig.requireCollegeOrCompanyId ||
+              formConfig.requireGuardianLetter ||
+              formConfig.includeVehicleNumber ||
+              formConfig.includeBloodGroup ||
+              formConfig.includeFoodPreference ||
+              formConfig.extraFields.length > 0) && (
+              <section className="space-y-4 pt-4 border-t border-slate-100">
+                <div className="flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-blue-600" />
+                  <h3 className="text-sm font-bold text-slate-900">
+                    6. Additional PG Requirements & Documents
+                  </h3>
+                </div>
+
+                {/* Built-in Optional Extra File Uploads */}
+                {formConfig.requireCollegeOrCompanyId && (
+                  <div className="p-3.5 rounded-2xl bg-blue-50/50 border border-blue-200 space-y-2">
+                    <label className="block text-xs font-bold text-slate-800">
+                      College / Company ID Card Upload <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/*,.pdf"
+                      onChange={(e) =>
+                        setCustomFiles((prev) => ({
+                          ...prev,
+                          college_company_id: e.target.files?.[0] || null,
+                        }))
+                      }
+                      className="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-700"
+                    />
+                  </div>
+                )}
+
+                {formConfig.requireGuardianLetter && (
+                  <div className="p-3.5 rounded-2xl bg-blue-50/50 border border-blue-200 space-y-2">
+                    <label className="block text-xs font-bold text-slate-800">
+                      Parent Consent / Police Verification Document <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/*,.pdf"
+                      onChange={(e) =>
+                        setCustomFiles((prev) => ({
+                          ...prev,
+                          guardian_letter: e.target.files?.[0] || null,
+                        }))
+                      }
+                      className="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-700"
+                    />
+                  </div>
+                )}
+
+                {/* Built-in Optional Extra Fields */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {formConfig.includeVehicleNumber && (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Vehicle Number / Parking Info
+                      </label>
+                      <input
+                        type="text"
+                        value={customValues['vehicle_number'] || ''}
+                        onChange={(e) =>
+                          setCustomValues((prev) => ({ ...prev, vehicle_number: e.target.value }))
+                        }
+                        placeholder="e.g. KA-01-AB-1234 (or None)"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                      />
+                    </div>
+                  )}
+
+                  {formConfig.includeBloodGroup && (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Blood Group & Medical Notes
+                      </label>
+                      <input
+                        type="text"
+                        value={customValues['blood_group'] || ''}
+                        onChange={(e) =>
+                          setCustomValues((prev) => ({ ...prev, blood_group: e.target.value }))
+                        }
+                        placeholder="e.g. O+ / No allergies"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                      />
+                    </div>
+                  )}
+
+                  {formConfig.includeFoodPreference && (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Food Preference
+                      </label>
+                      <select
+                        value={customValues['food_preference'] || 'Veg'}
+                        onChange={(e) =>
+                          setCustomValues((prev) => ({ ...prev, food_preference: e.target.value }))
+                        }
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                      >
+                        <option value="Veg">Vegetarian</option>
+                        <option value="Non-Veg">Non-Vegetarian</option>
+                        <option value="Eggetarian">Eggetarian</option>
+                        <option value="No Food">No Mess / Room Only</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+
+                {/* Owner's Custom Added Extra Fields & Extra Files */}
+                {formConfig.extraFields.map((field) => (
+                  <div
+                    key={field.id}
+                    className={
+                      field.type === 'file'
+                        ? 'p-3.5 rounded-2xl bg-indigo-50/50 border border-indigo-200 space-y-2'
+                        : ''
+                    }
+                  >
+                    <label className="block text-xs font-semibold text-slate-800 mb-1">
+                      {field.label} {field.required && <span className="text-red-500">*</span>}
+                    </label>
+
+                    {field.type === 'file' ? (
+                      <input
+                        type="file"
+                        accept="image/*,.pdf"
+                        onChange={(e) =>
+                          setCustomFiles((prev) => ({
+                            ...prev,
+                            [field.id]: e.target.files?.[0] || null,
+                          }))
+                        }
+                        className="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700"
+                      />
+                    ) : field.type === 'yes_no' ? (
+                      <select
+                        value={customValues[field.id] || ''}
+                        onChange={(e) =>
+                          setCustomValues((prev) => ({ ...prev, [field.id]: e.target.value }))
+                        }
+                        required={field.required}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                      >
+                        <option value="">Select...</option>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
+                      </select>
+                    ) : (
+                      <input
+                        type={field.type === 'date' ? 'date' : 'text'}
+                        required={field.required}
+                        value={customValues[field.id] || ''}
+                        onChange={(e) =>
+                          setCustomValues((prev) => ({ ...prev, [field.id]: e.target.value }))
+                        }
+                        placeholder={`Enter ${field.label}`}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                      />
+                    )}
+                  </div>
+                ))}
+              </section>
+            )}
 
             {/* Declaration & Submit */}
             <div className="pt-4 border-t border-slate-100 space-y-4">

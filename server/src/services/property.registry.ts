@@ -1,3 +1,21 @@
+export interface CustomCheckinField {
+  id: string;
+  label: string;
+  type: 'text' | 'file' | 'date' | 'yes_no';
+  required: boolean;
+}
+
+export interface CheckinFormConfig {
+  requireCollegeOrCompanyId: boolean;
+  requireGuardianLetter: boolean;
+  includeAlternatePhone: boolean;
+  includeEmail: boolean;
+  includeVehicleNumber: boolean;
+  includeBloodGroup: boolean;
+  includeFoodPreference: boolean;
+  extraFields: CustomCheckinField[];
+}
+
 export interface PropertyData {
   id: string;
   org_id: string;
@@ -12,6 +30,7 @@ export interface PropertyData {
   gate_closing_time?: string;
   rules_and_regulations?: string;
   amenities?: string[];
+  checkin_form_config?: CheckinFormConfig;
 }
 
 export interface StudentCheckinRecord {
@@ -36,6 +55,7 @@ export interface StudentCheckinRecord {
   emergency_contact_phone?: string;
   emergency_contact_relation?: string;
   permanent_address?: string;
+  custom_fields?: Record<string, string>;
   status: 'pending' | 'approved' | 'rejected';
   created_at: string;
 }

@@ -29,6 +29,7 @@ const checkinSubmissionSchema = z.object({
   emergency_contact_relation: z.string().optional(),
   permanent_address: z.string().optional(),
   notes: z.string().optional(),
+  custom_fields: z.record(z.string()).optional(),
 });
 
 const admitStudentSchema = z.object({
@@ -44,4 +45,5 @@ checkinRouter.post('/public/submit', validateBody(checkinSubmissionSchema), Chec
 
 // OWNER / MANAGER PROTECTED ROUTES
 checkinRouter.get('/', authMiddleware, requireRole('owner', 'manager', 'super_admin'), CheckinController.list);
+checkinRouter.put('/form-config/:propertyId', authMiddleware, requireRole('owner', 'manager', 'super_admin'), CheckinController.saveFormConfig);
 checkinRouter.post('/:id/admit', authMiddleware, requireRole('owner', 'manager', 'super_admin'), validateBody(admitStudentSchema), CheckinController.admit);

@@ -1,5 +1,5 @@
 import { supabaseAdmin, isSupabaseConfigured } from '../config/supabase.js';
-import { propertyRegistry, checkinRegistry, StudentCheckinRecord } from './property.registry.js';
+import { propertyRegistry, checkinRegistry, StudentCheckinRecord, CheckinFormConfig } from './property.registry.js';
 import { AuthService } from './auth.service.js';
 
 export class CheckinService {
@@ -49,6 +49,35 @@ export class CheckinService {
 
     propertyRegistry.set(propertyId, fallbackProp);
     return fallbackProp;
+  }
+
+  /**
+   * Owner endpoint: Save custom Check-in Form configuration & PG poster details before generating QR code
+   */
+  static async saveFormConfig(
+    propertyId: string,
+    payload: {
+      name?: string;
+      address_line1?: string;
+      contact_phone?: string;
+      gate_closing_time?: string;
+      rules_and_regulations?: string;
+      checkin_form_config: CheckinFormConfig;
+    }
+  ) {
+    const existing = await this.getPublicProperty(propertyId);
+    const updated = {
+      ...existing,
+      name: payload.name || existing.name,
+      address_line1: payload.address_line1 || existing.address_line1,
+      contact_phone: payload.contact_phone || existing.contact_phone,
+      gate_closing_time: payload.gate_closing_time || existing.gate_closing_time,
+      rules_and_regulations: payload.rules_and_regulations || existing.rules_and_regulations,
+      checkin_form_config: payload.checkin_form_config,
+    };
+
+    propertyRegistry.set(propertyId, updated);
+    return updated;
   }
 
   /**
