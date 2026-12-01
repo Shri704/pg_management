@@ -52,6 +52,45 @@ export const DEFAULT_CHECKIN_FORM_CONFIG: CheckinFormConfig = {
   extraFields: [],
 };
 
+export interface EncodedQrPayload {
+  n?: string; // pgName
+  b?: string; // branch
+  p?: string; // wardenPhone
+  c?: string; // curfewTime
+  r?: string; // houseRules
+  f: CheckinFormConfig;
+}
+
+export function encodeQrConfig(payload: EncodedQrPayload): string {
+  try {
+    const json = JSON.stringify(payload);
+    const bytes = new TextEncoder().encode(json);
+    let binary = '';
+    bytes.forEach((byte) => {
+      binary += String.fromCharCode(byte);
+    });
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  } catch {
+    return '';
+  }
+}
+
+export function decodeQrConfig(encoded: string): EncodedQrPayload | null {
+  try {
+    const base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = base64.length % 4 ? '='.repeat(4 - (base64.length % 4)) : '';
+    const binary = atob(base64 + pad);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    const json = new TextDecoder().decode(bytes);
+    return JSON.parse(json) as EncodedQrPayload;
+  } catch {
+    return null;
+  }
+}
+
 const MANDATORY_DEFAULTS = [
   { label: 'Full Name & Mobile Number', kind: 'Text', tag: 'Mandatory' },
   { label: 'Resident Photo / Selfie', kind: 'Mandatory File', tag: 'File Upload' },
@@ -148,6 +187,23 @@ export const QrPosterPage: React.FC = () => {
     e.preventDefault();
     setSaving(true);
 
+    // If owner typed a custom field name and clicked "Generate QR" directly without clicking "+ Add", include it automatically
+    let finalFormConfig = formConfig;
+    if (newFieldLabel.trim()) {
+      const autoAdded: CustomCheckinField = {
+        id: `custom_${Date.now()}`,
+        label: newFieldLabel.trim(),
+        type: newFieldType,
+        required: newFieldRequired,
+      };
+      finalFormConfig = {
+        ...formConfig,
+        extraFields: [...formConfig.extraFields, autoAdded],
+      };
+      setFormConfig(finalFormConfig);
+      setNewFieldLabel('');
+    }
+
     // 1. Save locally for instant preview
     try {
       localStorage.setItem(
@@ -161,7 +217,7 @@ export const QrPosterPage: React.FC = () => {
           curfewTime,
           securityDeposit,
           houseRules,
-          formConfig,
+          formConfig: finalFormConfig,
         })
       );
     } catch {}
@@ -176,7 +232,7 @@ export const QrPosterPage: React.FC = () => {
           contact_phone: wardenPhone,
           gate_closing_time: curfewTime,
           rules_and_regulations: houseRules,
-          checkin_form_config: formConfig,
+          checkin_form_config: finalFormConfig,
         }),
       });
     } catch (err) {
@@ -189,8 +245,20 @@ export const QrPosterPage: React.FC = () => {
     }
   };
 
+  // Encode form config directly in QR URL so scanned forms ALWAYS show the exact owner-added fields even if backend restarts
+  const encodedCfg = encodeQrConfig({
+    n: pgName,
+    b: branch,
+    p: wardenPhone,
+    c: curfewTime,
+    r: houseRules,
+    f: formConfig,
+  });
+
   // Unique QR check-in URL for THIS specific PG owner
-  const checkinUrl = `${window.location.origin}/checkin/${ownerPropertyId}`;
+  const checkinUrl = encodedCfg
+    ? `${window.location.origin}/checkin/${ownerPropertyId}?cfg=${encodedCfg}`
+    : `${window.location.origin}/checkin/${ownerPropertyId}`;
   const qrCodeImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=${encodeURIComponent(
     checkinUrl
   )}&color=0F172A&bgcolor=FFFFFF&margin=1`;

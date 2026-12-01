@@ -6,6 +6,7 @@ import { authService } from '../../services/auth.service';
 import {
   CheckinFormConfig,
   DEFAULT_CHECKIN_FORM_CONFIG,
+  decodeQrConfig,
 } from '../owner/QrPosterPage';
 import {
   Building2,
@@ -117,50 +118,90 @@ export const StudentCheckinPage: React.FC = () => {
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [referenceCode, setReferenceCode] = useState('');
 
-  // Fetch Property Info for this specific owner's QR code
+  // Fetch Property Info & Check-in Form Config for this specific owner's QR code
   useEffect(() => {
     async function loadProperty() {
+      // 0. Check if QR URL directly carries the encoded owner form configuration (?cfg=...)
+      const cfgParam = searchParams.get('cfg');
+      const decodedFromQr = cfgParam ? decodeQrConfig(cfgParam) : null;
+      if (decodedFromQr?.f) {
+        setFormConfig({ ...DEFAULT_CHECKIN_FORM_CONFIG, ...decodedFromQr.f });
+      }
+
       if (!propertyId) {
         setProperty({
           id: 'prop-default',
           org_id: 'org-demo-1',
-          name: 'Royal Living PG & Coliving',
+          name: decodedFromQr?.n || 'PG Accommodation',
           property_type: 'coliving',
-          address_line1: 'Plot 42, 5th Cross, Koramangala 4th Block',
+          address_line1: decodedFromQr?.b || 'Main Reception & Entry Gate',
           city: 'Bengaluru',
           state: 'Karnataka',
-          contact_phone: '9876543210',
-          contact_email: 'warden@royalliving.in',
-          gate_closing_time: '10:30 PM',
-          rules_and_regulations: '1. Maintain quiet hours after 10 PM. 2. Visitor entry at reception desk only. 3. Smoking is strictly prohibited.',
+          contact_phone: decodedFromQr?.p || '',
+          gate_closing_time: decodedFromQr?.c || '10:30 PM',
+          rules_and_regulations:
+            decodedFromQr?.r ||
+            '1. Maintain quiet hours after 10 PM. 2. Visitor entry at reception desk only.',
         });
         setPropLoading(false);
         return;
       }
+
+      // Apply QR-encoded property details immediately as fallback
+      const qrFallbackProp: PropertyInfo | null = decodedFromQr
+        ? {
+            id: propertyId,
+            org_id: `org-${propertyId.replace('prop-', '')}`,
+            name: decodedFromQr.n || 'PG Accommodation',
+            property_type: 'coliving',
+            address_line1: decodedFromQr.b || 'Main Reception & Entry Gate',
+            city: '',
+            state: '',
+            contact_phone: decodedFromQr.p || '',
+            gate_closing_time: decodedFromQr.c || '10:30 PM',
+            rules_and_regulations: decodedFromQr.r || '',
+            checkin_form_config: decodedFromQr.f,
+          }
+        : null;
+
       try {
         // 1. Try Backend API first (which has all registered PG owners & custom check-in form config)
         try {
           const apiProp = await apiRequest<PropertyInfo>(`/checkin/public/${propertyId}`);
           if (apiProp && apiProp.name) {
-            setProperty(apiProp);
-            if (apiProp.checkin_form_config) {
-              setFormConfig({ ...DEFAULT_CHECKIN_FORM_CONFIG, ...apiProp.checkin_form_config });
-            } else {
-              try {
-                const localSaved = localStorage.getItem(`pg_checkin_form_config_${propertyId}`);
-                if (localSaved) {
-                  const parsed = JSON.parse(localSaved);
-                  if (parsed.formConfig) {
-                    setFormConfig({ ...DEFAULT_CHECKIN_FORM_CONFIG, ...parsed.formConfig });
+            setProperty({
+              ...apiProp,
+              name: decodedFromQr?.n || apiProp.name,
+              address_line1: decodedFromQr?.b || apiProp.address_line1,
+              contact_phone: decodedFromQr?.p || apiProp.contact_phone,
+              gate_closing_time: decodedFromQr?.c || apiProp.gate_closing_time,
+              rules_and_regulations: decodedFromQr?.r || apiProp.rules_and_regulations,
+            });
+            if (!decodedFromQr?.f) {
+              if (apiProp.checkin_form_config) {
+                setFormConfig({ ...DEFAULT_CHECKIN_FORM_CONFIG, ...apiProp.checkin_form_config });
+              } else {
+                try {
+                  const localSaved = localStorage.getItem(`pg_checkin_form_config_${propertyId}`);
+                  if (localSaved) {
+                    const parsed = JSON.parse(localSaved);
+                    if (parsed.formConfig) {
+                      setFormConfig({ ...DEFAULT_CHECKIN_FORM_CONFIG, ...parsed.formConfig });
+                    }
                   }
-                }
-              } catch {}
+                } catch {}
+              }
             }
             setPropLoading(false);
             return;
           }
         } catch (_apiErr) {
-          // Backend API missed, fallback to Supabase / localStorage
+          // Backend API missed, fallback to QR payload / localStorage
+          if (qrFallbackProp) {
+            setProperty(qrFallbackProp);
+            setPropLoading(false);
+            return;
+          }
           try {
             const localSaved = localStorage.getItem(`pg_checkin_form_config_${propertyId}`);
             if (localSaved) {
@@ -731,7 +772,7 @@ export const StudentCheckinPage: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div>
+                <div className={formConfig.includeAlternatePhone ? '' : 'md:col-span-2'}>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Mobile Number <span className="text-red-500">*</span>
                   </label>
@@ -745,34 +786,38 @@ export const StudentCheckinPage: React.FC = () => {
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    WhatsApp / Alternate Phone
-                  </label>
-                  <input
-                    type="tel"
-                    value={alternatePhone}
-                    onChange={(e) => setAlternatePhone(e.target.value)}
-                    placeholder="Optional"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                  />
-                </div>
+                {formConfig.includeAlternatePhone && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      WhatsApp / Alternate Phone
+                    </label>
+                    <input
+                      type="tel"
+                      value={alternatePhone}
+                      onChange={(e) => setAlternatePhone(e.target.value)}
+                      placeholder="Optional"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div className="md:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Email Address
-                  </label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="resident@example.com"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                  />
-                </div>
-                <div>
+                {formConfig.includeEmail && (
+                  <div className="md:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Email Address
+                    </label>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="resident@example.com"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                    />
+                  </div>
+                )}
+                <div className={formConfig.includeEmail ? '' : 'md:col-span-3'}>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Gender</label>
                   <div className="flex gap-1">
                     {(['male', 'female', 'other'] as const).map((g) => (
