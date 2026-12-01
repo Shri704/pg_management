@@ -62,7 +62,7 @@ export const StudentAuthPage: React.FC = () => {
     try {
       if (isSignUp) {
         await authService.registerStudent(cleanPhone, password, fullName.trim());
-        setSuccessMsg('Student profile created! Redirecting to Resident Dashboard...');
+        setSuccessMsg('Resident profile created! Redirecting to Resident Dashboard...');
         setTimeout(() => {
           navigate('/student/dashboard');
         }, 1000);
@@ -87,7 +87,7 @@ export const StudentAuthPage: React.FC = () => {
           </div>
           <div className="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 px-3 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider mb-2">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Resident & Student Portal</span>
+            <span>Resident Portal</span>
           </div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
             {isSignUp ? 'Resident Registration' : 'Resident Sign In'}

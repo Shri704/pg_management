@@ -100,7 +100,7 @@ export const UsersPage: React.FC = () => {
             <span>All Platform Users</span>
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            View every registered PG Owner & Student. Deleting a user performs a permanent hard delete (no database storage retained).
+            View every registered PG Owner & Resident. Deleting a user performs a permanent hard delete (no database storage retained).
           </p>
         </div>
 
@@ -155,7 +155,7 @@ export const UsersPage: React.FC = () => {
             }`}
           >
             <GraduationCap size={13} />
-            <span>Students ({studentCount})</span>
+            <span>Residents ({studentCount})</span>
           </button>
         </div>
 
@@ -190,7 +190,7 @@ export const UsersPage: React.FC = () => {
           <p className="text-sm font-bold text-slate-700">No users found</p>
           <p className="text-xs text-slate-400">
             {users.length === 0
-              ? 'No PG owners or students have signed up yet.'
+              ? 'No PG owners or residents have signed up yet.'
               : 'Try clearing your search or changing the role filter.'}
           </p>
         </div>
@@ -234,7 +234,7 @@ export const UsersPage: React.FC = () => {
                           : 'bg-indigo-50 text-indigo-700 border-indigo-200'
                       }`}
                     >
-                      {isOwner ? 'PG Owner' : 'Student'}
+                      {isOwner ? 'PG Owner' : 'Resident'}
                     </span>
                   </div>
 
@@ -329,7 +329,7 @@ export const UsersPage: React.FC = () => {
                                 : 'bg-indigo-50 text-indigo-700 border-indigo-200'
                             }`}
                           >
-                            {isOwner ? 'PG Owner' : 'Student'}
+                            {isOwner ? 'PG Owner' : 'Resident'}
                           </span>
                         </td>
                         <td className="py-4 px-6 text-slate-600">

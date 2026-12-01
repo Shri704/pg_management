@@ -31,7 +31,7 @@ export const OwnerLayout: React.FC = () => {
   const navItems = [
     { label: 'Dashboard', shortLabel: 'Home', to: '/owner/dashboard', icon: LayoutDashboard, end: true },
     { label: 'Rooms & Beds', shortLabel: 'Rooms', to: '/owner/properties', icon: Building2 },
-    { label: 'Student Check-ins', shortLabel: 'Check-ins', to: '/owner/checkins', icon: FileCheck2 },
+    { label: 'Resident Check-ins', shortLabel: 'Check-ins', to: '/owner/checkins', icon: FileCheck2 },
     { label: 'Residents & Rent', shortLabel: 'Residents', to: '/owner/tenants', icon: Users },
     { label: 'Wall QR Posters', shortLabel: 'Wall QR', to: '/owner/qr-poster', icon: QrCode },
     { label: 'Police Verification', shortLabel: 'Police', to: '/owner/police-verification', icon: ShieldCheck },

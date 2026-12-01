@@ -126,7 +126,7 @@ export const StudentCheckinsPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
             <FileCheck2 className="w-6 h-6 text-blue-600" />
-            <span>Student QR Check-in Submissions</span>
+            <span>Resident QR Check-in Submissions</span>
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             Review self-service check-in requests submitted by prospective residents scanning your wall QR code.
@@ -155,9 +155,9 @@ export const StudentCheckinsPage: React.FC = () => {
             <div className="w-12 h-12 rounded-2xl bg-slate-50 text-slate-400 flex items-center justify-center mx-auto">
               <FileCheck2 size={24} />
             </div>
-            <p className="font-bold text-slate-600">No student check-in submissions yet.</p>
+            <p className="font-bold text-slate-600">No resident check-in submissions yet.</p>
             <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
-              Print your Wall QR Poster from the sidebar and place it at your PG entrance. When walk-in students scan and submit their details, they will appear here in real-time.
+              Print your Wall QR Poster and place it at your PG entrance. When walk-in residents scan and submit their details, they will appear here in real-time.
             </p>
           </div>
         ) : (
@@ -244,7 +244,7 @@ export const StudentCheckinsPage: React.FC = () => {
               Admit Resident: {selectedCheckin.full_name}
             </h3>
             <p className="text-xs text-slate-500">
-              Select available room and bed to admit this student into your PG.
+              Select available room and bed to admit this resident into your PG.
             </p>
 
             <div className="space-y-3">

@@ -73,7 +73,7 @@ export const QrPosterPage: React.FC = () => {
               <span>Wall QR Poster Generator</span>
             </h1>
             <p className="text-xs text-slate-500 mt-1">
-              Your unique QR code is tied to <strong className="text-slate-800">{pgName}</strong>. Students scanning this QR code are registered directly into your PG.
+              Your unique QR code is tied to <strong className="text-slate-800">{pgName}</strong>. Residents scanning this QR code are registered directly into your PG.
             </p>
           </div>
 
@@ -197,7 +197,7 @@ export const QrPosterPage: React.FC = () => {
 
           <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
             <span className="text-[11px] text-slate-500">
-              {saveSuccess ? '✓ Saved! These settings will appear when students scan your QR code.' : 'Changes sync automatically to your wall poster and online admission form.'}
+              {saveSuccess ? '✓ Saved! These settings will appear when residents scan your QR code.' : 'Changes sync automatically to your wall poster and online admission form.'}
             </span>
             <button
               onClick={handleSaveSettings}

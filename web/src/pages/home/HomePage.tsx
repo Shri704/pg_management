@@ -61,7 +61,7 @@ export const HomePage: React.FC = () => {
         </h1>
 
         <p className="text-sm md:text-base text-slate-400 max-w-2xl leading-relaxed mb-10">
-          Transform your PG operations. Print personalized QR codes for your hostel walls, receive student admission forms with photo & ID proof, manage room allocations, and collect monthly rent smoothly.
+          Transform your PG operations. Print personalized QR codes for your hostel walls, receive resident admission forms with photo & ID proof, manage room allocations, and collect monthly rent smoothly.
         </p>
 
         {/* Action Buttons */}
@@ -89,7 +89,7 @@ export const HomePage: React.FC = () => {
             </div>
             <h3 className="text-base font-extrabold text-white">Wall QR Code Check-In</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Print high-resolution A4 posters for your entrance. Walk-in students scan with their phone camera to register instantly.
+              Print high-resolution A4 posters for your entrance. Walk-in residents scan with their phone camera to register instantly.
             </p>
           </div>
 

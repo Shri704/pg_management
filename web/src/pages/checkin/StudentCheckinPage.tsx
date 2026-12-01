@@ -242,7 +242,7 @@ export const StudentCheckinPage: React.FC = () => {
       return;
     }
     if (!photoFile) {
-      setFormError('Please upload a student photo or selfie.');
+      setFormError('Please upload a resident photo or selfie.');
       return;
     }
     if (!purposeDetails.trim()) {
@@ -421,7 +421,7 @@ export const StudentCheckinPage: React.FC = () => {
           <div className="text-left space-y-2.5 bg-blue-50/70 border border-blue-200 rounded-2xl p-4 mb-6 text-xs text-blue-900">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>Student photo uploaded for resident records</span>
+              <span>Resident photo uploaded for admission records</span>
             </div>
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -560,7 +560,7 @@ export const StudentCheckinPage: React.FC = () => {
                     required
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
-                    placeholder="Enter your password (default: Student@123)"
+                    placeholder="Enter your password"
                     className="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
                   />
                 </div>
@@ -578,7 +578,7 @@ export const StudentCheckinPage: React.FC = () => {
           ) : (
             <>
               <div className="border-b border-slate-100 pb-4 mb-6">
-                <h2 className="text-xl font-bold text-slate-900">Student / Resident Registration</h2>
+                <h2 className="text-xl font-bold text-slate-900">Resident Registration</h2>
                 <p className="text-xs text-slate-500 mt-1">
                   Please fill in your details and upload your photo & government ID proof to complete your check-in.
                 </p>
@@ -597,7 +597,7 @@ export const StudentCheckinPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Camera className="w-4 h-4 text-blue-600" />
                 <h3 className="text-sm font-bold text-slate-900">
-                  1. Student Photo / Selfie <span className="text-red-500">*</span>
+                  1. Resident Photo / Selfie <span className="text-red-500">*</span>
                 </h3>
               </div>
               <p className="text-xs text-slate-500">
@@ -609,7 +609,7 @@ export const StudentCheckinPage: React.FC = () => {
                   <div className="relative">
                     <img
                       src={photoPreview}
-                      alt="Student Preview"
+                      alt="Resident Preview"
                       className="w-24 h-24 rounded-2xl object-cover border-2 border-blue-600 shadow-sm"
                     />
                     <button
@@ -632,7 +632,7 @@ export const StudentCheckinPage: React.FC = () => {
                 <div className="flex-1 space-y-2">
                   <label className="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition shadow-sm shadow-blue-500/20">
                     <Upload className="w-4 h-4" />
-                    <span>Upload Student Photo</span>
+                    <span>Upload Resident Photo</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -708,7 +708,7 @@ export const StudentCheckinPage: React.FC = () => {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="student@example.com"
+                    placeholder="resident@example.com"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
                   />
                 </div>
@@ -741,7 +741,7 @@ export const StudentCheckinPage: React.FC = () => {
                   type="password"
                   value={residentPassword}
                   onChange={(e) => setResidentPassword(e.target.value)}
-                  placeholder="Create a password to sign in later (default: Student@123)"
+                  placeholder="Create a password to sign in later"
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 />
                 <p className="text-[11px] text-slate-400 mt-1">
@@ -1033,7 +1033,7 @@ export const StudentCheckinPage: React.FC = () => {
                   className="w-4 h-4 mt-0.5 rounded text-blue-600 focus:ring-blue-500"
                 />
                 <span className="text-xs text-slate-600 leading-relaxed">
-                  I hereby declare that all information, student photo, and government ID proof submitted are authentic and genuine. I agree to abide by the rules of {property?.name}.
+                  I hereby declare that all information, resident photo, and government ID proof submitted are authentic and genuine. I agree to abide by the rules of {property?.name}.
                 </span>
               </label>
 

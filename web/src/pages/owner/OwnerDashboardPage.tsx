@@ -142,7 +142,7 @@ export const OwnerDashboardPage: React.FC = () => {
               <h2 className="text-base font-extrabold text-slate-900">
                 Wall QR Check-in Submissions
               </h2>
-              <p className="text-xs text-slate-500">Students who scanned your PG wall poster</p>
+              <p className="text-xs text-slate-500">Residents who scanned your PG wall poster</p>
             </div>
             <Link
               to="/owner/checkins"
@@ -155,7 +155,7 @@ export const OwnerDashboardPage: React.FC = () => {
 
           <div className="p-10 text-center text-xs text-slate-400 space-y-2 border border-dashed border-slate-200 rounded-2xl">
             <QrCode size={32} className="mx-auto text-blue-600/70" />
-            <p className="font-bold text-slate-700">Ready for Live Student QR Check-ins</p>
+            <p className="font-bold text-slate-700">Ready for Live Resident QR Check-ins</p>
             <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
               Print your Wall QR Poster and place it at your PG entrance. Scanned admissions will appear here in real-time.
             </p>
@@ -182,7 +182,7 @@ export const OwnerDashboardPage: React.FC = () => {
               </div>
               <div className="text-left">
                 <div className="text-xs font-bold text-blue-950">Print Wall QR Poster</div>
-                <div className="text-[11px] text-blue-700">Display at reception for fast student check-in</div>
+                <div className="text-[11px] text-blue-700">Display at reception for fast resident check-in</div>
               </div>
             </Link>
 

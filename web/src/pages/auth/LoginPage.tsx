@@ -151,7 +151,7 @@ export const LoginPage: React.FC = () => {
           </div>
 
           <p className="text-[11px] text-slate-400 pt-1">
-            Students & Residents: Please scan the QR code posted at your PG entrance to access your admission form and resident portal.
+            Residents: Please scan the QR code posted at your PG entrance to access your admission form and resident portal.
           </p>
 
           <Link to="/" className="inline-block text-slate-400 hover:text-slate-600 text-[11px] pt-1">

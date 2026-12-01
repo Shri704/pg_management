@@ -308,7 +308,7 @@ export const OwnerPropertiesPage: React.FC = () => {
                           </div>
                         ) : (
                           <div className="space-y-2 pt-1 text-xs">
-                            <p className="text-[11px] text-slate-500">Ready for walk-in or scanned student.</p>
+                            <p className="text-[11px] text-slate-500">Ready for walk-in or scanned resident.</p>
                             <button
                               onClick={() => handleOpenAllot(room.id, room.room_number, bed)}
                               className="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition shadow-xs flex items-center justify-center gap-1"
