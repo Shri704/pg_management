@@ -42,18 +42,110 @@ export interface ResidentRecord {
   monthly_rent: number;
   deposit_amount: number;
   checkin_date: string;
+  checkin_iso?: string; // YYYY-MM-DD for accurate date-wise sorting & next-month cycle
+  paid_months?: string[]; // ["2026-12", ...]
+  last_paid_date?: string;
   police_verification_status: 'Verified' | 'Pending Submission' | 'Submitted to Station';
   police_station_name?: string;
 }
 
+export interface PaymentRequestRecord {
+  id: string;
+  resident_id: string;
+  resident_phone: string;
+  resident_name: string;
+  room_number: string;
+  amount: number;
+  billing_month: string; // e.g. "Dec 2026"
+  billing_month_key: string; // e.g. "2026-12"
+  due_date: string; // e.g. "05 Dec 2026"
+  note: string;
+  status: 'pending' | 'paid';
+  created_at: string;
+  paid_at?: string;
+  payment_ref?: string;
+}
+
 const STORAGE_KEY_ROOMS = 'pg_rooms_data_real_v2';
 const STORAGE_KEY_RESIDENTS = 'pg_residents_data_real_v2';
+const STORAGE_KEY_PAYMENT_REQUESTS = 'pg_payment_requests_v1';
 
-// Clean dynamic initial state - rooms and residents added dynamically by PG owner
 const DEFAULT_ROOMS: RoomRecord[] = [];
 const DEFAULT_RESIDENTS: ResidentRecord[] = [];
 
+const normalizePhone10 = (phone?: string): string => {
+  const digits = (phone || '').replace(/\D/g, '');
+  return digits.length > 10 ? digits.slice(-10) : digits;
+};
+
+const formatDateReadable = (date: Date): string =>
+  date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+
+const toIsoDate = (date: Date): string => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
 export const pgDataService = {
+  getCurrentMonthKey(): string {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  },
+
+  getCurrentMonthLabel(): string {
+    return new Date().toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+  },
+
+  getJoinDateObj(r: ResidentRecord): Date {
+    if (r.checkin_iso) {
+      const parsed = new Date(`${r.checkin_iso}T00:00:00`);
+      if (!Number.isNaN(parsed.getTime())) return parsed;
+    }
+    if (r.checkin_date) {
+      const parsed = new Date(r.checkin_date);
+      if (!Number.isNaN(parsed.getTime())) return parsed;
+    }
+    return new Date();
+  },
+
+  isPaidForCurrentMonth(r: ResidentRecord): boolean {
+    const key = this.getCurrentMonthKey();
+    return Array.isArray(r.paid_months) && r.paid_months.includes(key);
+  },
+
+  getNextRentInfo(r: ResidentRecord): {
+    isPaidThisMonth: boolean;
+    nextDueDate: string;
+    nextDueAmount: number;
+    billingCycleDay: number;
+    currentMonthLabel: string;
+  } {
+    const joinDate = this.getJoinDateObj(r);
+    const billingCycleDay = joinDate.getDate();
+    const now = new Date();
+    const isPaidThisMonth = this.isPaidForCurrentMonth(r);
+    const currentMonthLabel = this.getCurrentMonthLabel();
+
+    // Calculate next due date based on join day-of-month
+    let targetYear = now.getFullYear();
+    let targetMonth = now.getMonth() + (isPaidThisMonth ? 1 : 0);
+
+    // If not paid this month, due date is this month's anchor day (or next month if they joined today & haven't crossed cycle)
+    const maxDayInTarget = new Date(targetYear, targetMonth + 1, 0).getDate();
+    const clampedDay = Math.min(billingCycleDay, maxDayInTarget);
+    const dueDateObj = new Date(targetYear, targetMonth, clampedDay);
+
+    return {
+      isPaidThisMonth,
+      nextDueDate: formatDateReadable(dueDateObj),
+      nextDueAmount: Number(r.monthly_rent || 0),
+      billingCycleDay,
+      currentMonthLabel,
+    };
+  },
+
   getRooms(): RoomRecord[] {
     try {
       const stored = localStorage.getItem(STORAGE_KEY_ROOMS);
@@ -75,7 +167,6 @@ export const pgDataService = {
   }): RoomRecord {
     const rooms = this.getRooms();
 
-    // Generate bed labels: Bed A, Bed B, Bed C, Bed D...
     const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
     const beds: BedRecord[] = [];
     for (let i = 0; i < data.sharing_beds; i++) {
@@ -127,22 +218,24 @@ export const pgDataService = {
     const bed = room.beds.find((b) => b.id === bedId || b.label === bedId);
     if (!bed) return false;
 
+    const now = new Date();
     const resId = `res-${Date.now()}`;
+    const readableDate = formatDateReadable(now);
+    const isoDate = toIsoDate(now);
+
     bed.status = 'occupied';
     bed.tenant_id = resId;
     bed.tenant_name = residentData.full_name;
     bed.tenant_phone = residentData.phone;
-    bed.allotted_date = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    bed.allotted_date = readableDate;
 
-    // Recalculate occupied beds
     room.occupied_beds = room.beds.filter((b) => b.status === 'occupied').length;
     this.saveRooms(rooms);
 
-    // Also add to residents list for Police Verification & Tenant directory
     const newResident: ResidentRecord = {
       id: resId,
       full_name: residentData.full_name,
-      phone: residentData.phone,
+      phone: normalizePhone10(residentData.phone),
       alternate_phone: residentData.alternate_phone || '',
       gender: residentData.gender || 'Male',
       dob_or_age: residentData.dob_or_age || '22 Yrs',
@@ -160,7 +253,9 @@ export const pgDataService = {
       bed_label: bed.label,
       monthly_rent: room.rent_per_bed,
       deposit_amount: room.rent_per_bed,
-      checkin_date: bed.allotted_date,
+      checkin_date: readableDate,
+      checkin_iso: isoDate,
+      paid_months: [],
       police_verification_status: 'Pending Submission',
       police_station_name: 'Koramangala Police Station',
     };
@@ -204,11 +299,58 @@ export const pgDataService = {
     localStorage.setItem(STORAGE_KEY_RESIDENTS, JSON.stringify(residents));
   },
 
+  findResidentByPhone(phone?: string): ResidentRecord | undefined {
+    const target = normalizePhone10(phone);
+    if (!target) return undefined;
+    return this.getResidents().find((r) => normalizePhone10(r.phone) === target);
+  },
+
+  getResidentsByRoom(roomNumber: string): ResidentRecord[] {
+    const q = roomNumber.trim().toLowerCase();
+    if (!q) return [];
+    return this.getResidents().filter((r) => r.room_number.toLowerCase() === q);
+  },
+
+  updateResidentProfile(residentId: string, patch: Partial<ResidentRecord>): void {
+    const residents = this.getResidents().map((r) =>
+      r.id === residentId ? { ...r, ...patch } : r
+    );
+    this.saveResidents(residents);
+  },
+
+  toggleCurrentMonthPaid(residentId: string, markPaid: boolean): void {
+    const monthKey = this.getCurrentMonthKey();
+    const todayStr = formatDateReadable(new Date());
+
+    const residents = this.getResidents().map((r) => {
+      if (r.id !== residentId) return r;
+      const existing = Array.isArray(r.paid_months) ? [...r.paid_months] : [];
+      const nextMonths = markPaid
+        ? Array.from(new Set([...existing, monthKey]))
+        : existing.filter((m) => m !== monthKey);
+      return {
+        ...r,
+        paid_months: nextMonths,
+        last_paid_date: markPaid ? todayStr : r.last_paid_date,
+      };
+    });
+    this.saveResidents(residents);
+
+    // Sync any matching payment requests for this month
+    if (markPaid) {
+      const reqs = this.getPaymentRequests().map((req) =>
+        req.resident_id === residentId && req.billing_month_key === monthKey && req.status === 'pending'
+          ? { ...req, status: 'paid' as const, paid_at: todayStr, payment_ref: 'Marked Paid by Owner' }
+          : req
+      );
+      this.savePaymentRequests(reqs);
+    }
+  },
+
   deleteResident(residentId: string): void {
     const residents = this.getResidents().filter((r) => r.id !== residentId);
     this.saveResidents(residents);
 
-    // Free up the bed in the room if this resident was allotted a bed
     const rooms = this.getRooms();
     let changed = false;
     rooms.forEach((r) => {
@@ -231,16 +373,119 @@ export const pgDataService = {
     }
   },
 
-  updatePoliceVerificationStatus(residentId: string, status: 'Verified' | 'Pending Submission' | 'Submitted to Station'): void {
+  updatePoliceVerificationStatus(
+    residentId: string,
+    status: 'Verified' | 'Pending Submission' | 'Submitted to Station'
+  ): void {
     const residents = this.getResidents().map((r) =>
       r.id === residentId ? { ...r, police_verification_status: status } : r
     );
     this.saveResidents(residents);
   },
 
-  getVacantBeds(): { roomId: string; roomNumber: string; bedId: string; bedLabel: string; rent: number; category: string }[] {
+  // ─── PAYMENT REQUESTS (OWNER → RESIDENT) ───
+  getPaymentRequests(): PaymentRequestRecord[] {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY_PAYMENT_REQUESTS);
+      if (stored) return JSON.parse(stored);
+    } catch {}
+    return [];
+  },
+
+  savePaymentRequests(requests: PaymentRequestRecord[]): void {
+    localStorage.setItem(STORAGE_KEY_PAYMENT_REQUESTS, JSON.stringify(requests));
+  },
+
+  getPaymentRequestsForPhone(phone?: string): PaymentRequestRecord[] {
+    const target = normalizePhone10(phone);
+    if (!target) return [];
+    return this.getPaymentRequests().filter(
+      (req) => normalizePhone10(req.resident_phone) === target
+    );
+  },
+
+  sendPaymentRequest(data: {
+    residentId: string;
+    amount: number;
+    billingMonth?: string;
+    billingMonthKey?: string;
+    dueDate?: string;
+    note?: string;
+  }): PaymentRequestRecord | null {
+    const resident = this.getResidents().find((r) => r.id === data.residentId);
+    if (!resident) return null;
+
+    const nextInfo = this.getNextRentInfo(resident);
+    const newReq: PaymentRequestRecord = {
+      id: `payreq-${Date.now()}`,
+      resident_id: resident.id,
+      resident_phone: normalizePhone10(resident.phone),
+      resident_name: resident.full_name,
+      room_number: resident.room_number,
+      amount: Number(data.amount || resident.monthly_rent),
+      billing_month: data.billingMonth || nextInfo.currentMonthLabel,
+      billing_month_key: data.billingMonthKey || this.getCurrentMonthKey(),
+      due_date: data.dueDate || nextInfo.nextDueDate,
+      note: data.note?.trim() || `Monthly PG rent for Room ${resident.room_number}`,
+      status: 'pending',
+      created_at: formatDateReadable(new Date()),
+    };
+
+    const requests = this.getPaymentRequests();
+    requests.unshift(newReq);
+    this.savePaymentRequests(requests);
+    return newReq;
+  },
+
+  markPaymentRequestPaid(requestId: string, paymentRef?: string): void {
+    const todayStr = formatDateReadable(new Date());
+    let targetResidentId = '';
+    let targetMonthKey = '';
+
+    const requests = this.getPaymentRequests().map((req) => {
+      if (req.id !== requestId) return req;
+      targetResidentId = req.resident_id;
+      targetMonthKey = req.billing_month_key;
+      return {
+        ...req,
+        status: 'paid' as const,
+        paid_at: todayStr,
+        payment_ref: paymentRef?.trim() || `UPI-${Date.now().toString().slice(-6)}`,
+      };
+    });
+    this.savePaymentRequests(requests);
+
+    if (targetResidentId && targetMonthKey) {
+      const residents = this.getResidents().map((r) => {
+        if (r.id !== targetResidentId) return r;
+        const existing = Array.isArray(r.paid_months) ? [...r.paid_months] : [];
+        return {
+          ...r,
+          paid_months: Array.from(new Set([...existing, targetMonthKey])),
+          last_paid_date: todayStr,
+        };
+      });
+      this.saveResidents(residents);
+    }
+  },
+
+  getVacantBeds(): {
+    roomId: string;
+    roomNumber: string;
+    bedId: string;
+    bedLabel: string;
+    rent: number;
+    category: string;
+  }[] {
     const rooms = this.getRooms();
-    const result: { roomId: string; roomNumber: string; bedId: string; bedLabel: string; rent: number; category: string }[] = [];
+    const result: {
+      roomId: string;
+      roomNumber: string;
+      bedId: string;
+      bedLabel: string;
+      rent: number;
+      category: string;
+    }[] = [];
 
     rooms.forEach((rm) => {
       rm.beds.forEach((b) => {

@@ -1,6 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { pgDataService, ResidentRecord } from '../../services/pgData.service';
+import {
+  pgDataService,
+  ResidentRecord,
+  PaymentRequestRecord,
+} from '../../services/pgData.service';
 import { useAppDialog } from '../../components/AppDialog';
 import { formatCurrency } from '../../lib/utils';
 import {
@@ -11,29 +16,86 @@ import {
   CheckCircle2,
   Clock,
   Send,
-  Building,
   ShieldCheck,
   FileText,
-  Printer,
-  UserCheck,
   Trash2,
+  Calendar,
+  DoorOpen,
+  X,
+  ArrowUpDown,
+  BellRing,
 } from 'lucide-react';
 
 export const OwnerTenantsPage: React.FC = () => {
   const { showConfirm } = useAppDialog();
   const [residents, setResidents] = useState<ResidentRecord[]>([]);
+  const [requests, setRequests] = useState<PaymentRequestRecord[]>([]);
+
+  // Search & Filters
   const [searchTerm, setSearchTerm] = useState('');
+  const [roomSearch, setRoomSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'unpaid' | 'paid'>('all');
+  const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'room'>('newest');
+  const [joinMonthFilter, setJoinMonthFilter] = useState(''); // YYYY-MM
+
   const [toast, setToast] = useState('');
 
-  useEffect(() => {
+  // Send Payment Request Modal
+  const [payModalResident, setPayModalResident] = useState<ResidentRecord | null>(null);
+  const [reqAmount, setReqAmount] = useState('');
+  const [reqMonth, setReqMonth] = useState('');
+  const [reqDueDate, setReqDueDate] = useState('');
+  const [reqNote, setReqNote] = useState('');
+
+  const loadData = () => {
     setResidents(pgDataService.getResidents());
+    setRequests(pgDataService.getPaymentRequests());
+  };
+
+  useEffect(() => {
+    loadData();
   }, []);
 
-  const handleMarkPoliceStatus = (id: string, status: 'Verified' | 'Submitted to Station') => {
-    pgDataService.updatePoliceVerificationStatus(id, status);
-    setResidents(pgDataService.getResidents());
-    setToast(`Updated police status for resident!`);
-    setTimeout(() => setToast(''), 3000);
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 3500);
+  };
+
+  const openPayRequestModal = (res: ResidentRecord) => {
+    const info = pgDataService.getNextRentInfo(res);
+    setPayModalResident(res);
+    setReqAmount(String(res.monthly_rent || 0));
+    setReqMonth(info.currentMonthLabel);
+    setReqDueDate(info.nextDueDate);
+    setReqNote(`Monthly PG rent for Room ${res.room_number} (${res.bed_label})`);
+  };
+
+  const handleSendPayRequest = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!payModalResident) return;
+    pgDataService.sendPaymentRequest({
+      residentId: payModalResident.id,
+      amount: Number(reqAmount || payModalResident.monthly_rent),
+      billingMonth: reqMonth.trim() || pgDataService.getCurrentMonthLabel(),
+      dueDate: reqDueDate.trim(),
+      note: reqNote.trim(),
+    });
+    const name = payModalResident.full_name;
+    const amt = Number(reqAmount || payModalResident.monthly_rent);
+    setPayModalResident(null);
+    loadData();
+    showToast(`Payment request of ${formatCurrency(amt)} sent to ${name}!`);
+  };
+
+  const handleTogglePaid = (res: ResidentRecord) => {
+    const currentlyPaid = pgDataService.isPaidForCurrentMonth(res);
+    pgDataService.toggleCurrentMonthPaid(res.id, !currentlyPaid);
+    loadData();
+    showToast(
+      !currentlyPaid
+        ? `Marked ${res.full_name} as Paid for ${pgDataService.getCurrentMonthLabel()}!`
+        : `Marked ${res.full_name} as Unpaid for ${pgDataService.getCurrentMonthLabel()}.`
+    );
   };
 
   const handleDeleteResident = async (id: string, name: string) => {
@@ -45,30 +107,82 @@ export const OwnerTenantsPage: React.FC = () => {
     });
     if (!ok) return;
     pgDataService.deleteResident(id);
-    setResidents(pgDataService.getResidents());
-    setToast(`Resident "${name}" vacated & removed. Bed is now available!`);
-    setTimeout(() => setToast(''), 3500);
+    loadData();
+    showToast(`Resident "${name}" vacated & removed. Bed is now available!`);
   };
 
-  const filtered = residents.filter(
-    (t) =>
-      t.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      t.phone.includes(searchTerm) ||
-      t.room_number.includes(searchTerm) ||
-      t.college_or_company.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Room-specific quick lookup results
+  const roomMatches = useMemo(() => {
+    const q = roomSearch.trim().toLowerCase();
+    if (!q) return [];
+    return residents.filter((r) => r.room_number.toLowerCase().includes(q));
+  }, [residents, roomSearch]);
+
+  // Stats
+  const paidCount = residents.filter((r) => pgDataService.isPaidForCurrentMonth(r)).length;
+  const unpaidCount = residents.length - paidCount;
+  const totalMonthlyRent = residents.reduce((sum, r) => sum + Number(r.monthly_rent || 0), 0);
+
+  // Filtered & Date-Wise Sorted list
+  const filtered = useMemo(() => {
+    const list = residents.filter((t) => {
+      const q = searchTerm.trim().toLowerCase();
+      const matchesGeneral =
+        !q ||
+        t.full_name.toLowerCase().includes(q) ||
+        t.phone.includes(q) ||
+        t.room_number.toLowerCase().includes(q) ||
+        t.college_or_company.toLowerCase().includes(q);
+
+      const rq = roomSearch.trim().toLowerCase();
+      const matchesRoom = !rq || t.room_number.toLowerCase().includes(rq);
+
+      const isPaid = pgDataService.isPaidForCurrentMonth(t);
+      const matchesStatus =
+        statusFilter === 'all' ||
+        (statusFilter === 'paid' && isPaid) ||
+        (statusFilter === 'unpaid' && !isPaid);
+
+      let matchesMonth = true;
+      if (joinMonthFilter) {
+        const d = pgDataService.getJoinDateObj(t);
+        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        matchesMonth = ym === joinMonthFilter;
+      }
+
+      return matchesGeneral && matchesRoom && matchesStatus && matchesMonth;
+    });
+
+    return [...list].sort((a, b) => {
+      if (sortBy === 'room') {
+        return a.room_number.localeCompare(b.room_number, undefined, { numeric: true });
+      }
+      const da = pgDataService.getJoinDateObj(a).getTime();
+      const db = pgDataService.getJoinDateObj(b).getTime();
+      return sortBy === 'newest' ? db - da : da - db;
+    });
+  }, [residents, searchTerm, roomSearch, statusFilter, sortBy, joinMonthFilter]);
+
+  const hasPendingRequest = (residentId: string) =>
+    requests.some((r) => r.resident_id === residentId && r.status === 'pending');
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-5 max-w-7xl mx-auto animate-fade-up">
+      {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <h1 className="text-xl md:text-2xl font-black text-white tracking-tight flex items-center gap-2">
-          <Users className="w-6 h-6 text-amber-400" />
-          <span>Residents</span>
-        </h1>
+        <div>
+          <h1 className="text-xl md:text-2xl font-black text-[#FFF5E1] tracking-tight flex items-center gap-2">
+            <Users className="w-6 h-6 text-[#D1A450]" />
+            <span>Residents &amp; Rent Tracker</span>
+          </h1>
+          <p className="text-xs text-[#F2D7A4] mt-0.5">
+            Date-wise joining ledger, room lookup, monthly rent status &amp; payment requests
+          </p>
+        </div>
 
         <Link
           to="/owner/police-verification"
-          className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#09215E] font-black text-xs transition flex items-center gap-1.5 shadow-md"
+          className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] font-black text-xs transition flex items-center gap-1.5 shadow-md"
         >
           <ShieldCheck size={15} />
           <span>Police Reports</span>
@@ -76,22 +190,170 @@ export const OwnerTenantsPage: React.FC = () => {
       </div>
 
       {toast && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-bold animate-in fade-in flex items-center gap-2">
-          <CheckCircle2 size={16} className="text-emerald-600" />
+        <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-bold animate-scale-in flex items-center gap-2">
+          <CheckCircle2 size={16} className="text-emerald-400 shrink-0" />
           <span>{toast}</span>
         </div>
       )}
 
-      {/* Search Bar */}
-      <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center gap-3">
-        <Search className="w-4 h-4 text-slate-400" />
-        <input
-          type="text"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Search resident by name, mobile, room number, or workplace..."
-          className="w-full text-xs text-slate-800 placeholder-slate-400 focus:outline-none"
-        />
+      {/* Rent & Joining Summary KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="gform-card p-4">
+          <p className="text-[11px] font-bold uppercase text-[#D1A450]">Total Residents</p>
+          <p className="text-2xl font-black text-[#FFF5E1] mt-1">{residents.length}</p>
+        </div>
+        <div className="gform-card p-4">
+          <p className="text-[11px] font-bold uppercase text-emerald-300">
+            Paid ({pgDataService.getCurrentMonthLabel()})
+          </p>
+          <p className="text-2xl font-black text-emerald-300 mt-1">{paidCount}</p>
+        </div>
+        <div className="gform-card p-4">
+          <p className="text-[11px] font-bold uppercase text-amber-300">Unpaid This Month</p>
+          <p className="text-2xl font-black text-amber-300 mt-1">{unpaidCount}</p>
+        </div>
+        <div className="gform-card p-4">
+          <p className="text-[11px] font-bold uppercase text-[#D1A450]">Monthly Rent Pool</p>
+          <p className="text-2xl font-black text-[#FFF5E1] mt-1">{formatCurrency(totalMonthlyRent)}</p>
+        </div>
+      </div>
+
+      {/* Room Number Lookup + Search + Date-Wise Controls */}
+      <div className="gform-card p-4 space-y-3">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+          {/* Dedicated Room Number Finder */}
+          <div className="md:col-span-4 flex items-center rounded-xl bg-[#2E1A05]/80 border border-[#D1A450]/45 px-3">
+            <DoorOpen className="w-4 h-4 text-[#D1A450] shrink-0 mr-2" />
+            <input
+              type="text"
+              value={roomSearch}
+              onChange={(e) => setRoomSearch(e.target.value)}
+              placeholder="Find who is in Room No (e.g. 101)..."
+              className="bg-transparent w-full py-2.5 text-xs text-[#FFF5E1] placeholder:text-[#F2D7A4]/50 focus:outline-none"
+            />
+            {roomSearch && (
+              <button
+                onClick={() => setRoomSearch('')}
+                className="text-[#F2D7A4] hover:text-white p-1"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* General Resident Search */}
+          <div className="md:col-span-4 flex items-center rounded-xl bg-[#2E1A05]/80 border border-[#A66B2E]/45 px-3">
+            <Search className="w-4 h-4 text-[#D1A450] shrink-0 mr-2" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search name, phone, or workplace..."
+              className="bg-transparent w-full py-2.5 text-xs text-[#FFF5E1] placeholder:text-[#F2D7A4]/50 focus:outline-none"
+            />
+          </div>
+
+          {/* Joined Month Filter */}
+          <div className="md:col-span-2 flex items-center rounded-xl bg-[#2E1A05]/80 border border-[#A66B2E]/45 px-2.5">
+            <Calendar className="w-3.5 h-3.5 text-[#D1A450] shrink-0 mr-1.5" />
+            <input
+              type="month"
+              value={joinMonthFilter}
+              onChange={(e) => setJoinMonthFilter(e.target.value)}
+              title="Filter by Joining Month"
+              className="bg-transparent w-full py-2 text-[11px] text-[#FFF5E1] focus:outline-none"
+            />
+          </div>
+
+          {/* Date-Wise Sort */}
+          <div className="md:col-span-2 flex items-center rounded-xl bg-[#2E1A05]/80 border border-[#A66B2E]/45 px-2.5">
+            <ArrowUpDown className="w-3.5 h-3.5 text-[#D1A450] shrink-0 mr-1.5" />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              className="bg-transparent w-full py-2 text-[11px] font-bold text-[#FFF5E1] focus:outline-none"
+            >
+              <option value="newest">Newest Joined</option>
+              <option value="oldest">Oldest Joined</option>
+              <option value="room">Room Number</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Paid / Unpaid Filter Pills */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div className="flex items-center gap-2">
+            {[
+              { id: 'all', label: `All (${residents.length})` },
+              { id: 'unpaid', label: `Unpaid (${unpaidCount})` },
+              { id: 'paid', label: `Paid (${paidCount})` },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setStatusFilter(tab.id as any)}
+                className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition border ${
+                  statusFilter === tab.id
+                    ? 'bg-gradient-to-r from-[#F2D7A4] to-[#D1A450] text-[#2E1A05] border-transparent'
+                    : 'bg-[#2E1A05]/70 text-[#F2D7A4] border-[#A66B2E]/40 hover:border-[#D1A450]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {joinMonthFilter && (
+            <button
+              onClick={() => setJoinMonthFilter('')}
+              className="text-[11px] font-bold text-[#D1A450] hover:text-[#FFF5E1] underline"
+            >
+              Clear Month Filter
+            </button>
+          )}
+        </div>
+
+        {/* Instant Room Occupancy Spotlight when searching a Room Number */}
+        {roomSearch.trim() !== '' && (
+          <div className="mt-2 p-3.5 rounded-2xl bg-[#2E1A05]/85 border border-[#D1A450]/50 space-y-2 animate-scale-in">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-black text-[#FFF5E1] flex items-center gap-1.5">
+                <DoorOpen className="w-4 h-4 text-[#D1A450]" />
+                <span>
+                  Room &ldquo;{roomSearch.trim()}&rdquo; Occupants ({roomMatches.length})
+                </span>
+              </p>
+            </div>
+            {roomMatches.length === 0 ? (
+              <p className="text-xs text-[#F2D7A4]">
+                No residents currently allotted to Room {roomSearch.trim()}.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {roomMatches.map((r) => {
+                  const paid = pgDataService.isPaidForCurrentMonth(r);
+                  return (
+                    <div
+                      key={r.id}
+                      className="px-3 py-2 rounded-xl bg-[#5C3311]/75 border border-[#A66B2E]/50 text-xs flex items-center gap-2"
+                    >
+                      <span className="font-black text-[#FFF5E1]">{r.full_name}</span>
+                      <span className="text-[#D1A450] font-bold">
+                        (Room {r.room_number} • {r.bed_label})
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                          paid ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+                        }`}
+                      >
+                        {paid ? 'Paid' : 'Unpaid'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Mobile Card View (< md) & Desktop Table View (>= md) */}
@@ -101,69 +363,87 @@ export const OwnerTenantsPage: React.FC = () => {
             <Users className="w-8 h-8 text-slate-300 mx-auto" />
             <p className="text-sm font-bold text-slate-700">No residents found</p>
             <p className="text-xs text-slate-400">
-              Allot a bed from Rooms &amp; Beds or approve a QR check-in to add residents here.
+              Allot a bed from Rooms &amp; Beds or approve a QR check-in to see residents here.
             </p>
           </div>
         ) : (
           <>
             {/* Mobile Cards (< md) */}
             <div className="md:hidden divide-y divide-slate-100">
-              {filtered.map((t) => (
-                <div key={t.id} className="p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-black flex items-center justify-center text-xs shrink-0">
-                        {t.full_name[0]}
+              {filtered.map((t) => {
+                const rentInfo = pgDataService.getNextRentInfo(t);
+                const pendingReq = hasPendingRequest(t.id);
+                return (
+                  <div key={t.id} className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] font-black flex items-center justify-center text-xs shrink-0">
+                          {t.full_name[0]}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-extrabold text-slate-900 truncate">{t.full_name}</p>
+                          <p className="text-xs text-slate-500 font-mono">+91 {t.phone}</p>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-extrabold text-slate-900 truncate">{t.full_name}</p>
-                        <p className="text-xs text-slate-500 font-mono">+91 {t.phone}</p>
+                      <button
+                        onClick={() => handleTogglePaid(t)}
+                        className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase border transition ${
+                          rentInfo.isPaidThisMonth
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-rose-50 text-rose-700 border-rose-200'
+                        }`}
+                      >
+                        {rentInfo.isPaidThisMonth ? '● Paid This Month' : '● Unpaid'}
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 rounded-2xl p-3">
+                      <div>
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Room &amp; Bed</span>
+                        <span className="font-extrabold text-slate-900">Room {t.room_number}</span>{' '}
+                        <span className="text-blue-600 font-bold">({t.bed_label})</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Joined Date</span>
+                        <span className="font-extrabold text-slate-900">{t.checkin_date}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Next Pay Date</span>
+                        <span className="font-extrabold text-slate-900">{rentInfo.nextDueDate}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Next Pay Amount</span>
+                        <span className="font-extrabold text-slate-900">
+                          {formatCurrency(rentInfo.nextDueAmount)}
+                        </span>
                       </div>
                     </div>
-                    <span
-                      className={`shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
-                        t.police_verification_status === 'Verified'
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                          : t.police_verification_status === 'Submitted to Station'
-                          ? 'bg-blue-50 text-blue-800 border-blue-300'
-                          : 'bg-amber-50 text-amber-800 border-amber-300'
-                      }`}
-                    >
-                      {t.police_verification_status}
-                    </span>
-                  </div>
 
-                  <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 rounded-2xl p-3">
-                    <div>
-                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Room &amp; Bed</span>
-                      <span className="font-extrabold text-slate-900">Room {t.room_number}</span>{' '}
-                      <span className="text-blue-600 font-bold">({t.bed_label})</span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Monthly Rent</span>
-                      <span className="font-extrabold text-slate-900">{formatCurrency(t.monthly_rent)}</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => openPayRequestModal(t)}
+                        className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] font-black text-xs transition flex items-center justify-center gap-1.5 shadow-sm"
+                      >
+                        <Send size={13} />
+                        <span>{pendingReq ? 'Remind Pay' : 'Send Pay Request'}</span>
+                      </button>
+                      <button
+                        onClick={() => handleTogglePaid(t)}
+                        className="py-2 px-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs transition"
+                      >
+                        {rentInfo.isPaidThisMonth ? 'Unmark' : 'Mark Paid'}
+                      </button>
+                      <button
+                        onClick={() => handleDeleteResident(t.id, t.full_name)}
+                        className="py-2 px-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs transition"
+                        title="Vacate Resident"
+                      >
+                        <Trash2 size={14} />
+                      </button>
                     </div>
                   </div>
-
-                  <div className="flex items-center gap-2">
-                    <Link
-                      to="/owner/police-verification"
-                      className="flex-1 py-2 px-3 rounded-xl border border-slate-200 text-blue-600 hover:bg-blue-50 font-bold text-xs transition flex items-center justify-center gap-1.5"
-                    >
-                      <FileText size={14} />
-                      <span>Police Form C</span>
-                    </Link>
-                    <button
-                      onClick={() => handleDeleteResident(t.id, t.full_name)}
-                      className="py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs flex items-center justify-center gap-1.5 transition"
-                      title="Vacate / Delete Resident"
-                    >
-                      <Trash2 size={14} />
-                      <span>Vacate</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             {/* Desktop Table (>= md) */}
@@ -171,90 +451,196 @@ export const OwnerTenantsPage: React.FC = () => {
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/50 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                    <th className="p-4 pl-6">Resident Details</th>
-                    <th className="p-4">Contact &amp; Emergency</th>
-                    <th className="p-4">Allotted Room &amp; Bed</th>
-                    <th className="p-4">Govt ID &amp; Organization</th>
-                    <th className="p-4">Rent / Mo</th>
-                    <th className="p-4">Police Status</th>
+                    <th className="p-4 pl-6">Resident</th>
+                    <th className="p-4">Room &amp; Bed</th>
+                    <th className="p-4">Joined Date</th>
+                    <th className="p-4">This Month Status</th>
+                    <th className="p-4">Next Month Pay</th>
                     <th className="p-4 pr-6 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-700">
-                  {filtered.map((t) => (
-                    <tr key={t.id} className="hover:bg-slate-50/80 transition">
-                      <td className="p-4 pl-6 font-bold text-slate-900 flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-black flex items-center justify-center text-xs shadow-xs shrink-0">
-                          {t.full_name[0]}
-                        </div>
-                        <div>
-                          <span className="block font-extrabold text-slate-900">{t.full_name}</span>
-                          <span className="text-[11px] text-slate-400 font-medium">{t.gender} • {t.dob_or_age}</span>
-                        </div>
-                      </td>
-                      <td className="p-4 text-slate-600 font-medium">
-                        <span className="flex items-center gap-1 font-mono text-slate-800 font-semibold">
-                          <Phone size={12} className="text-slate-400" />
-                          +91 {t.phone}
-                        </span>
-                        <span className="text-[10px] text-slate-400 block mt-0.5">
-                          Guardian: {t.emergency_contact_name}
-                        </span>
-                      </td>
-                      <td className="p-4 font-semibold text-slate-800">
-                        <div className="font-extrabold text-slate-900">Room {t.room_number}</div>
-                        <div className="text-[11px] text-blue-600 font-bold">{t.bed_label}</div>
-                      </td>
-                      <td className="p-4 text-slate-600">
-                        <span className="font-mono font-semibold text-slate-900 block text-[11px]">
-                          {t.id_proof_type}: {t.id_proof_number}
-                        </span>
-                        <span className="text-[11px] text-slate-500 truncate block max-w-xs">
-                          {t.college_or_company}
-                        </span>
-                      </td>
-                      <td className="p-4 font-bold text-slate-900">
-                        {formatCurrency(t.monthly_rent)}
-                      </td>
-                      <td className="p-4">
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
-                            t.police_verification_status === 'Verified'
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                              : t.police_verification_status === 'Submitted to Station'
-                              ? 'bg-blue-50 text-blue-800 border-blue-300'
-                              : 'bg-amber-50 text-amber-800 border-amber-300'
-                          }`}
-                        >
-                          {t.police_verification_status}
-                        </span>
-                      </td>
-                      <td className="p-4 pr-6 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <Link
-                            to="/owner/police-verification"
-                            className="px-3 py-1.5 rounded-xl border border-slate-200 text-blue-600 hover:bg-blue-50 font-bold text-[11px] transition inline-flex items-center gap-1"
-                          >
-                            <FileText size={13} />
-                            <span>Form C</span>
-                          </Link>
+                  {filtered.map((t) => {
+                    const rentInfo = pgDataService.getNextRentInfo(t);
+                    const pendingReq = hasPendingRequest(t.id);
+                    return (
+                      <tr key={t.id} className="hover:bg-slate-50/80 transition">
+                        <td className="p-4 pl-6">
+                          <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] font-black flex items-center justify-center text-xs shrink-0">
+                              {t.full_name[0]}
+                            </div>
+                            <div>
+                              <span className="block font-extrabold text-slate-900">{t.full_name}</span>
+                              <span className="flex items-center gap-1 font-mono text-[11px] text-slate-500">
+                                <Phone size={11} /> +91 {t.phone}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="p-4">
+                          <div className="font-extrabold text-slate-900">Room {t.room_number}</div>
+                          <div className="text-[11px] text-blue-600 font-bold">{t.bed_label}</div>
+                        </td>
+                        <td className="p-4">
+                          <div className="font-bold text-slate-900">{t.checkin_date}</div>
+                          <div className="text-[10px] text-slate-500">Cycle Day {rentInfo.billingCycleDay}</div>
+                        </td>
+                        <td className="p-4">
                           <button
-                            onClick={() => handleDeleteResident(t.id, t.full_name)}
-                            className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition border border-transparent hover:border-rose-200"
-                            title="Vacate / Delete Resident"
+                            onClick={() => handleTogglePaid(t)}
+                            title="Click to toggle Paid / Unpaid"
+                            className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase border transition ${
+                              rentInfo.isPaidThisMonth
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-rose-50 text-rose-700 border-rose-200'
+                            }`}
                           >
-                            <Trash2 size={15} />
+                            {rentInfo.isPaidThisMonth ? '● Paid' : '● Unpaid'}
                           </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                          {pendingReq && (
+                            <span className="block text-[10px] text-[#D1A450] font-bold mt-1">
+                              <BellRing className="w-3 h-3 inline mr-1" />
+                              Request Sent
+                            </span>
+                          )}
+                        </td>
+                        <td className="p-4">
+                          <div className="font-black text-slate-900">
+                            {formatCurrency(rentInfo.nextDueAmount)}
+                          </div>
+                          <div className="text-[11px] text-slate-500 flex items-center gap-1">
+                            <Clock size={11} /> Due {rentInfo.nextDueDate}
+                          </div>
+                        </td>
+                        <td className="p-4 pr-6 text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              onClick={() => openPayRequestModal(t)}
+                              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] font-black text-[11px] transition inline-flex items-center gap-1 shadow-xs"
+                            >
+                              <Send size={12} />
+                              <span>Pay Request</span>
+                            </button>
+                            <Link
+                              to="/owner/police-verification"
+                              className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-blue-600 font-bold text-[11px] transition inline-flex items-center gap-1"
+                            >
+                              <FileText size={12} />
+                              <span>KYC</span>
+                            </Link>
+                            <button
+                              onClick={() => handleDeleteResident(t.id, t.full_name)}
+                              className="p-1.5 rounded-xl text-rose-600 hover:bg-rose-50 transition"
+                              title="Vacate / Delete Resident"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
           </>
         )}
       </div>
+
+      {/* Send Payment Request Modal (Portaled to document.body) */}
+      {payModalResident &&
+        createPortal(
+          <div className="fixed inset-0 z-[9990] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+            <div className="bg-gradient-to-b from-[#5C3311] to-[#2E1A05] border border-[#D1A450]/50 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4 text-[#FFF5E1] animate-scale-in">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-black text-[#FFF5E1] flex items-center gap-2">
+                    <IndianRupee className="w-5 h-5 text-[#D1A450]" />
+                    <span>Send Payment Request</span>
+                  </h3>
+                  <p className="text-xs text-[#F2D7A4] mt-0.5">
+                    To {payModalResident.full_name} (Room {payModalResident.room_number})
+                  </p>
+                </div>
+                <button
+                  onClick={() => setPayModalResident(null)}
+                  className="p-1.5 rounded-xl bg-[#2E1A05]/80 text-[#F2D7A4] hover:text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSendPayRequest} className="space-y-3.5">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-[#F2D7A4] mb-1">Amount (₹)</label>
+                    <input
+                      type="number"
+                      required
+                      min={1}
+                      value={reqAmount}
+                      onChange={(e) => setReqAmount(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#2E1A05] border border-[#A66B2E]/55 text-xs font-bold text-[#FFF5E1] focus:outline-none focus:border-[#D1A450]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-[#F2D7A4] mb-1">Billing Month</label>
+                    <input
+                      type="text"
+                      required
+                      value={reqMonth}
+                      onChange={(e) => setReqMonth(e.target.value)}
+                      placeholder="e.g. Dec 2026"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#2E1A05] border border-[#A66B2E]/55 text-xs text-[#FFF5E1] focus:outline-none focus:border-[#D1A450]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#F2D7A4] mb-1">Due Date</label>
+                  <input
+                    type="text"
+                    required
+                    value={reqDueDate}
+                    onChange={(e) => setReqDueDate(e.target.value)}
+                    placeholder="e.g. 05 Dec 2026"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#2E1A05] border border-[#A66B2E]/55 text-xs text-[#FFF5E1] focus:outline-none focus:border-[#D1A450]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#F2D7A4] mb-1">Message / Note</label>
+                  <textarea
+                    rows={2}
+                    value={reqNote}
+                    onChange={(e) => setReqNote(e.target.value)}
+                    placeholder="e.g. Please pay monthly PG rent via UPI before due date."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#2E1A05] border border-[#A66B2E]/55 text-xs text-[#FFF5E1] focus:outline-none focus:border-[#D1A450]"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setPayModalResident(null)}
+                    className="flex-1 py-2.5 rounded-xl bg-[#2E1A05]/80 border border-[#A66B2E]/45 text-[#F2D7A4] font-bold text-xs"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] font-black text-xs shadow-lg flex items-center justify-center gap-1.5"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>Send Request</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };
