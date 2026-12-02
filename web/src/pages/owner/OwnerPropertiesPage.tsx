@@ -33,7 +33,7 @@ export const OwnerPropertiesPage: React.FC = () => {
   const [newFloor, setNewFloor] = useState(1);
   const [newSharingBeds, setNewSharingBeds] = useState(2);
   const [newCategory, setNewCategory] = useState<'AC' | 'Non-AC' | 'Deluxe' | 'Premium'>('AC');
-  const [newRent, setNewRent] = useState(8500);
+  const [newRent, setNewRent] = useState('');
 
   // Allot Bed Modal State
   const [allotModal, setAllotModal] = useState<{
@@ -74,12 +74,22 @@ export const OwnerPropertiesPage: React.FC = () => {
       return;
     }
 
+    const parsedRent = Number(newRent);
+    if (!parsedRent || parsedRent <= 0) {
+      await showAlert({
+        title: 'Enter Monthly Rent',
+        message: 'Please enter a valid rent amount per bed.',
+        variant: 'warning',
+      });
+      return;
+    }
+
     pgDataService.addRoom({
       room_number: newRoomNumber.trim(),
       floor: newFloor,
       sharing_beds: newSharingBeds,
       category: newCategory,
-      rent_per_bed: newRent,
+      rent_per_bed: parsedRent,
     });
 
     loadRooms();
@@ -88,6 +98,7 @@ export const OwnerPropertiesPage: React.FC = () => {
 
     // Reset Form
     setNewRoomNumber('');
+    setNewRent('');
     setShowAddRoom(false);
   };
 
@@ -363,26 +374,26 @@ export const OwnerPropertiesPage: React.FC = () => {
       {showAddRoom &&
         createPortal(
           <div
-            className="fixed inset-0 z-[9990] flex items-center justify-center p-4 bg-[#051030]/75 backdrop-blur-sm"
+            className="fixed inset-0 z-[9990] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
             onClick={() => setShowAddRoom(false)}
           >
             <div
-              className="bg-white rounded-3xl p-5 sm:p-7 max-w-lg w-full max-h-[88dvh] overflow-y-auto shadow-2xl border border-blue-200 animate-scale-in"
+              className="bg-gradient-to-b from-[#5C3311] to-[#2E1A05] rounded-3xl p-5 sm:p-7 max-w-lg w-full max-h-[88dvh] overflow-y-auto shadow-2xl border border-[#D1A450]/50 text-[#FFF5E1] animate-scale-in"
               onClick={(e) => e.stopPropagation()}
             >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-              <div className="flex items-center gap-2">
-                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <div className="flex items-center justify-between pb-3 border-b border-[#A66B2E]/40 mb-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#2E1A05] border border-[#D1A450]/45 text-[#D1A450] flex items-center justify-center">
                   <Building2 size={20} />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-slate-900">Add Room to PG</h3>
-                  <p className="text-[11px] text-slate-500">Dynamically configure room sharing and beds</p>
+                  <h3 className="text-base font-black text-[#FFF5E1]">Add Room to PG</h3>
+                  <p className="text-[11px] text-[#F2D7A4]">Configure room sharing and beds</p>
                 </div>
               </div>
               <button
                 onClick={() => setShowAddRoom(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+                className="p-1.5 rounded-xl bg-[#2E1A05]/80 text-[#F2D7A4] hover:text-white"
               >
                 <X size={18} />
               </button>
@@ -391,8 +402,8 @@ export const OwnerPropertiesPage: React.FC = () => {
             <form onSubmit={handleCreateRoom} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Room Number <span className="text-rose-500">*</span>
+                  <label className="block text-xs font-bold text-[#F2D7A4] mb-1">
+                    Room Number <span className="text-[#D1A450]">*</span>
                   </label>
                   <input
                     type="text"
@@ -400,18 +411,18 @@ export const OwnerPropertiesPage: React.FC = () => {
                     value={newRoomNumber}
                     onChange={(e) => setNewRoomNumber(e.target.value)}
                     placeholder="e.g. 104, 202, 301"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#2E1A05] border border-[#A66B2E]/55 text-xs font-medium text-[#FFF5E1] placeholder:text-[#F2D7A4]/45 focus:outline-none focus:border-[#D1A450]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Floor Number</label>
+                  <label className="block text-xs font-bold text-[#F2D7A4] mb-1">Floor Number</label>
                   <select
                     value={newFloor}
                     onChange={(e) => setNewFloor(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 bg-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#2E1A05] border border-[#A66B2E]/55 text-xs font-medium text-[#FFF5E1] focus:outline-none focus:border-[#D1A450]"
                   >
-                    <option value={0}>Ground Floor (0)</option>
+                    <option value={0}>Ground Floor</option>
                     <option value={1}>1st Floor</option>
                     <option value={2}>2nd Floor</option>
                     <option value={3}>3rd Floor</option>
@@ -421,12 +432,12 @@ export const OwnerPropertiesPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-[#F2D7A4] mb-1.5">
                   How Many Beds / Sharing for this Room?
                 </label>
                 <div className="grid grid-cols-4 gap-2">
                   {[
-                    { count: 1, label: 'Single (1 Bed)' },
+                    { count: 1, label: 'Single' },
                     { count: 2, label: '2-Sharing' },
                     { count: 3, label: '3-Sharing' },
                     { count: 4, label: '4-Sharing' },
@@ -437,26 +448,26 @@ export const OwnerPropertiesPage: React.FC = () => {
                       onClick={() => setNewSharingBeds(item.count)}
                       className={`py-2 px-2 rounded-xl text-xs font-bold transition border text-center ${
                         newSharingBeds === item.count
-                          ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                          ? 'bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] border-transparent shadow-sm'
+                          : 'bg-[#2E1A05]/80 text-[#F2D7A4] border-[#A66B2E]/45 hover:border-[#D1A450]'
                       }`}
                     >
                       {item.label}
                     </button>
                   ))}
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1.5">
-                  The system will automatically create <strong>{newSharingBeds} distinct bed slots</strong> (Bed A{newSharingBeds > 1 ? ` through Bed ${['A','B','C','D'][newSharingBeds - 1]}` : ''}).
+                <p className="text-[11px] text-[#F2D7A4]/85 mt-1.5">
+                  Automatically creates <strong className="text-[#FFF5E1]">{newSharingBeds} bed slot{newSharingBeds > 1 ? 's' : ''}</strong> (Bed A{newSharingBeds > 1 ? ` – Bed ${['A','B','C','D'][newSharingBeds - 1]}` : ''}).
                 </p>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Room Category</label>
+                  <label className="block text-xs font-bold text-[#F2D7A4] mb-1">Room Category</label>
                   <select
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value as any)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 bg-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#2E1A05] border border-[#A66B2E]/55 text-xs font-medium text-[#FFF5E1] focus:outline-none focus:border-[#D1A450]"
                   >
                     <option value="AC">AC Room</option>
                     <option value="Non-AC">Non-AC Room</option>
@@ -466,17 +477,17 @@ export const OwnerPropertiesPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Rent Per Bed / Month (₹)
+                  <label className="block text-xs font-bold text-[#F2D7A4] mb-1">
+                    Rent Per Bed / Month (₹) <span className="text-[#D1A450]">*</span>
                   </label>
                   <input
-                    type="number"
-                    min={2000}
-                    step={500}
+                    type="text"
+                    inputMode="numeric"
                     required
                     value={newRent}
-                    onChange={(e) => setNewRent(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    onChange={(e) => setNewRent(e.target.value.replace(/\D/g, ''))}
+                    placeholder="e.g. 8500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#2E1A05] border border-[#A66B2E]/55 text-xs font-medium text-[#FFF5E1] placeholder:text-[#F2D7A4]/45 focus:outline-none focus:border-[#D1A450]"
                   />
                 </div>
               </div>
@@ -485,15 +496,15 @@ export const OwnerPropertiesPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowAddRoom(false)}
-                  className="flex-1 py-3 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 transition"
+                  className="flex-1 py-3 rounded-xl bg-[#2E1A05]/80 border border-[#A66B2E]/45 text-[#F2D7A4] font-bold text-xs hover:text-white transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition"
+                  className="flex-1 py-3 rounded-xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] hover:brightness-105 text-[#2E1A05] font-black text-xs shadow-lg transition"
                 >
-                  Create Room & Beds
+                  Create Room &amp; Beds
                 </button>
               </div>
             </form>
