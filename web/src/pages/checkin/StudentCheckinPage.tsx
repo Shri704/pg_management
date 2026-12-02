@@ -563,10 +563,10 @@ export const StudentCheckinPage: React.FC = () => {
 
   // ─── REGISTRATION FORM (GOOGLE FORMS STYLE) ───
   return (
-    <div className="min-h-[100dvh] bg-[#F0F4FF] pb-16 pt-4 sm:pt-8 px-3 sm:px-4">
+    <div className="min-h-[100dvh] pg-ambient-bg pb-16 pt-4 sm:pt-8 px-3 sm:px-4">
       <main className="max-w-xl mx-auto space-y-4 animate-fade-up">
         {/* Google Forms Header Card with Top Accent Stripe */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 border-t-[8px] border-t-[#1D4ED8] p-5 sm:p-7 shadow-xs space-y-4">
+        <div className="gform-card border-t-[8px] border-t-[#1D4ED8] p-5 sm:p-7 space-y-4">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600">
               PG Mate Check-In Form

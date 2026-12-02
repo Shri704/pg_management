@@ -38,7 +38,7 @@ export const AdminLayout: React.FC = () => {
   ];
 
   return (
-    <div className="flex h-[100dvh] bg-slate-50 font-sans overflow-hidden">
+    <div className="flex h-[100dvh] pg-ambient-bg font-sans overflow-hidden">
       {/* Desktop Sidebar (Only visible on screens >= 768px) */}
       <aside className="hidden md:flex w-64 shrink-0 bg-[#09215E] text-white flex-col justify-between border-r border-blue-900/60">
         <div>
@@ -99,7 +99,7 @@ export const AdminLayout: React.FC = () => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
         {/* Top Header */}
-        <header className="h-16 bg-white border-b border-slate-200 px-4 md:px-8 flex items-center justify-between shrink-0 shadow-xs">
+        <header className="h-16 bg-white/75 backdrop-blur-xl border-b border-blue-200/70 px-4 md:px-8 flex items-center justify-between shrink-0 shadow-xs">
           <div className="flex items-center gap-3">
             <img
               src={appLogo}

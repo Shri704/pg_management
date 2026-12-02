@@ -40,19 +40,23 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#F0F4FF] flex flex-col justify-center items-center p-4 sm:p-6">
-      <div className="w-full max-w-md space-y-4 animate-fade-up">
+    <div className="relative min-h-[100dvh] pg-ambient-bg flex flex-col justify-center items-center p-4 sm:p-6 overflow-hidden">
+      {/* Soft Animated Ambient Orbs */}
+      <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-blue-400/25 blur-3xl animate-float-slow" />
+      <div className="pointer-events-none absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-indigo-400/25 blur-3xl animate-float-slow" />
+
+      <div className="relative z-10 w-full max-w-md space-y-4 animate-fade-up">
         {/* Back button */}
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-blue-700 transition"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-blue-700 transition"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back</span>
         </Link>
 
-        {/* Google Forms Style Top-Accent Card */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 border-t-[6px] border-t-[#1D4ED8] p-6 sm:p-8 shadow-sm">
+        {/* Google Forms Style Top-Accent Frosted Glass Card */}
+        <div className="gform-card border-t-[6px] border-t-[#1D4ED8] p-6 sm:p-8">
           <div className="mb-6">
             <div className="inline-flex items-baseline gap-1 mb-1">
               <span className="text-2xl font-black italic tracking-tight text-[#0F295C]">PG</span>

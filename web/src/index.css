@@ -12,17 +12,41 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
+  background: linear-gradient(135deg, #dcebff 0%, #e6e9ff 38%, #dff3ff 70%, #ede9fe 100%);
+  background-attachment: fixed;
 }
 
 * {
   box-sizing: border-box;
 }
 
-/* Smooth Modern Animations */
+/* Professional Animated Soft Sky-Indigo-Periwinkle Light Background */
+@keyframes meshFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-10px) scale(1.03);
+  }
+}
+
 @keyframes fadeUp {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
@@ -33,7 +57,7 @@ body {
 @keyframes scaleIn {
   from {
     opacity: 0;
-    transform: scale(0.96);
+    transform: scale(0.95);
   }
   to {
     opacity: 1;
@@ -41,26 +65,45 @@ body {
   }
 }
 
+.pg-ambient-bg {
+  background: linear-gradient(135deg, #d8e8ff 0%, #e5e7ff 32%, #d9f2ff 68%, #ebe4ff 100%);
+  background-size: 260% 260%;
+  animation: meshFlow 14s ease infinite;
+}
+
+.animate-float-slow {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
 .animate-fade-up {
-  animation: fadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-scale-in {
-  animation: scaleIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: scaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Google Forms Inspired Card & Active Question Highlight */
+/* Google Forms Inspired Frosted Glass Card with Active Blue Highlight */
 .gform-card {
-  background: #ffffff;
-  border-radius: 1rem;
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-radius: 1.15rem;
+  border: 1px solid rgba(191, 219, 254, 0.8);
+  box-shadow: 0 4px 20px rgba(30, 58, 138, 0.06);
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease, background-color 0.22s ease;
+}
+
+.gform-card:hover {
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 8px 26px rgba(30, 58, 138, 0.09);
 }
 
 .gform-card:focus-within {
+  background: rgba(255, 255, 255, 0.97);
   border-color: #2563eb;
-  box-shadow: 0 4px 20px rgba(37, 99, 235, 0.08), inset 4px 0 0 #2563eb;
+  box-shadow: 0 8px 28px rgba(37, 99, 235, 0.14), inset 4px 0 0 #2563eb;
+  transform: translateY(-1px);
 }
 
 .gform-input {
@@ -81,11 +124,15 @@ body {
 }
 
 @media print {
-  body {
+  html,
+  body,
+  .pg-ambient-bg {
     background: #ffffff !important;
+    animation: none !important;
   }
   .animate-fade-up,
-  .animate-scale-in {
+  .animate-scale-in,
+  .animate-float-slow {
     animation: none !important;
   }
 }

@@ -9,9 +9,9 @@ export const HomePage: React.FC = () => {
       {/* ═══════════════════════════════════════════════════════════════ */}
       {/* MOBILE VIEW (< lg)                                              */}
       {/* ═══════════════════════════════════════════════════════════════ */}
-      <div className="lg:hidden min-h-[100dvh] flex flex-col justify-between bg-gradient-to-b from-[#EBF3FF] via-white to-white">
+      <div className="lg:hidden min-h-[100dvh] flex flex-col justify-between bg-gradient-to-b from-[#D6E6FF] via-[#EAF2FF] to-white">
         {/* Top + Center Grouping */}
-        <div className="flex-1 flex flex-col items-center justify-center pt-6 pb-2">
+        <div className="flex-1 flex flex-col items-center justify-center pt-6 pb-2 animate-fade-up">
           {/* Brand Header */}
           <div className="w-full px-6 flex flex-col items-center text-center">
             {/* Crisp SVG Roof Icon */}
@@ -122,8 +122,8 @@ export const HomePage: React.FC = () => {
       {/* ═══════════════════════════════════════════════════════════════ */}
       {/* DESKTOP VIEW (>= lg)                                            */}
       {/* ═══════════════════════════════════════════════════════════════ */}
-      <div className="hidden lg:flex flex-1 w-full bg-gradient-to-br from-[#F4F8FF] via-white to-white items-center justify-center">
-        <div className="w-full max-w-6xl mx-auto px-10 py-12 grid grid-cols-12 items-center gap-8">
+      <div className="hidden lg:flex flex-1 w-full pg-ambient-bg items-center justify-center">
+        <div className="w-full max-w-6xl mx-auto px-10 py-12 grid grid-cols-12 items-center gap-8 animate-fade-up">
           {/* Left Column: PG Mate Branding + Continue with Mobile Number */}
           <div className="col-span-5 flex flex-col items-start space-y-5">
             <div>
