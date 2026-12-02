@@ -37,11 +37,11 @@ export const OwnerLayout: React.FC = () => {
       <aside className="hidden md:flex w-64 bg-[#2E1A05] text-[#FFF5E1] flex-col justify-between border-r border-[#A66B2E]/35 shrink-0">
         <div>
           {/* Logo */}
-          <div className="p-5 border-b border-blue-900/60 flex items-center space-x-3">
+          <div className="p-5 border-b border-[#A66B2E]/35 flex items-center space-x-3">
             <img
               src={appLogo}
               alt="PG Mate Logo"
-              className="w-10 h-10 rounded-2xl object-cover shadow-md border border-white/20 bg-white shrink-0"
+              className="w-12 h-9 object-contain shrink-0 drop-shadow-md"
             />
             <div className="min-w-0">
               <div className="text-sm font-black tracking-tight text-white leading-none truncate">
@@ -107,7 +107,7 @@ export const OwnerLayout: React.FC = () => {
             <img
               src={appLogo}
               alt="PG Mate"
-              className="md:hidden w-8 h-8 rounded-xl object-cover bg-white border border-white/25 shrink-0"
+              className="md:hidden w-11 h-8 object-contain shrink-0 drop-shadow-sm"
             />
             <div className="min-w-0">
               <div className="text-sm font-black text-white leading-tight truncate">

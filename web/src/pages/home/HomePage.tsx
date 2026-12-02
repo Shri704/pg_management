@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Phone, ArrowRight, Users, ShieldCheck } from 'lucide-react';
-import heroSunset from '../../assets/hero-sunset.jpg';
+import appLogo from '../../assets/logo.png';
 
 export const HomePage: React.FC = () => {
   return (
@@ -84,13 +84,13 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
 
-        {/* ─── RIGHT COLUMN: SEAMLESS FEATHERED HD ILLUSTRATION (NO STICKER BOX) ─── */}
+        {/* ─── RIGHT COLUMN: NEW TRANSPARENT PG MATE LOGO ─── */}
         <div className="lg:col-span-7 flex items-center justify-center">
-          <div className="w-full max-w-md lg:max-w-none flex items-center justify-center">
+          <div className="w-full max-w-md lg:max-w-xl flex items-center justify-center">
             <img
-              src={heroSunset}
+              src={appLogo}
               alt="PG Mate"
-              className="w-full h-auto max-h-[68vh] object-contain block select-none logo-blend-mask"
+              className="w-full h-auto max-h-[66vh] object-contain block select-none drop-shadow-[0_18px_36px_rgba(0,0,0,0.45)]"
             />
           </div>
         </div>
