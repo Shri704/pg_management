@@ -38,8 +38,8 @@ export const OwnerDashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-5 max-w-7xl mx-auto animate-fade-up">
-      {/* Top Banner */}
-      <div className="bg-gradient-to-r from-[#9A2915] via-[#D9531E] to-[#B43414] border border-amber-300/35 rounded-3xl p-5 md:p-7 text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      {/* Top Banner — Champagne Gold & Roasted Bronze */}
+      <div className="bg-gradient-to-r from-[#2E1A05] via-[#5C3311] to-[#A66B2E] border border-[#D1A450]/40 rounded-3xl p-5 md:p-7 text-[#FFF5E1] shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl md:text-2xl font-black tracking-tight">
             {currentUser?.orgName || 'PG Mate Owner'}

@@ -46,16 +46,16 @@ export const LoginPage: React.FC = () => {
         <Link
           to="/"
           aria-label="Back to Home"
-          className="w-10 h-10 rounded-xl bg-black/25 hover:bg-black/35 border border-amber-200/25 text-white flex items-center justify-center transition active:scale-95"
+          className="w-10 h-10 rounded-xl bg-[#2E1A05]/80 hover:bg-[#5C3311] border border-[#A66B2E]/50 text-[#FFF5E1] flex items-center justify-center transition active:scale-95"
         >
           <ArrowLeft className="w-4 h-4" />
         </Link>
 
         <Link to="/" className="inline-flex items-baseline gap-1.5">
-          <span className="text-2xl font-black italic tracking-tight text-white drop-shadow-sm">
+          <span className="text-2xl font-black italic tracking-tight text-[#FFF5E1] drop-shadow-sm">
             PG
           </span>
-          <span className="text-2xl font-black italic tracking-tight bg-gradient-to-b from-[#FEF08A] via-[#FBBF24] to-[#F59E0B] bg-clip-text text-transparent drop-shadow-sm">
+          <span className="text-2xl font-black italic tracking-tight bg-gradient-to-b from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] bg-clip-text text-transparent drop-shadow-sm">
             Mate
           </span>
         </Link>
@@ -65,8 +65,8 @@ export const LoginPage: React.FC = () => {
 
       {/* Centered Sign In Card */}
       <main className="flex-1 flex flex-col justify-center items-center px-4 pb-10 pt-2">
-        <div className="w-full max-w-md gform-card border-t-[6px] border-t-amber-400 p-6 sm:p-8 animate-fade-up">
-          <h1 className="text-2xl font-black text-white mb-6">Sign In</h1>
+        <div className="w-full max-w-md gform-card border-t-[6px] border-t-[#D1A450] p-6 sm:p-8 animate-fade-up">
+          <h1 className="text-2xl font-black text-[#FFF5E1] mb-6">Sign In</h1>
 
           {error && (
             <div className="mb-5 p-3 bg-rose-500/25 border border-rose-300/40 text-rose-100 text-xs font-medium rounded-xl animate-scale-in">
@@ -76,11 +76,11 @@ export const LoginPage: React.FC = () => {
 
           <form onSubmit={handleLogin} className="space-y-5">
             <div>
-              <label className="block text-xs font-bold text-amber-100 mb-1.5">
-                Mobile Number <span className="text-amber-400">*</span>
+              <label className="block text-xs font-bold text-[#F2D7A4] mb-1.5">
+                Mobile Number <span className="text-[#D1A450]">*</span>
               </label>
-              <div className="flex items-center rounded-xl bg-[#3A0E0A]/80 border border-amber-200/25 px-3.5 focus-within:border-amber-400 transition-colors">
-                <span className="text-sm font-bold text-amber-200 pr-2.5 border-r border-amber-200/20 select-none">
+              <div className="flex items-center rounded-xl bg-[#2E1A05]/80 border border-[#A66B2E]/50 px-3.5 focus-within:border-[#D1A450] transition-colors">
+                <span className="text-sm font-bold text-[#D1A450] pr-2.5 border-r border-[#A66B2E]/40 select-none">
                   +91
                 </span>
                 <input
@@ -91,29 +91,29 @@ export const LoginPage: React.FC = () => {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
                   placeholder="10-digit mobile number"
-                  className="bg-transparent w-full py-3 pl-3 text-sm font-medium text-white placeholder:text-amber-100/45 focus:outline-none"
+                  className="bg-transparent w-full py-3 pl-3 text-sm font-medium text-[#FFF5E1] placeholder:text-[#F2D7A4]/50 focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-amber-100 mb-1.5">
-                Password <span className="text-amber-400">*</span>
+              <label className="block text-xs font-bold text-[#F2D7A4] mb-1.5">
+                Password <span className="text-[#D1A450]">*</span>
               </label>
-              <div className="flex items-center rounded-xl bg-[#3A0E0A]/80 border border-amber-200/25 px-3.5 focus-within:border-amber-400 transition-colors">
-                <Lock className="w-4 h-4 text-amber-200/70 mr-2.5 shrink-0" />
+              <div className="flex items-center rounded-xl bg-[#2E1A05]/80 border border-[#A66B2E]/50 px-3.5 focus-within:border-[#D1A450] transition-colors">
+                <Lock className="w-4 h-4 text-[#D1A450]/80 mr-2.5 shrink-0" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter password"
-                  className="bg-transparent w-full py-3 text-sm font-medium text-white placeholder:text-amber-100/45 focus:outline-none"
+                  className="bg-transparent w-full py-3 text-sm font-medium text-[#FFF5E1] placeholder:text-[#F2D7A4]/50 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="text-amber-200/70 hover:text-white p-1 transition shrink-0"
+                  className="text-[#F2D7A4]/75 hover:text-[#FFF5E1] p-1 transition shrink-0"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -123,18 +123,18 @@ export const LoginPage: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-gradient-to-r from-[#FDE047] via-[#FBBF24] to-[#F59E0B] hover:from-[#FEF08A] hover:to-[#FBBF24] active:scale-[0.98] text-[#4C1108] font-black text-sm py-3.5 rounded-xl transition shadow-lg shadow-black/25 disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] hover:brightness-105 active:scale-[0.98] text-[#2E1A05] font-black text-sm py-3.5 rounded-xl transition shadow-lg shadow-black/30 disabled:opacity-50 flex items-center justify-center gap-2"
             >
               <span>{loading ? 'Signing in...' : 'Sign In'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-amber-200/15 flex items-center justify-between text-xs">
-            <span className="text-amber-100/80">New PG Owner?</span>
+          <div className="mt-6 pt-5 border-t border-[#A66B2E]/30 flex items-center justify-between text-xs">
+            <span className="text-[#F2D7A4]/85">New PG Owner?</span>
             <Link
               to="/owner/register"
-              className="font-extrabold text-amber-300 hover:text-white transition"
+              className="font-extrabold text-[#D1A450] hover:text-[#FFF5E1] transition"
             >
               Register PG →
             </Link>

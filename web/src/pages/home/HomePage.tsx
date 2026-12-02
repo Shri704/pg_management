@@ -65,7 +65,7 @@ export const HomePage: React.FC = () => {
           <div className="hidden lg:flex flex-col w-full max-w-sm pt-2 space-y-3">
             <Link
               to="/login"
-              className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-[#FDE047] via-[#FBBF24] to-[#F59E0B] hover:from-[#FEF08A] hover:to-[#FBBF24] active:scale-[0.98] text-[#4C1124] font-black text-sm shadow-xl shadow-black/25 flex items-center justify-center gap-2.5 transition"
+              className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] hover:from-[#FFF5E1] hover:to-[#F2D7A4] active:scale-[0.98] text-[#2E1A05] font-black text-sm shadow-xl shadow-black/35 flex items-center justify-center gap-2.5 transition"
             >
               <Phone className="w-4 h-4 shrink-0" />
               <span>Continue with Mobile Number</span>
@@ -73,10 +73,10 @@ export const HomePage: React.FC = () => {
             </Link>
 
             <div className="flex items-center justify-between text-xs pt-1 px-1">
-              <span className="text-amber-100/90 font-medium">New PG Owner?</span>
+              <span className="text-[#F2D7A4]/90 font-medium">New PG Owner?</span>
               <Link
                 to="/owner/register"
-                className="text-amber-300 hover:text-white font-extrabold underline underline-offset-2 transition"
+                className="text-[#D1A450] hover:text-[#FFF5E1] font-extrabold underline underline-offset-2 transition"
               >
                 Register your PG →
               </Link>
@@ -99,7 +99,7 @@ export const HomePage: React.FC = () => {
         <div className="lg:hidden w-full max-w-md mx-auto space-y-3 pb-2">
           <Link
             to="/login"
-            className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-[#FDE047] via-[#FBBF24] to-[#F59E0B] hover:from-[#FEF08A] hover:to-[#FBBF24] active:scale-[0.98] text-[#4C1124] font-black text-[15px] shadow-xl shadow-black/30 flex items-center justify-center gap-2.5 transition"
+            className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] hover:from-[#FFF5E1] hover:to-[#F2D7A4] active:scale-[0.98] text-[#2E1A05] font-black text-[15px] shadow-xl shadow-black/40 flex items-center justify-center gap-2.5 transition"
           >
             <Phone className="w-4 h-4 shrink-0" />
             <span>Continue with Mobile Number</span>
@@ -109,17 +109,17 @@ export const HomePage: React.FC = () => {
           <div className="text-center">
             <Link
               to="/owner/register"
-              className="text-xs font-semibold text-amber-100 hover:text-white transition"
+              className="text-xs font-semibold text-[#F2D7A4] hover:text-[#FFF5E1] transition"
             >
               New PG Owner?{' '}
-              <span className="text-amber-300 font-extrabold underline underline-offset-2">
+              <span className="text-[#D1A450] font-extrabold underline underline-offset-2">
                 Register your PG
               </span>
             </Link>
           </div>
 
-          <div className="pt-0.5 flex items-center justify-center gap-1.5 text-[10px] text-amber-100/80 font-medium">
-            <ShieldCheck className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+          <div className="pt-0.5 flex items-center justify-center gap-1.5 text-[10px] text-[#F2D7A4]/80 font-medium">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#D1A450] shrink-0" />
             <span>QR Check-in • Rooms &amp; Beds • Police Verification</span>
           </div>
         </div>

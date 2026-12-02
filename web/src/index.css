@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ─── 05. CHAMPAGNE GOLD — WARM, PREMIUM NEUTRAL PALETTE ─── */
+:root {
+  --cg-espresso: #2e1a05;
+  --cg-bronze: #5c3311;
+  --cg-copper: #a66b2e;
+  --cg-gold: #d1a450;
+  --cg-champagne: #f2d7a4;
+  --cg-ivory: #fff5e1;
+}
+
 html,
 body {
   margin: 0;
@@ -12,15 +22,15 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
-  background: linear-gradient(135deg, #7c1d14 0%, #b53414 38%, #de5b18 72%, #922312 100%);
-  color: #fffbeb;
+  background: linear-gradient(145deg, #2e1a05 0%, #45260b 45%, #5c3311 85%, #381f07 100%);
+  color: #fff5e1;
 }
 
 * {
   box-sizing: border-box;
 }
 
-/* ─── SILKY SMOOTH GPU-ONLY ANIMATIONS (ZERO FLICKERING ON MOBILE & DESKTOP) ─── */
+/* ─── SILKY GPU-ONLY AMBIENT ANIMATIONS (ZERO FLICKER) ─── */
 @keyframes orbDriftA {
   0%,
   100% {
@@ -65,7 +75,7 @@ body {
 
 .pg-ambient-bg {
   position: relative;
-  background: linear-gradient(135deg, #781b12 0%, #ad2e13 34%, #d95518 68%, #8f2212 100%);
+  background: linear-gradient(145deg, #2e1a05 0%, #44250a 40%, #5c3311 78%, #361e07 100%);
   isolation: isolate;
 }
 
@@ -76,8 +86,8 @@ body {
   border-radius: 9999px;
   pointer-events: none;
   z-index: -1;
-  filter: blur(56px);
-  opacity: 0.32;
+  filter: blur(64px);
+  opacity: 0.28;
   will-change: transform;
 }
 
@@ -86,20 +96,19 @@ body {
   height: 380px;
   top: -100px;
   left: -80px;
-  background: radial-gradient(circle, #fde047 0%, #f59e0b 55%, transparent 75%);
+  background: radial-gradient(circle, #f2d7a4 0%, #d1a450 48%, transparent 75%);
   animation: orbDriftA 14s ease-in-out infinite;
 }
 
 .pg-ambient-bg::after {
-  width: 400px;
-  height: 400px;
+  width: 420px;
+  height: 420px;
   bottom: -120px;
   right: -100px;
-  background: radial-gradient(circle, #f97316 0%, #b91c1c 55%, transparent 75%);
+  background: radial-gradient(circle, #d1a450 0%, #a66b2e 52%, transparent 75%);
   animation: orbDriftB 16s ease-in-out infinite;
 }
 
-/* Soft feathered edge blend for hero illustration */
 .logo-blend-mask {
   -webkit-mask-image: radial-gradient(ellipse 92% 90% at 50% 50%, #000 72%, transparent 100%);
   mask-image: radial-gradient(ellipse 92% 90% at 50% 50%, #000 72%, transparent 100%);
@@ -113,66 +122,66 @@ body {
   animation: scaleIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* ─── WARM SUNSET ELEVATED CARDS (ZERO BACKDROP-FILTER FLICKER) ─── */
+/* ─── LUXURY CHAMPAGNE GOLD ELEVATED CARDS (GOOGLE FORMS + DASHBOARD) ─── */
 .gform-card {
-  background: linear-gradient(160deg, rgba(94, 24, 15, 0.92) 0%, rgba(68, 16, 11, 0.95) 100%);
+  background: linear-gradient(160deg, rgba(92, 51, 17, 0.88) 0%, rgba(56, 31, 7, 0.94) 100%);
   border-radius: 1.25rem;
-  border: 1px solid rgba(253, 186, 116, 0.28);
-  box-shadow: 0 12px 30px rgba(45, 9, 6, 0.32), inset 0 1px 0 rgba(255, 237, 213, 0.1);
-  color: #fffbeb;
+  border: 1px solid rgba(209, 164, 80, 0.32);
+  box-shadow: 0 12px 32px rgba(20, 10, 2, 0.45), inset 0 1px 0 rgba(255, 245, 225, 0.12);
+  color: #fff5e1;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .gform-card:focus-within {
-  border-color: #fbbf24;
-  box-shadow: 0 14px 34px rgba(45, 9, 6, 0.4), inset 4px 0 0 #fbbf24;
+  border-color: #d1a450;
+  box-shadow: 0 14px 36px rgba(20, 10, 2, 0.55), inset 4px 0 0 #d1a450;
 }
 
 .gform-input {
   width: 100%;
   background: transparent !important;
   border: none !important;
-  border-bottom: 1.5px solid rgba(254, 215, 170, 0.4) !important;
+  border-bottom: 1.5px solid rgba(242, 215, 164, 0.38) !important;
   border-radius: 0 !important;
   padding: 0.6rem 0.25rem;
   font-size: 0.875rem;
-  color: #fffbeb !important;
+  color: #fff5e1 !important;
   transition: border-color 0.2s ease;
 }
 
 .gform-input::placeholder {
-  color: rgba(254, 215, 170, 0.58) !important;
+  color: rgba(242, 215, 164, 0.52) !important;
 }
 
 .gform-input:focus {
   outline: none;
-  border-bottom-color: #fbbf24 !important;
+  border-bottom-color: #d1a450 !important;
   border-bottom-width: 2px !important;
 }
 
-/* ─── GLOBAL HARMONIZATION: WARM SUNSET CARDS ACROSS ALL PAGES ─── */
+/* ─── GLOBAL CHAMPAGNE GOLD HARMONIZATION ACROSS ALL PAGES ─── */
 .pg-ambient-bg .bg-white:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-slate-50:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-slate-50\/70:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-slate-50\/50:not(#printable-poster):not(#printable-poster *) {
-  background: linear-gradient(160deg, rgba(94, 24, 15, 0.9) 0%, rgba(68, 16, 11, 0.94) 100%) !important;
-  border-color: rgba(253, 186, 116, 0.24) !important;
-  box-shadow: 0 8px 22px rgba(45, 9, 6, 0.28), inset 0 1px 0 rgba(255, 237, 213, 0.08);
+  background: linear-gradient(160deg, rgba(92, 51, 17, 0.86) 0%, rgba(56, 31, 7, 0.93) 100%) !important;
+  border-color: rgba(166, 107, 46, 0.42) !important;
+  box-shadow: 0 10px 26px rgba(20, 10, 2, 0.38), inset 0 1px 0 rgba(255, 245, 225, 0.09);
 }
 
 .pg-ambient-bg .text-slate-900:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .text-slate-800:not(#printable-poster):not(#printable-poster *) {
-  color: #fffbeb !important;
+  color: #fff5e1 !important;
 }
 
 .pg-ambient-bg .text-slate-700:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .text-slate-600:not(#printable-poster):not(#printable-poster *) {
-  color: #fde68a !important;
+  color: #f2d7a4 !important;
 }
 
 .pg-ambient-bg .text-slate-500:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .text-slate-400:not(#printable-poster):not(#printable-poster *) {
-  color: #fed7aa !important;
+  color: #d1a450 !important;
 }
 
 .pg-ambient-bg .border-slate-100:not(#printable-poster):not(#printable-poster *),
@@ -180,30 +189,30 @@ body {
 .pg-ambient-bg .border-slate-200\/80:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .border-slate-200\/90:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
-  border-color: rgba(253, 186, 116, 0.18) !important;
+  border-color: rgba(166, 107, 46, 0.32) !important;
 }
 
-/* Only style standalone inputs — never override transparent inputs inside composite wrappers */
+/* Standalone inputs in Espresso Gold */
 .pg-ambient-bg input:not([type='checkbox']):not([type='radio']):not([type='file']):not(.bg-transparent):not(.gform-input):not(#printable-poster *),
 .pg-ambient-bg select:not(.bg-transparent):not(#printable-poster *),
 .pg-ambient-bg textarea:not(.bg-transparent):not(.gform-input):not(#printable-poster *) {
-  background-color: rgba(54, 12, 9, 0.65) !important;
-  color: #fffbeb !important;
-  border-color: rgba(253, 186, 116, 0.32) !important;
+  background-color: rgba(46, 26, 5, 0.78) !important;
+  color: #fff5e1 !important;
+  border-color: rgba(166, 107, 46, 0.55) !important;
 }
 
 .pg-ambient-bg input::placeholder,
 .pg-ambient-bg textarea::placeholder {
-  color: rgba(254, 215, 170, 0.56) !important;
+  color: rgba(242, 215, 164, 0.5) !important;
 }
 
 .pg-ambient-bg select option {
-  background-color: #5c1610;
-  color: #fffbeb;
+  background-color: #2e1a05;
+  color: #fff5e1;
 }
 
 .pg-ambient-bg .bg-slate-100:not(#printable-poster):not(#printable-poster *) {
-  background-color: rgba(54, 12, 9, 0.65) !important;
+  background-color: rgba(46, 26, 5, 0.72) !important;
 }
 
 .pg-ambient-bg .bg-blue-50:not(#printable-poster):not(#printable-poster *),
@@ -211,44 +220,44 @@ body {
 .pg-ambient-bg .bg-blue-50\/70:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-indigo-50:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-indigo-50\/50:not(#printable-poster):not(#printable-poster *) {
-  background-color: rgba(251, 146, 60, 0.18) !important;
-  border-color: rgba(253, 186, 116, 0.32) !important;
+  background-color: rgba(209, 164, 80, 0.16) !important;
+  border-color: rgba(209, 164, 80, 0.35) !important;
 }
 
 .pg-ambient-bg .text-blue-600:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .text-blue-700:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .text-indigo-600:not(#printable-poster):not(#printable-poster *) {
-  color: #fcd34d !important;
+  color: #f2d7a4 !important;
 }
 
 .pg-ambient-bg .bg-blue-600:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-\[\#1D4ED8\]:not(#printable-poster):not(#printable-poster *) {
-  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%) !important;
-  color: #ffffff !important;
+  background: linear-gradient(135deg, #f2d7a4 0%, #d1a450 55%, #a66b2e 100%) !important;
+  color: #2e1a05 !important;
 }
 
 .pg-ambient-bg .border-t-\[\#1D4ED8\] {
-  border-top-color: #fbbf24 !important;
+  border-top-color: #d1a450 !important;
 }
 
 .pg-ambient-bg .bg-amber-50:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-amber-50\/50:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-amber-50\/60:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-amber-50\/80:not(#printable-poster):not(#printable-poster *) {
-  background-color: rgba(251, 191, 36, 0.18) !important;
-  border-color: rgba(251, 191, 36, 0.36) !important;
+  background-color: rgba(209, 164, 80, 0.16) !important;
+  border-color: rgba(209, 164, 80, 0.38) !important;
 }
 
 .pg-ambient-bg .text-amber-950:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .text-amber-800:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .text-amber-700:not(#printable-poster):not(#printable-poster *) {
-  color: #fde68a !important;
+  color: #f2d7a4 !important;
 }
 
 .pg-ambient-bg .bg-emerald-50:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-emerald-50\/30:not(#printable-poster):not(#printable-poster *) {
-  background-color: rgba(16, 185, 129, 0.2) !important;
-  border-color: rgba(52, 211, 153, 0.35) !important;
+  background-color: rgba(16, 185, 129, 0.18) !important;
+  border-color: rgba(52, 211, 153, 0.32) !important;
 }
 
 .pg-ambient-bg .text-emerald-800:not(#printable-poster):not(#printable-poster *),
@@ -259,8 +268,8 @@ body {
 
 .pg-ambient-bg .bg-rose-50:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-rose-50\/30:not(#printable-poster):not(#printable-poster *) {
-  background-color: rgba(244, 63, 94, 0.22) !important;
-  border-color: rgba(251, 113, 133, 0.38) !important;
+  background-color: rgba(244, 63, 94, 0.2) !important;
+  border-color: rgba(251, 113, 133, 0.36) !important;
 }
 
 .pg-ambient-bg .text-rose-700:not(#printable-poster):not(#printable-poster *),
