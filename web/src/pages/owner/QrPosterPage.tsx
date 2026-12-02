@@ -57,6 +57,7 @@ export interface EncodedQrPayload {
   b?: string; // branch
   p?: string; // wardenPhone
   c?: string; // curfewTime
+  d?: string; // securityDeposit
   r?: string; // houseRules
   f: CheckinFormConfig;
 }
@@ -251,6 +252,7 @@ export const QrPosterPage: React.FC = () => {
     b: branch,
     p: wardenPhone,
     c: curfewTime,
+    d: securityDeposit,
     r: houseRules,
     f: formConfig,
   });

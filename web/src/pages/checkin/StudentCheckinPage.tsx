@@ -38,6 +38,7 @@ interface PropertyInfo {
   contact_phone?: string;
   contact_email?: string;
   gate_closing_time?: string;
+  security_deposit?: string;
   rules_and_regulations?: string;
   checkin_form_config?: CheckinFormConfig;
 }
@@ -159,6 +160,7 @@ export const StudentCheckinPage: React.FC = () => {
             state: '',
             contact_phone: decodedFromQr.p || '',
             gate_closing_time: decodedFromQr.c || '10:30 PM',
+            security_deposit: decodedFromQr.d || '',
             rules_and_regulations: decodedFromQr.r || '',
             checkin_form_config: decodedFromQr.f,
           }
@@ -175,6 +177,7 @@ export const StudentCheckinPage: React.FC = () => {
               address_line1: decodedFromQr?.b || apiProp.address_line1,
               contact_phone: decodedFromQr?.p || apiProp.contact_phone,
               gate_closing_time: decodedFromQr?.c || apiProp.gate_closing_time,
+              security_deposit: decodedFromQr?.d || apiProp.security_deposit,
               rules_and_regulations: decodedFromQr?.r || apiProp.rules_and_regulations,
             });
             if (!decodedFromQr?.f) {
@@ -581,6 +584,29 @@ export const StudentCheckinPage: React.FC = () => {
                   {property.address_line1}
                   {property.city ? `, ${property.city}` : ''}
                 </span>
+              </div>
+            )}
+
+            {/* Owner-configured PG Info Pills (Curfew, Deposit, Helpline) */}
+            {(property?.gate_closing_time || property?.security_deposit || property?.contact_phone) && (
+              <div className="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-slate-100">
+                {property.gate_closing_time && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 text-[11px] font-bold">
+                    <Clock className="w-3 h-3 text-blue-600" />
+                    Curfew: {property.gate_closing_time}
+                  </span>
+                )}
+                {property.security_deposit && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-[11px] font-bold">
+                    Deposit: ₹{property.security_deposit}
+                  </span>
+                )}
+                {property.contact_phone && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold font-mono">
+                    <Phone className="w-3 h-3 text-slate-500" />
+                    +91 {property.contact_phone}
+                  </span>
+                )}
               </div>
             )}
           </div>
@@ -1277,6 +1303,17 @@ export const StudentCheckinPage: React.FC = () => {
 
             {/* Declaration & Submit */}
             <div className="gform-card p-5 sm:p-6 space-y-4">
+              {property?.rules_and_regulations && (
+                <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-950 space-y-1">
+                  <p className="font-extrabold text-[11px] uppercase tracking-wider text-amber-800">
+                    PG House Rules
+                  </p>
+                  <p className="text-slate-700 leading-relaxed whitespace-pre-line">
+                    {property.rules_and_regulations}
+                  </p>
+                </div>
+              )}
+
               <label className="flex items-start gap-2.5 cursor-pointer">
                 <input
                   type="checkbox"
