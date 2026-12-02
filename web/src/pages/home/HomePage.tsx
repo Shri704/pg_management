@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Phone, ArrowRight, Users, ShieldCheck } from 'lucide-react';
+import { Phone, ArrowRight, ShieldCheck } from 'lucide-react';
 import appLogo from '../../assets/logo.png';
 
 export const HomePage: React.FC = () => {
@@ -51,15 +51,6 @@ export const HomePage: React.FC = () => {
           <p className="text-sm sm:text-base font-semibold text-amber-50/95 tracking-wide">
             Smart PG &amp; Resident Management
           </p>
-
-          {/* Glowing Manage • Track • Grow Pill */}
-          <div className="inline-flex items-center gap-2.5 px-5 py-2 rounded-full bg-black/25 border border-amber-300/45 backdrop-blur-md text-white shadow-md">
-            <Users className="w-4 h-4 text-amber-300 shrink-0" />
-            <span className="text-xs font-bold tracking-wide text-amber-50">
-              Manage <span className="text-amber-300 mx-1">•</span> Track{' '}
-              <span className="text-amber-300 mx-1">•</span> Grow
-            </span>
-          </div>
 
           {/* Desktop CTA (Left-aligned cleanly under branding) */}
           <div className="hidden lg:flex flex-col w-full max-w-sm pt-2 space-y-3">
