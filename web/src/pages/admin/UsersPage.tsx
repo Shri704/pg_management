@@ -126,23 +126,18 @@ export const UsersPage: React.FC = () => {
   });
 
   return (
-    <div className="space-y-5 max-w-7xl mx-auto">
+    <div className="space-y-5 max-w-7xl mx-auto animate-fade-up">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-            <Users className="w-6 h-6 text-blue-600" />
-            <span>All Platform Users</span>
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            View every registered PG Owner & Resident. Deleting a user performs a permanent hard delete (no database storage retained).
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+          <Users className="w-6 h-6 text-blue-600" />
+          <span>All Users</span>
+        </h1>
 
         <button
           onClick={fetchUsers}
           disabled={loading}
-          className="self-start sm:self-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold shadow-xs transition disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold shadow-xs transition disabled:opacity-50"
         >
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           <span>Refresh</span>
@@ -204,14 +199,6 @@ export const UsersPage: React.FC = () => {
             className="w-full text-xs text-slate-800 placeholder-slate-400 focus:outline-none bg-transparent"
           />
         </div>
-      </div>
-
-      {/* Hard Delete Notice */}
-      <div className="p-3 rounded-2xl bg-rose-50/70 border border-rose-200/80 text-rose-800 text-[11px] font-medium flex items-center gap-2">
-        <ShieldAlert size={15} className="text-rose-600 shrink-0" />
-        <span>
-          <strong>Hard Delete Mode Active:</strong> Deleting any user immediately purges their account, property, and check-ins from both server memory and database storage.
-        </span>
       </div>
 
       {/* Users List */}

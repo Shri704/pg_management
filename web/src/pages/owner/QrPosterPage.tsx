@@ -360,28 +360,23 @@ export const QrPosterPage: React.FC = () => {
       )}
 
       {/* ═══════════════════════════════════════════════════════════════ */}
-      {/* STEP 1: CHECK-IN FORM BUILDER (BEFORE GENERATING QR CODE)       */}
+      {/* STEP 1: GOOGLE-FORMS STYLE CHECK-IN FORM BUILDER                */}
       {/* ═══════════════════════════════════════════════════════════════ */}
       {step === 'configure' && (
-        <form onSubmit={handleGenerateQr} className="space-y-5">
+        <form onSubmit={handleGenerateQr} className="space-y-4 animate-fade-up">
           {/* 1A. Mandatory Default Files & Fields (Locked ON) */}
-          <div className="bg-white rounded-3xl border border-slate-200/80 p-4 md:p-6 shadow-xs space-y-3">
+          <div className="gform-card border-t-[6px] border-t-[#1D4ED8] p-4 md:p-6 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                  <Lock size={16} />
+                  <Lock size={15} />
                 </div>
-                <div>
-                  <h2 className="text-sm font-extrabold text-slate-900">
-                    Default Mandatory Fields & Files (Always Included)
-                  </h2>
-                  <p className="text-[11px] text-slate-500">
-                    Required by default for resident identity & police verification compliance
-                  </p>
-                </div>
+                <h2 className="text-sm font-extrabold text-slate-900">
+                  Default Mandatory Fields &amp; Files
+                </h2>
               </div>
-              <span className="hidden sm:inline-block px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
-                Always Required
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                Required
               </span>
             </div>
 
@@ -410,19 +405,14 @@ export const QrPosterPage: React.FC = () => {
           </div>
 
           {/* 1B. Optional Built-in Documents & Fields */}
-          <div className="bg-white rounded-3xl border border-slate-200/80 p-4 md:p-6 shadow-xs space-y-3">
+          <div className="gform-card p-4 md:p-6 space-y-3">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
-                <SlidersHorizontal size={16} />
+                <SlidersHorizontal size={15} />
               </div>
-              <div>
-                <h2 className="text-sm font-extrabold text-slate-900">
-                  Optional Documents & Resident Details
-                </h2>
-                <p className="text-[11px] text-slate-500">
-                  Toggle ON any extra fields or file uploads you want residents to submit
-                </p>
-              </div>
+              <h2 className="text-sm font-extrabold text-slate-900">
+                Optional Fields &amp; Files
+              </h2>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
@@ -466,19 +456,14 @@ export const QrPosterPage: React.FC = () => {
           </div>
 
           {/* 1C. Add Custom Extra Fields or Extra File Uploads */}
-          <div className="bg-white rounded-3xl border border-indigo-200 p-4 md:p-6 shadow-xs space-y-4">
+          <div className="gform-card p-4 md:p-6 space-y-4">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
-                <Plus size={16} />
+                <Plus size={15} />
               </div>
-              <div>
-                <h2 className="text-sm font-extrabold text-slate-900">
-                  Add Your Own Extra Fields or Extra File Uploads
-                </h2>
-                <p className="text-[11px] text-slate-500">
-                  Need anything else (e.g. Offer Letter, Parent Aadhaar, Local Guardian Name)? Add it here.
-                </p>
-              </div>
+              <h2 className="text-sm font-extrabold text-slate-900">
+                Add Extra Fields / File Uploads
+              </h2>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80">

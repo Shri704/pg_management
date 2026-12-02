@@ -37,19 +37,15 @@ export const OwnerDashboardPage: React.FC = () => {
   const totalCollected = residents.reduce((acc, res) => acc + res.monthly_rent, 0);
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-5 max-w-7xl mx-auto animate-fade-up">
       {/* Top Banner */}
-      <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-800 rounded-3xl p-6 md:p-8 text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-[#09215E] via-[#1D4ED8] to-[#0F295C] rounded-3xl p-5 md:p-7 text-white shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-2">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Smart PG Management Suite</span>
-          </div>
-          <h1 className="text-2xl md:text-3xl font-black tracking-tight">
-            Welcome back, {currentUser?.full_name || 'Owner'}!
+          <h1 className="text-xl md:text-2xl font-black tracking-tight">
+            {currentUser?.orgName || 'PG Mate Owner'}
           </h1>
-          <p className="text-xs md:text-sm text-blue-100 mt-1">
-            Managing <span className="font-bold text-white">{currentUser?.orgName || 'Your PG'}</span> • {occupancyRate}% Beds Occupied
+          <p className="text-xs text-blue-100 mt-0.5">
+            {currentUser?.full_name || 'Owner'} • {occupancyRate}% Occupied
           </p>
         </div>
 

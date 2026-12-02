@@ -561,71 +561,64 @@ export const StudentCheckinPage: React.FC = () => {
     );
   }
 
-  // ─── REGISTRATION FORM ───
+  // ─── REGISTRATION FORM (GOOGLE FORMS STYLE) ───
   return (
-    <div className="min-h-screen bg-slate-100 pb-16">
-      {/* Top Banner */}
-      <header className="bg-gradient-to-r from-blue-700 via-indigo-600 to-blue-800 text-white px-6 pt-10 pb-12 text-center shadow-md">
-        <div className="max-w-xl mx-auto">
-          <div className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur px-3 py-1 rounded-full text-yellow-200 text-xs font-bold uppercase tracking-wider mb-2">
-            <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
-            <span>Resident Digital Check-In</span>
-          </div>
-
-          <h1 className="text-2xl md:text-3xl font-black tracking-tight">
-            {property?.name || 'Paying Guest Accommodation'}
-          </h1>
-
-          <div className="flex items-center justify-center gap-1 text-blue-100 text-xs mt-1.5 font-medium">
-            <MapPin className="w-3.5 h-3.5 text-blue-200 shrink-0" />
-            <span>
-              {property?.address_line1 ? `${property.address_line1}, ` : ''}
-              {property?.city}, {property?.state}
+    <div className="min-h-[100dvh] bg-[#F0F4FF] pb-16 pt-4 sm:pt-8 px-3 sm:px-4">
+      <main className="max-w-xl mx-auto space-y-4 animate-fade-up">
+        {/* Google Forms Header Card with Top Accent Stripe */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 border-t-[8px] border-t-[#1D4ED8] p-5 sm:p-7 shadow-xs space-y-4">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600">
+              PG Mate Check-In Form
             </span>
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mt-0.5">
+              {property?.name || 'PG Admission Form'}
+            </h1>
+            {property?.address_line1 && (
+              <div className="flex items-center gap-1.5 text-slate-500 text-xs mt-1.5">
+                <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                <span>
+                  {property.address_line1}
+                  {property.city ? `, ${property.city}` : ''}
+                </span>
+              </div>
+            )}
           </div>
-        </div>
-      </header>
 
-      {/* Main Form Container */}
-      <main className="max-w-xl mx-auto px-4 -mt-6">
-        <div className="bg-white rounded-3xl p-6 md:p-8 shadow-xl border border-slate-200">
-          {/* QR Scanned Portal Mode Tabs */}
-          <div className="flex bg-slate-100 p-1.5 rounded-2xl mb-6">
+          {/* Clean Mode Tabs */}
+          <div className="flex bg-slate-100 p-1 rounded-xl">
             <button
               type="button"
               onClick={() => setActiveTab('checkin')}
-              className={`flex-1 py-2.5 text-xs font-bold rounded-xl transition ${
+              className={`flex-1 py-2 text-xs font-bold rounded-lg transition ${
                 activeTab === 'checkin'
-                  ? 'bg-white text-blue-600 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white text-blue-600 shadow-xs'
+                  : 'text-slate-500 hover:text-slate-900'
               }`}
             >
-              New Admission (Check-In)
+              Check-In Form
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('login')}
-              className={`flex-1 py-2.5 text-xs font-bold rounded-xl transition ${
+              className={`flex-1 py-2 text-xs font-bold rounded-lg transition ${
                 activeTab === 'login'
-                  ? 'bg-white text-blue-600 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white text-blue-600 shadow-xs'
+                  : 'text-slate-500 hover:text-slate-900'
               }`}
             >
               Resident Sign-In
             </button>
           </div>
+        </div>
 
+        <div className="space-y-4">
           {activeTab === 'login' ? (
-            <div className="space-y-4">
-              <div className="border-b border-slate-100 pb-3 mb-4">
-                <h2 className="text-xl font-bold text-slate-900">Resident Sign-In</h2>
-                <p className="text-xs text-slate-500 mt-1">
-                  Already checked into <strong className="text-slate-800">{property?.name}</strong>? Sign in with your mobile number to view your room, bed allotment, and rent dues.
-                </p>
-              </div>
+            <div className="gform-card p-5 sm:p-7 space-y-4 animate-fade-up">
+              <h2 className="text-lg font-black text-slate-900">Resident Sign-In</h2>
 
               {loginError && (
-                <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
+                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
                   <span>{loginError}</span>
                 </div>
@@ -678,32 +671,22 @@ export const StudentCheckinPage: React.FC = () => {
             </div>
           ) : (
             <>
-              <div className="border-b border-slate-100 pb-4 mb-6">
-                <h2 className="text-xl font-bold text-slate-900">Resident Registration</h2>
-                <p className="text-xs text-slate-500 mt-1">
-                  Please fill in your details and upload your photo & government ID proof to complete your check-in.
-                </p>
-              </div>
-
               {formError && (
-                <div className="bg-red-50 border border-red-200 text-red-700 rounded-2xl p-4 text-xs font-medium flex items-center gap-2 mb-6">
-                  <AlertCircle className="w-5 h-5 text-red-500 shrink-0" />
+                <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl p-3.5 text-xs font-medium flex items-center gap-2 animate-scale-in">
+                  <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
                   <span>{formError}</span>
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-6">
-            {/* ─── 1. STUDENT PHOTO / SELFIE ─── */}
-            <section className="space-y-3">
+              <form onSubmit={handleSubmit} className="space-y-4">
+            {/* ─── 1. RESIDENT PHOTO / SELFIE ─── */}
+            <section className="gform-card p-5 sm:p-6 space-y-3">
               <div className="flex items-center gap-2">
                 <Camera className="w-4 h-4 text-blue-600" />
                 <h3 className="text-sm font-bold text-slate-900">
                   1. Resident Photo / Selfie <span className="text-red-500">*</span>
                 </h3>
               </div>
-              <p className="text-xs text-slate-500">
-                Upload a clear portrait photo or take a selfie for your hostel ID and resident record.
-              </p>
 
               <div className="flex items-center gap-4 pt-1">
                 {photoPreview ? (
@@ -749,7 +732,7 @@ export const StudentCheckinPage: React.FC = () => {
             </section>
 
             {/* ─── 2. PERSONAL DETAILS ─── */}
-            <section className="space-y-4 pt-4 border-t border-slate-100">
+            <section className="gform-card p-5 sm:p-6 space-y-4">
               <div className="flex items-center gap-2">
                 <User className="w-4 h-4 text-blue-600" />
                 <h3 className="text-sm font-bold text-slate-900">
@@ -855,8 +838,8 @@ export const StudentCheckinPage: React.FC = () => {
               </div>
             </section>
 
-            {/* ─── 3. PURPOSE OF STAY & DURATION (REQUESTED BY USER) ─── */}
-            <section className="space-y-4 pt-4 border-t border-slate-100">
+            {/* ─── 3. PURPOSE OF STAY & DURATION ─── */}
+            <section className="gform-card p-5 sm:p-6 space-y-4">
               <div className="flex items-center gap-2">
                 <GraduationCap className="w-4 h-4 text-blue-600" />
                 <h3 className="text-sm font-bold text-slate-900">
@@ -979,17 +962,14 @@ export const StudentCheckinPage: React.FC = () => {
               </div>
             </section>
 
-            {/* ─── 4. GOVERNMENT ID PROOF (REQUESTED BY USER) ─── */}
-            <section className="space-y-4 pt-4 border-t border-slate-100">
+            {/* ─── 4. GOVERNMENT ID PROOF ─── */}
+            <section className="gform-card p-5 sm:p-6 space-y-4">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-blue-600" />
                 <h3 className="text-sm font-bold text-slate-900">
                   4. Government ID Proof <span className="text-red-500">*</span>
                 </h3>
               </div>
-              <p className="text-xs text-slate-500">
-                Mandatory resident verification as required by PG & police local guidelines.
-              </p>
 
               {/* ID Type Pills */}
               <div>
@@ -1076,7 +1056,7 @@ export const StudentCheckinPage: React.FC = () => {
             </section>
 
             {/* ─── 5. EMERGENCY CONTACT & PERMANENT ADDRESS ─── */}
-            <section className="space-y-4 pt-4 border-t border-slate-100">
+            <section className="gform-card p-5 sm:p-6 space-y-4">
               <div className="flex items-center gap-2">
                 <HeartHandshake className="w-4 h-4 text-blue-600" />
                 <h3 className="text-sm font-bold text-slate-900">
@@ -1135,7 +1115,7 @@ export const StudentCheckinPage: React.FC = () => {
               formConfig.includeBloodGroup ||
               formConfig.includeFoodPreference ||
               formConfig.extraFields.length > 0) && (
-              <section className="space-y-4 pt-4 border-t border-slate-100">
+              <section className="gform-card p-5 sm:p-6 space-y-4">
                 <div className="flex items-center gap-2">
                   <FileText className="w-4 h-4 text-blue-600" />
                   <h3 className="text-sm font-bold text-slate-900">
@@ -1296,7 +1276,7 @@ export const StudentCheckinPage: React.FC = () => {
             )}
 
             {/* Declaration & Submit */}
-            <div className="pt-4 border-t border-slate-100 space-y-4">
+            <div className="gform-card p-5 sm:p-6 space-y-4">
               <label className="flex items-start gap-2.5 cursor-pointer">
                 <input
                   type="checkbox"

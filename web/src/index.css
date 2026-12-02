@@ -8,19 +8,84 @@ body {
   padding: 0;
   width: 100%;
   overflow-x: hidden;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Smooth scrolling & clean scrollbar */
 * {
   box-sizing: border-box;
+}
+
+/* Smooth Modern Animations */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-scale-in {
+  animation: scaleIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Google Forms Inspired Card & Active Question Highlight */
+.gform-card {
+  background: #ffffff;
+  border-radius: 1rem;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.gform-card:focus-within {
+  border-color: #2563eb;
+  box-shadow: 0 4px 20px rgba(37, 99, 235, 0.08), inset 4px 0 0 #2563eb;
+}
+
+.gform-input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid #cbd5e1;
+  padding: 0.6rem 0.25rem;
+  font-size: 0.875rem;
+  color: #0f172a;
+  transition: border-color 0.2s ease;
+}
+
+.gform-input:focus {
+  outline: none;
+  border-bottom-color: #2563eb;
+  border-bottom-width: 2px;
 }
 
 @media print {
   body {
     background: #ffffff !important;
+  }
+  .animate-fade-up,
+  .animate-scale-in {
+    animation: none !important;
   }
 }

@@ -186,25 +186,20 @@ export const DashboardPage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-5 max-w-7xl mx-auto animate-fade-up">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">
-            Super Admin Dashboard
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Approve pending PG registrations, suspend or reactivate PGs, and monitor all residents in real time.
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">
+          Super Admin Dashboard
+        </h1>
 
         <button
           onClick={loadData}
           disabled={loading}
-          className="self-start sm:self-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold shadow-xs transition disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold shadow-xs transition disabled:opacity-50"
         >
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-          <span>Refresh Live Data</span>
+          <span>Refresh</span>
         </button>
       </div>
 
@@ -495,14 +490,6 @@ export const DashboardPage: React.FC = () => {
             ))}
           </div>
         )}
-      </div>
-
-      {/* Platform Security Banner */}
-      <div className="bg-slate-900 text-slate-200 rounded-2xl p-4 md:p-5 flex items-start gap-3">
-        <ShieldAlert className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />
-        <div className="text-xs leading-relaxed">
-          <strong className="text-white">Super Admin Governance:</strong> Suspending a PG blocks owner login immediately while preserving their record for reactivation. Using <strong>Delete</strong> performs a permanent hard delete with zero database storage retained.
-        </div>
       </div>
     </div>
   );

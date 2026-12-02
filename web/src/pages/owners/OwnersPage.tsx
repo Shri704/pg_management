@@ -127,17 +127,12 @@ export const OwnersPage: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-5 max-w-7xl mx-auto animate-fade-up">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-          <Building2 className="w-6 h-6 text-blue-600" />
-          <span>PG Business Verification & Approvals</span>
-        </h1>
-        <p className="text-xs text-slate-500 mt-1">
-          Review PG owner sign-up requests, grant dashboard access, and oversee registered properties.
-        </p>
-      </div>
+      <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+        <Building2 className="w-6 h-6 text-blue-600" />
+        <span>PG Approvals</span>
+      </h1>
 
       {toast && (
         <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-bold flex items-center gap-2 animate-in fade-in">
