@@ -22,11 +22,26 @@ const getNormalizedBaseUrl = () => {
 export const API_BASE_URL = getNormalizedBaseUrl();
 const HEALTH_URL = API_BASE_URL.replace(/\/api\/v1$/, '/health');
 
-// ─── 1. SILENT RENDER WARM-UP PING (Wakes Render server while user is on Home/Login) ───
-if (typeof window !== 'undefined') {
+// ─── 1. SILENT RENDER WARM-UP + KEEP-ALIVE (Prevents cold-start login delays) ───
+let lastPingAt = 0;
+export function warmUpServer() {
+  if (typeof window === 'undefined') return;
+  const now = Date.now();
+  if (now - lastPingAt < 60_000) return; // throttle to at most once per minute
+  lastPingAt = now;
   try {
     fetch(HEALTH_URL, { method: 'GET', mode: 'cors', cache: 'no-store' }).catch(() => {});
   } catch {}
+}
+
+if (typeof window !== 'undefined') {
+  warmUpServer();
+  // Keep Render warm while user has the app open
+  setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      warmUpServer();
+    }
+  }, 4 * 60 * 1000);
 }
 
 // ─── 2. IN-MEMORY GET CACHE (Instant 0ms tab switches) + REQUEST DEDUPLICATION ───

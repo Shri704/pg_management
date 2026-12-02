@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { authService } from '../../services/auth.service';
+import { warmUpServer } from '../../lib/api';
 import { Lock, ArrowRight, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
@@ -10,8 +11,17 @@ export const LoginPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [slowHint, setSlowHint] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
+
+  // Wake Render backend & prefetch dashboard bundles while user types credentials
+  useEffect(() => {
+    warmUpServer();
+    import('../../layouts/OwnerLayout').catch(() => {});
+    import('../owner/OwnerDashboardPage').catch(() => {});
+    import('../student/StudentDashboardPage').catch(() => {});
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,6 +38,8 @@ export const LoginPage: React.FC = () => {
     }
 
     setLoading(true);
+    setSlowHint(false);
+    const hintTimer = setTimeout(() => setSlowHint(true), 3000);
     try {
       const response = await authService.login(cleanPhone, password);
       const redirectPath = authService.getRedirectPathForRole(response.user.role);
@@ -35,7 +47,9 @@ export const LoginPage: React.FC = () => {
     } catch (err: any) {
       setError(err.message || 'Invalid mobile number or password.');
     } finally {
+      clearTimeout(hintTimer);
       setLoading(false);
+      setSlowHint(false);
     }
   };
 
@@ -125,7 +139,9 @@ export const LoginPage: React.FC = () => {
               disabled={loading}
               className="w-full bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] hover:brightness-105 active:scale-[0.98] text-[#2E1A05] font-black text-sm py-3.5 rounded-xl transition shadow-lg shadow-black/30 disabled:opacity-50 flex items-center justify-center gap-2"
             >
-              <span>{loading ? 'Signing in...' : 'Sign In'}</span>
+              <span>
+                {loading ? (slowHint ? 'Waking server, almost ready...' : 'Signing in...') : 'Sign In'}
+              </span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>

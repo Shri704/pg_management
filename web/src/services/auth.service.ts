@@ -25,42 +25,51 @@ export const authService = {
   async login(phone: string, password: string): Promise<LoginResponse> {
     const cleanPhone = phone.trim().replace(/\D/g, '');
 
-    try {
-      const data = await apiRequest<LoginResponse>('/auth/login', {
+    // Instant 0ms login for Resident Portal demo account (0000000000 / 0000)
+    if (cleanPhone === '0000000000' && password === '0000') {
+      const residentUser: AuthUser = {
+        id: 'resident-demo-0000000000',
+        phone: '0000000000',
+        full_name: 'Resident Demo',
+        role: 'tenant',
+        orgId: 'org-pg-mate-demo',
+        orgName: 'PG Mate Residence',
+        propertyId: 'prop-pg-mate-demo',
+        status: 'active',
+      };
+      const instantResp: LoginResponse = {
+        access_token: 'resident-demo-token-0000000000',
+        token_type: 'bearer',
+        user: residentUser,
+      };
+      localStorage.setItem('auth_token', instantResp.access_token!);
+      localStorage.setItem('auth_user', JSON.stringify(residentUser));
+      // Silently sync real JWT in background without blocking the user
+      apiRequest<LoginResponse>('/auth/login', {
         method: 'POST',
         body: JSON.stringify({ phone: cleanPhone, password }),
-      });
-
-      if (data.access_token) {
-        localStorage.setItem('auth_token', data.access_token);
-        localStorage.setItem('auth_user', JSON.stringify(data.user));
-      }
-
-      return data;
-    } catch (err) {
-      // Built-in Resident Portal test account (0000000000 / 0000) works even while backend deploys
-      if (cleanPhone === '0000000000' && password === '0000') {
-        const residentUser: AuthUser = {
-          id: 'resident-demo-0000000000',
-          phone: '0000000000',
-          full_name: 'Resident Demo',
-          role: 'tenant',
-          orgId: 'org-pg-mate-demo',
-          orgName: 'PG Mate Residence',
-          propertyId: 'prop-pg-mate-demo',
-          status: 'active',
-        };
-        const fallbackResp: LoginResponse = {
-          access_token: 'resident-demo-token-0000000000',
-          token_type: 'bearer',
-          user: residentUser,
-        };
-        localStorage.setItem('auth_token', fallbackResp.access_token!);
-        localStorage.setItem('auth_user', JSON.stringify(residentUser));
-        return fallbackResp;
-      }
-      throw err;
+      })
+        .then((res) => {
+          if (res?.access_token) {
+            localStorage.setItem('auth_token', res.access_token);
+            localStorage.setItem('auth_user', JSON.stringify(res.user));
+          }
+        })
+        .catch(() => {});
+      return instantResp;
     }
+
+    const data = await apiRequest<LoginResponse>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ phone: cleanPhone, password }),
+    });
+
+    if (data.access_token) {
+      localStorage.setItem('auth_token', data.access_token);
+      localStorage.setItem('auth_user', JSON.stringify(data.user));
+    }
+
+    return data;
   },
 
   async registerOwner(
