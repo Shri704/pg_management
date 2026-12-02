@@ -244,34 +244,34 @@ export const StudentCheckinsPage: React.FC = () => {
       {selectedCheckin &&
         createPortal(
           <div
-            className="fixed inset-0 z-[9990] flex items-center justify-center p-4 bg-[#051030]/75 backdrop-blur-sm"
+            className="fixed inset-0 z-[9990] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
             onClick={() => setSelectedCheckin(null)}
           >
             <div
-              className="bg-white rounded-3xl p-6 max-w-md w-full max-h-[88dvh] overflow-y-auto shadow-2xl border border-blue-200 space-y-4 animate-scale-in"
+              className="bg-gradient-to-b from-[#5C3311] to-[#2E1A05] rounded-3xl p-6 max-w-md w-full max-h-[88dvh] overflow-y-auto shadow-2xl border border-[#D1A450]/50 text-[#FFF5E1] space-y-4 animate-scale-in"
               onClick={(e) => e.stopPropagation()}
             >
-            <h3 className="text-base font-extrabold text-slate-900">
-              Admit Resident: {selectedCheckin.full_name}
+            <h3 className="text-base font-black text-[#FFF5E1]">
+              Allot Bed &amp; Confirm: {selectedCheckin.full_name}
             </h3>
-            <p className="text-xs text-slate-500">
-              Select available room and bed to admit this resident into your PG.
+            <p className="text-xs text-[#F2D7A4]">
+              Choose a vacant room and bed slot to confirm this resident&apos;s admission.
             </p>
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Select Available Room & Bed Slot
+                <label className="block text-xs font-bold text-[#F2D7A4] mb-1">
+                  Select Available Room &amp; Bed Slot
                 </label>
                 {vacantBeds.length === 0 ? (
-                  <div className="p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-xs">
-                    No vacant beds available currently. Please add a new room or vacate an existing bed first.
+                  <div className="p-3 bg-[#2E1A05]/80 border border-[#D1A450]/45 text-[#F2D7A4] rounded-xl text-xs">
+                    No vacant beds available currently. Please add a room in Rooms &amp; Beds or vacate an existing bed first.
                   </div>
                 ) : (
                   <select
                     value={selectedBedKey}
                     onChange={(e) => setSelectedBedKey(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 bg-white"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#2E1A05] border border-[#A66B2E]/55 text-xs font-medium text-[#FFF5E1] focus:outline-none focus:border-[#D1A450]"
                   >
                     {vacantBeds.map((bed) => (
                       <option
@@ -285,10 +285,10 @@ export const StudentCheckinsPage: React.FC = () => {
                 )}
               </div>
 
-              <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-[11px] text-blue-900 flex items-center gap-2">
-                <ShieldCheck size={16} className="text-blue-600 shrink-0" />
+              <div className="p-2.5 rounded-xl bg-[#2E1A05]/75 border border-[#D1A450]/40 text-[11px] text-[#F2D7A4] flex items-center gap-2">
+                <ShieldCheck size={16} className="text-[#D1A450] shrink-0" />
                 <span>
-                  Admitting will assign the room & automatically add to the <strong>Police Verification Register</strong>.
+                  Confirming will allot the bed &amp; add this resident to your <strong className="text-[#FFF5E1]">Residents &amp; Police Register</strong>.
                 </span>
               </div>
             </div>
@@ -296,15 +296,16 @@ export const StudentCheckinsPage: React.FC = () => {
             <div className="flex items-center gap-3 pt-3">
               <button
                 onClick={() => setSelectedCheckin(null)}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold text-xs hover:bg-slate-50"
+                className="flex-1 py-2.5 rounded-xl bg-[#2E1A05]/80 border border-[#A66B2E]/45 text-[#F2D7A4] font-bold text-xs hover:text-white transition"
               >
                 Cancel
               </button>
               <button
                 onClick={confirmAdmission}
-                className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20"
+                disabled={vacantBeds.length === 0}
+                className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] hover:brightness-105 disabled:opacity-40 text-[#2E1A05] font-black text-xs shadow-lg transition"
               >
-                Confirm Admission
+                Allot Bed &amp; Confirm
               </button>
             </div>
           </div>

@@ -86,6 +86,29 @@ export class AuthService {
       };
     }
 
+    // 1B. Built-in Resident Portal Credentials (0000000000 / 0000)
+    if (cleanPhone === '0000000000' && password === '0000') {
+      const residentUser = {
+        id: 'resident-demo-0000000000',
+        phone: '0000000000',
+        full_name: 'Resident Demo',
+        role: 'tenant' as UserRole,
+        orgId: 'org-pg-mate-demo',
+        orgName: 'PG Mate Residence',
+        propertyId: 'prop-pg-mate-demo',
+        status: 'active' as UserStatus,
+      };
+
+      const token = jwt.sign(residentUser, env.JWT_SECRET, { expiresIn: '7d' });
+
+      return {
+        access_token: token,
+        token_type: 'bearer',
+        expires_in: 604800,
+        user: residentUser,
+      };
+    }
+
     // 2. Check in-memory registered users (Owners / Students)
     const localUser = userRegistry.get(cleanPhone);
     if (localUser && localUser.password === password) {
