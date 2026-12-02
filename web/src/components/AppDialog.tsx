@@ -124,7 +124,7 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             onClick={() => handleClose(false)}
           >
             <div
-              className="w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#132C68] to-[#0B1D4A] border border-blue-400/30 shadow-2xl shadow-blue-950/70 p-6 text-white space-y-5 animate-scale-in"
+              className="w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#133B46] to-[#0B232A] border border-teal-400/30 shadow-2xl shadow-teal-950/70 p-6 text-white space-y-5 animate-scale-in"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header */}

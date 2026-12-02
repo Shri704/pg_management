@@ -34,7 +34,7 @@ export const OwnerLayout: React.FC = () => {
   return (
     <div className="flex h-[100dvh] pg-ambient-bg font-sans overflow-hidden">
       {/* Desktop Sidebar (Only visible on screens >= 768px) */}
-      <aside className="hidden md:flex w-64 bg-[#09215E] text-white flex-col justify-between border-r border-blue-900/60 shrink-0">
+      <aside className="hidden md:flex w-64 bg-[#092027] text-white flex-col justify-between border-r border-teal-400/20 shrink-0">
         <div>
           {/* Logo */}
           <div className="p-5 border-b border-blue-900/60 flex items-center space-x-3">
@@ -101,8 +101,8 @@ export const OwnerLayout: React.FC = () => {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-        {/* Top Navbar — Deep Sapphire Glass (Profile Button only, Logout is inside Profile) */}
-        <header className="h-14 md:h-16 bg-[#0B1D4A]/95 backdrop-blur-xl border-b border-blue-400/20 px-4 md:px-8 flex items-center justify-between shrink-0 shadow-md">
+        {/* Top Navbar — Deep Ocean-Teal Glass */}
+        <header className="h-14 md:h-16 bg-[#092027]/92 backdrop-blur-xl border-b border-teal-400/20 px-4 md:px-8 flex items-center justify-between shrink-0 shadow-md">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
               src={appLogo}
@@ -158,8 +158,8 @@ export const OwnerLayout: React.FC = () => {
           <Outlet />
         </main>
 
-        {/* Deep Sapphire Mobile Bottom Navigation Bar */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0B1D4A]/95 backdrop-blur-xl border-t border-blue-400/20 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-1 flex items-center justify-around shadow-[0_-6px_24px_rgba(5,14,42,0.45)]">
+        {/* Deep Ocean-Teal Mobile Bottom Navigation Bar */}
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#092027]/95 backdrop-blur-xl border-t border-teal-400/20 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-1 flex items-center justify-around shadow-[0_-6px_24px_rgba(4,16,20,0.5)]">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (

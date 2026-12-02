@@ -39,7 +39,7 @@ export const OwnerDashboardPage: React.FC = () => {
   return (
     <div className="space-y-5 max-w-7xl mx-auto animate-fade-up">
       {/* Top Banner */}
-      <div className="bg-gradient-to-r from-[#09215E] via-[#1D4ED8] to-[#0F295C] rounded-3xl p-5 md:p-7 text-white shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-[#13424E] via-[#175563] to-[#0F3540] border border-teal-400/25 rounded-3xl p-5 md:p-7 text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl md:text-2xl font-black tracking-tight">
             {currentUser?.orgName || 'PG Mate Owner'}

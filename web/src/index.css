@@ -12,15 +12,16 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
-  background: linear-gradient(135deg, #0f2557 0%, #173678 40%, #1d408f 72%, #132c68 100%);
+  background: linear-gradient(135deg, #0b2229 0%, #10323b 38%, #15404a 70%, #0d2a33 100%);
   background-attachment: fixed;
+  color: #f1f5f9;
 }
 
 * {
   box-sizing: border-box;
 }
 
-/* Rich Executive Deep Royal Sapphire Animated Gradient (No Black, No White) */
+/* ─── LUXURY DEEP OCEAN-TEAL & WARM GOLD ANIMATED CANVAS (NO BLACK, NO WHITE, NO HARSH BLUE) ─── */
 @keyframes meshFlow {
   0% {
     background-position: 0% 50%;
@@ -66,7 +67,7 @@ body {
 }
 
 .pg-ambient-bg {
-  background: linear-gradient(135deg, #0f2557 0%, #18387d 35%, #1e4294 68%, #142d6b 100%);
+  background: linear-gradient(135deg, #0b2229 0%, #11353e 35%, #174650 68%, #0e2d36 100%);
   background-size: 260% 260%;
   animation: meshFlow 16s ease infinite;
 }
@@ -83,20 +84,21 @@ body {
   animation: scaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Crisp Elevated Google-Forms Card floating over Deep Royal Sapphire */
+/* ─── LUXURY FROSTED TEAL GLASS CARDS (GOOGLE FORMS + DASHBOARD) ─── */
 .gform-card {
-  background: rgba(248, 250, 255, 0.96);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-radius: 1.15rem;
-  border: 1px solid rgba(147, 197, 253, 0.35);
-  box-shadow: 0 10px 30px rgba(7, 19, 54, 0.28);
+  background: linear-gradient(155deg, rgba(24, 68, 79, 0.78) 0%, rgba(16, 48, 57, 0.86) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: 1.25rem;
+  border: 1px solid rgba(94, 234, 212, 0.22);
+  box-shadow: 0 10px 30px rgba(4, 18, 22, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #f1f5f9;
   transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
 }
 
 .gform-card:focus-within {
-  border-color: #fbbf24;
-  box-shadow: 0 12px 34px rgba(7, 19, 54, 0.36), inset 4px 0 0 #f59e0b;
+  border-color: rgba(251, 191, 36, 0.75);
+  box-shadow: 0 12px 34px rgba(4, 18, 22, 0.45), inset 4px 0 0 #fbbf24;
   transform: translateY(-1px);
 }
 
@@ -104,17 +106,131 @@ body {
   width: 100%;
   background: transparent;
   border: none;
-  border-bottom: 1.5px solid #cbd5e1;
+  border-bottom: 1.5px solid rgba(148, 197, 204, 0.35);
   padding: 0.6rem 0.25rem;
   font-size: 0.875rem;
-  color: #0f172a;
+  color: #f8fafc;
   transition: border-color 0.2s ease;
+}
+
+.gform-input::placeholder {
+  color: rgba(186, 222, 228, 0.55);
 }
 
 .gform-input:focus {
   outline: none;
-  border-bottom-color: #2563eb;
+  border-bottom-color: #fbbf24;
   border-bottom-width: 2px;
+}
+
+/* ─── GLOBAL HARMONIZATION: TRANSFORM FLAT WHITE CARDS INTO FROSTED TEAL GLASS ─── */
+/* Excludes #printable-poster so A4 printable QR posters stay crisp white paper */
+.pg-ambient-bg .bg-white:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-slate-50:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-slate-50\/70:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-slate-50\/50:not(#printable-poster):not(#printable-poster *) {
+  background: linear-gradient(155deg, rgba(24, 68, 79, 0.76) 0%, rgba(16, 48, 57, 0.84) 100%) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-color: rgba(94, 234, 212, 0.2) !important;
+  box-shadow: 0 8px 24px rgba(4, 18, 22, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.pg-ambient-bg .text-slate-900:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .text-slate-800:not(#printable-poster):not(#printable-poster *) {
+  color: #f8fafc !important;
+}
+
+.pg-ambient-bg .text-slate-700:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .text-slate-600:not(#printable-poster):not(#printable-poster *) {
+  color: #d1e9ec !important;
+}
+
+.pg-ambient-bg .text-slate-500:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .text-slate-400:not(#printable-poster):not(#printable-poster *) {
+  color: #93c4cc !important;
+}
+
+.pg-ambient-bg .border-slate-100:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .border-slate-200:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .border-slate-200\/80:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .border-slate-200\/90:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(94, 234, 212, 0.16) !important;
+}
+
+.pg-ambient-bg input:not([type='checkbox']):not([type='radio']):not([type='file']):not(#printable-poster *),
+.pg-ambient-bg select:not(#printable-poster *),
+.pg-ambient-bg textarea:not(#printable-poster *) {
+  background-color: rgba(9, 29, 35, 0.55) !important;
+  color: #f8fafc !important;
+  border-color: rgba(94, 234, 212, 0.28) !important;
+}
+
+.pg-ambient-bg input::placeholder,
+.pg-ambient-bg textarea::placeholder {
+  color: rgba(167, 211, 216, 0.55) !important;
+}
+
+.pg-ambient-bg select option {
+  background-color: #10323b;
+  color: #f8fafc;
+}
+
+.pg-ambient-bg .bg-slate-100:not(#printable-poster):not(#printable-poster *) {
+  background-color: rgba(11, 34, 41, 0.65) !important;
+}
+
+.pg-ambient-bg .bg-blue-50:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-blue-50\/50:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-blue-50\/70:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-indigo-50:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-indigo-50\/50:not(#printable-poster):not(#printable-poster *) {
+  background-color: rgba(45, 212, 191, 0.14) !important;
+  border-color: rgba(94, 234, 212, 0.28) !important;
+}
+
+.pg-ambient-bg .text-blue-600:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .text-blue-700:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .text-indigo-600:not(#printable-poster):not(#printable-poster *) {
+  color: #5eead4 !important;
+}
+
+.pg-ambient-bg .bg-amber-50:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-amber-50\/50:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-amber-50\/60:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-amber-50\/80:not(#printable-poster):not(#printable-poster *) {
+  background-color: rgba(251, 191, 36, 0.14) !important;
+  border-color: rgba(251, 191, 36, 0.3) !important;
+}
+
+.pg-ambient-bg .text-amber-950:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .text-amber-800:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .text-amber-700:not(#printable-poster):not(#printable-poster *) {
+  color: #fde68a !important;
+}
+
+.pg-ambient-bg .bg-emerald-50:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-emerald-50\/30:not(#printable-poster):not(#printable-poster *) {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+  border-color: rgba(52, 211, 153, 0.3) !important;
+}
+
+.pg-ambient-bg .text-emerald-800:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .text-emerald-700:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .text-emerald-600:not(#printable-poster):not(#printable-poster *) {
+  color: #6ee7b7 !important;
+}
+
+.pg-ambient-bg .bg-rose-50:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-rose-50\/30:not(#printable-poster):not(#printable-poster *) {
+  background-color: rgba(244, 63, 94, 0.16) !important;
+  border-color: rgba(251, 113, 133, 0.3) !important;
+}
+
+.pg-ambient-bg .text-rose-700:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .text-rose-600:not(#printable-poster):not(#printable-poster *) {
+  color: #fda4af !important;
 }
 
 @media print {
@@ -122,6 +238,7 @@ body {
   body,
   .pg-ambient-bg {
     background: #ffffff !important;
+    color: #0f172a !important;
     animation: none !important;
   }
   .animate-fade-up,
