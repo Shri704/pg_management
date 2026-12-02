@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { authService } from '../../services/auth.service';
+import appLogo from '../../assets/logo.png';
 import {
   Lock,
   ArrowRight,
@@ -53,8 +54,8 @@ export const LoginPage: React.FC = () => {
       <div className="w-full max-w-md bg-white rounded-3xl p-6 md:p-8 shadow-2xl border border-slate-100">
         {/* Brand Header - Clean & Neutral for ALL roles */}
         <div className="text-center mb-7">
-          <div className="w-14 h-14 bg-gradient-to-tr from-blue-600 to-indigo-600 rounded-2xl flex items-center justify-center text-white mx-auto mb-3 shadow-lg shadow-blue-500/25">
-            <span className="font-black text-xl tracking-tight">PG</span>
+          <div className="w-24 h-16 rounded-2xl overflow-hidden mx-auto mb-3 shadow-md border border-slate-100 bg-slate-50 flex items-center justify-center">
+            <img src={appLogo} alt="PG Manager Logo" className="w-full h-full object-cover" />
           </div>
           <div className="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 px-3 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider mb-2">
             <Sparkles className="w-3.5 h-3.5" />

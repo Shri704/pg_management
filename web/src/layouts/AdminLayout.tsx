@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { authService } from '../services/auth.service';
+import appLogo from '../assets/logo.png';
 import {
   LayoutDashboard,
   Building2,
@@ -43,9 +44,11 @@ export const AdminLayout: React.FC = () => {
         <div>
           {/* Logo */}
           <div className="p-6 border-b border-slate-800 flex items-center space-x-3">
-            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-bold text-white shadow-md">
-              PG
-            </div>
+            <img
+              src={appLogo}
+              alt="PG Manager Logo"
+              className="w-10 h-10 rounded-xl object-cover shadow-md border border-slate-700 shrink-0"
+            />
             <div>
               <div className="text-sm font-bold tracking-tight">PG Manager</div>
               <div className="text-[11px] text-blue-400 font-semibold uppercase tracking-wider">
@@ -96,9 +99,11 @@ export const AdminLayout: React.FC = () => {
         {/* Top Header */}
         <header className="h-16 bg-white border-b border-slate-200 px-4 md:px-8 flex items-center justify-between shrink-0 shadow-xs">
           <div className="flex items-center gap-3">
-            <div className="md:hidden w-8 h-8 rounded-xl bg-blue-600 flex items-center justify-center font-black text-white text-xs shadow-sm">
-              PG
-            </div>
+            <img
+              src={appLogo}
+              alt="PG Manager Logo"
+              className="md:hidden w-9 h-9 rounded-xl object-cover shadow-sm border border-slate-200 shrink-0"
+            />
             <div>
               <div className="text-sm font-bold text-slate-800 leading-tight">
                 Platform Control Center

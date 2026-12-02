@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { authService } from '../services/auth.service';
+import appLogo from '../assets/logo.png';
 import {
   LayoutDashboard,
   QrCode,
@@ -44,9 +45,11 @@ export const OwnerLayout: React.FC = () => {
         <div>
           {/* Logo */}
           <div className="p-5 border-b border-slate-800 flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center font-black text-white shadow-md shadow-blue-500/20 text-sm">
-              PG
-            </div>
+            <img
+              src={appLogo}
+              alt="PG Manager Logo"
+              className="w-10 h-10 rounded-2xl object-cover shadow-md border border-slate-700 shrink-0"
+            />
             <div>
               <div className="text-sm font-bold tracking-tight text-white leading-none">
                 {currentUser?.orgName || 'PG Business Suite'}
@@ -109,9 +112,11 @@ export const OwnerLayout: React.FC = () => {
         {/* Top Navbar */}
         <header className="h-16 bg-white border-b border-slate-200 px-4 md:px-8 flex items-center justify-between shrink-0 shadow-xs">
           <div className="flex items-center gap-3">
-            <div className="md:hidden w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-black text-xs shadow-sm">
-              PG
-            </div>
+            <img
+              src={appLogo}
+              alt="PG Manager Logo"
+              className="md:hidden w-9 h-9 rounded-xl object-cover shadow-sm border border-slate-200 shrink-0"
+            />
             <div>
               <div className="text-sm font-bold text-slate-800 leading-tight">
                 {currentUser?.orgName || 'Hostel Operations Portal'}
