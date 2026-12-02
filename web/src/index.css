@@ -18,7 +18,7 @@ body {
   padding: 0;
   width: 100%;
   overflow-x: hidden;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
@@ -211,28 +211,56 @@ body {
   color: #fff5e1;
 }
 
-.pg-ambient-bg .bg-slate-100:not(#printable-poster):not(#printable-poster *) {
-  background-color: rgba(46, 26, 5, 0.72) !important;
+.pg-ambient-bg .bg-slate-100:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-slate-200:not(#printable-poster):not(#printable-poster *) {
+  background-color: rgba(46, 26, 5, 0.78) !important;
+  border-color: rgba(166, 107, 46, 0.42) !important;
 }
 
 .pg-ambient-bg .bg-blue-50:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-blue-50\/50:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-blue-50\/70:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-blue-100:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-sky-50:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-sky-100:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-indigo-50:not(#printable-poster):not(#printable-poster *),
-.pg-ambient-bg .bg-indigo-50\/50:not(#printable-poster):not(#printable-poster *) {
-  background-color: rgba(209, 164, 80, 0.16) !important;
-  border-color: rgba(209, 164, 80, 0.35) !important;
+.pg-ambient-bg .bg-indigo-50\/50:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-indigo-100:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-purple-50:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-purple-100:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-violet-50:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-violet-100:not(#printable-poster):not(#printable-poster *) {
+  background-color: rgba(46, 26, 5, 0.82) !important;
+  border: 1px solid rgba(209, 164, 80, 0.45) !important;
 }
 
 .pg-ambient-bg .text-blue-600:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .text-blue-700:not(#printable-poster):not(#printable-poster *),
-.pg-ambient-bg .text-indigo-600:not(#printable-poster):not(#printable-poster *) {
+.pg-ambient-bg .text-blue-800:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .text-sky-700:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .text-indigo-600:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .text-indigo-700:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .text-indigo-800:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .text-purple-600:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .text-purple-700:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .text-purple-800:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .text-violet-700:not(#printable-poster):not(#printable-poster *) {
   color: #f2d7a4 !important;
 }
 
+.pg-ambient-bg .border-blue-100:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .border-blue-200:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .border-indigo-100:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .border-indigo-200:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .border-purple-200:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .border-amber-200:not(#printable-poster):not(#printable-poster *) {
+  border-color: rgba(209, 164, 80, 0.42) !important;
+}
+
 .pg-ambient-bg .bg-blue-600:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-indigo-600:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-\[\#1D4ED8\]:not(#printable-poster):not(#printable-poster *) {
-  background: linear-gradient(135deg, #f2d7a4 0%, #d1a450 55%, #a66b2e 100%) !important;
+  background: linear-gradient(135deg, #fff5e1 0%, #f2d7a4 45%, #d1a450 100%) !important;
   color: #2e1a05 !important;
 }
 
@@ -243,21 +271,24 @@ body {
 .pg-ambient-bg .bg-amber-50:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-amber-50\/50:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-amber-50\/60:not(#printable-poster):not(#printable-poster *),
-.pg-ambient-bg .bg-amber-50\/80:not(#printable-poster):not(#printable-poster *) {
-  background-color: rgba(209, 164, 80, 0.16) !important;
-  border-color: rgba(209, 164, 80, 0.38) !important;
+.pg-ambient-bg .bg-amber-50\/80:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-amber-100:not(#printable-poster):not(#printable-poster *) {
+  background-color: rgba(209, 164, 80, 0.18) !important;
+  border-color: rgba(209, 164, 80, 0.45) !important;
 }
 
 .pg-ambient-bg .text-amber-950:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .text-amber-900:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .text-amber-800:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .text-amber-700:not(#printable-poster):not(#printable-poster *) {
-  color: #f2d7a4 !important;
+  color: #fff5e1 !important;
 }
 
 .pg-ambient-bg .bg-emerald-50:not(#printable-poster):not(#printable-poster *),
-.pg-ambient-bg .bg-emerald-50\/30:not(#printable-poster):not(#printable-poster *) {
-  background-color: rgba(16, 185, 129, 0.18) !important;
-  border-color: rgba(52, 211, 153, 0.32) !important;
+.pg-ambient-bg .bg-emerald-50\/30:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-emerald-100:not(#printable-poster):not(#printable-poster *) {
+  background-color: rgba(16, 185, 129, 0.2) !important;
+  border: 1px solid rgba(52, 211, 153, 0.38) !important;
 }
 
 .pg-ambient-bg .text-emerald-800:not(#printable-poster):not(#printable-poster *),
@@ -266,15 +297,25 @@ body {
   color: #6ee7b7 !important;
 }
 
-.pg-ambient-bg .bg-rose-50:not(#printable-poster):not(#printable-poster *),
-.pg-ambient-bg .bg-rose-50\/30:not(#printable-poster):not(#printable-poster *) {
-  background-color: rgba(244, 63, 94, 0.2) !important;
-  border-color: rgba(251, 113, 133, 0.36) !important;
+.pg-ambient-bg .border-emerald-200:not(#printable-poster):not(#printable-poster *) {
+  border-color: rgba(52, 211, 153, 0.38) !important;
 }
 
+.pg-ambient-bg .bg-rose-50:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-rose-50\/30:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-rose-100:not(#printable-poster):not(#printable-poster *) {
+  background-color: rgba(244, 63, 94, 0.22) !important;
+  border: 1px solid rgba(251, 113, 133, 0.4) !important;
+}
+
+.pg-ambient-bg .text-rose-800:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .text-rose-700:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .text-rose-600:not(#printable-poster):not(#printable-poster *) {
   color: #fecdd3 !important;
+}
+
+.pg-ambient-bg .border-rose-200:not(#printable-poster):not(#printable-poster *) {
+  border-color: rgba(251, 113, 133, 0.4) !important;
 }
 
 @media print {
