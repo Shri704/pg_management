@@ -12,16 +12,16 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
-  background: linear-gradient(135deg, #0b2229 0%, #10323b 38%, #15404a 70%, #0d2a33 100%);
+  background: linear-gradient(135deg, #7c1d18 0%, #b83714 38%, #dc581a 72%, #9a2915 100%);
   background-attachment: fixed;
-  color: #f1f5f9;
+  color: #fffbeb;
 }
 
 * {
   box-sizing: border-box;
 }
 
-/* ─── LUXURY DEEP OCEAN-TEAL & WARM GOLD ANIMATED CANVAS (NO BLACK, NO WHITE, NO HARSH BLUE) ─── */
+/* ─── SUNSET MANGO, ORANGE & CRIMSON-RED ANIMATED CANVAS ─── */
 @keyframes meshFlow {
   0% {
     background-position: 0% 50%;
@@ -67,9 +67,9 @@ body {
 }
 
 .pg-ambient-bg {
-  background: linear-gradient(135deg, #0b2229 0%, #11353e 35%, #174650 68%, #0e2d36 100%);
+  background: linear-gradient(135deg, #7c1d18 0%, #b83714 36%, #e05a19 68%, #9e2a16 100%);
   background-size: 260% 260%;
-  animation: meshFlow 16s ease infinite;
+  animation: meshFlow 15s ease infinite;
 }
 
 .animate-float-slow {
@@ -84,21 +84,21 @@ body {
   animation: scaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* ─── LUXURY FROSTED TEAL GLASS CARDS (GOOGLE FORMS + DASHBOARD) ─── */
+/* ─── WARM SUNSET FROSTED GLASS CARDS (GOOGLE FORMS + DASHBOARD) ─── */
 .gform-card {
-  background: linear-gradient(155deg, rgba(24, 68, 79, 0.78) 0%, rgba(16, 48, 57, 0.86) 100%);
+  background: linear-gradient(155deg, rgba(96, 24, 16, 0.78) 0%, rgba(68, 16, 12, 0.86) 100%);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-radius: 1.25rem;
-  border: 1px solid rgba(94, 234, 212, 0.22);
-  box-shadow: 0 10px 30px rgba(4, 18, 22, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  color: #f1f5f9;
+  border: 1px solid rgba(253, 186, 116, 0.32);
+  box-shadow: 0 12px 32px rgba(45, 9, 6, 0.35), inset 0 1px 0 rgba(255, 237, 213, 0.12);
+  color: #fffbeb;
   transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
 }
 
 .gform-card:focus-within {
-  border-color: rgba(251, 191, 36, 0.75);
-  box-shadow: 0 12px 34px rgba(4, 18, 22, 0.45), inset 4px 0 0 #fbbf24;
+  border-color: #fbbf24;
+  box-shadow: 0 14px 36px rgba(45, 9, 6, 0.45), inset 4px 0 0 #fbbf24;
   transform: translateY(-1px);
 }
 
@@ -106,15 +106,15 @@ body {
   width: 100%;
   background: transparent;
   border: none;
-  border-bottom: 1.5px solid rgba(148, 197, 204, 0.35);
+  border-bottom: 1.5px solid rgba(254, 215, 170, 0.4);
   padding: 0.6rem 0.25rem;
   font-size: 0.875rem;
-  color: #f8fafc;
+  color: #fffbeb;
   transition: border-color 0.2s ease;
 }
 
 .gform-input::placeholder {
-  color: rgba(186, 222, 228, 0.55);
+  color: rgba(254, 215, 170, 0.6);
 }
 
 .gform-input:focus {
@@ -123,32 +123,31 @@ body {
   border-bottom-width: 2px;
 }
 
-/* ─── GLOBAL HARMONIZATION: TRANSFORM FLAT WHITE CARDS INTO FROSTED TEAL GLASS ─── */
-/* Excludes #printable-poster so A4 printable QR posters stay crisp white paper */
+/* ─── GLOBAL HARMONIZATION: WARM SUNSET-MANGO GLASS ACROSS ALL PAGES ─── */
 .pg-ambient-bg .bg-white:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-slate-50:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-slate-50\/70:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-slate-50\/50:not(#printable-poster):not(#printable-poster *) {
-  background: linear-gradient(155deg, rgba(24, 68, 79, 0.76) 0%, rgba(16, 48, 57, 0.84) 100%) !important;
+  background: linear-gradient(155deg, rgba(96, 24, 16, 0.76) 0%, rgba(68, 16, 12, 0.85) 100%) !important;
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border-color: rgba(94, 234, 212, 0.2) !important;
-  box-shadow: 0 8px 24px rgba(4, 18, 22, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  border-color: rgba(253, 186, 116, 0.26) !important;
+  box-shadow: 0 8px 24px rgba(45, 9, 6, 0.3), inset 0 1px 0 rgba(255, 237, 213, 0.1);
 }
 
 .pg-ambient-bg .text-slate-900:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .text-slate-800:not(#printable-poster):not(#printable-poster *) {
-  color: #f8fafc !important;
+  color: #fffbeb !important;
 }
 
 .pg-ambient-bg .text-slate-700:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .text-slate-600:not(#printable-poster):not(#printable-poster *) {
-  color: #d1e9ec !important;
+  color: #fde68a !important;
 }
 
 .pg-ambient-bg .text-slate-500:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .text-slate-400:not(#printable-poster):not(#printable-poster *) {
-  color: #93c4cc !important;
+  color: #fed7aa !important;
 }
 
 .pg-ambient-bg .border-slate-100:not(#printable-poster):not(#printable-poster *),
@@ -156,29 +155,29 @@ body {
 .pg-ambient-bg .border-slate-200\/80:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .border-slate-200\/90:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
-  border-color: rgba(94, 234, 212, 0.16) !important;
+  border-color: rgba(253, 186, 116, 0.2) !important;
 }
 
 .pg-ambient-bg input:not([type='checkbox']):not([type='radio']):not([type='file']):not(#printable-poster *),
 .pg-ambient-bg select:not(#printable-poster *),
 .pg-ambient-bg textarea:not(#printable-poster *) {
-  background-color: rgba(9, 29, 35, 0.55) !important;
-  color: #f8fafc !important;
-  border-color: rgba(94, 234, 212, 0.28) !important;
+  background-color: rgba(54, 12, 9, 0.55) !important;
+  color: #fffbeb !important;
+  border-color: rgba(253, 186, 116, 0.35) !important;
 }
 
 .pg-ambient-bg input::placeholder,
 .pg-ambient-bg textarea::placeholder {
-  color: rgba(167, 211, 216, 0.55) !important;
+  color: rgba(254, 215, 170, 0.58) !important;
 }
 
 .pg-ambient-bg select option {
-  background-color: #10323b;
-  color: #f8fafc;
+  background-color: #5c1610;
+  color: #fffbeb;
 }
 
 .pg-ambient-bg .bg-slate-100:not(#printable-poster):not(#printable-poster *) {
-  background-color: rgba(11, 34, 41, 0.65) !important;
+  background-color: rgba(54, 12, 9, 0.65) !important;
 }
 
 .pg-ambient-bg .bg-blue-50:not(#printable-poster):not(#printable-poster *),
@@ -186,22 +185,32 @@ body {
 .pg-ambient-bg .bg-blue-50\/70:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-indigo-50:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-indigo-50\/50:not(#printable-poster):not(#printable-poster *) {
-  background-color: rgba(45, 212, 191, 0.14) !important;
-  border-color: rgba(94, 234, 212, 0.28) !important;
+  background-color: rgba(251, 146, 60, 0.18) !important;
+  border-color: rgba(253, 186, 116, 0.35) !important;
 }
 
 .pg-ambient-bg .text-blue-600:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .text-blue-700:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .text-indigo-600:not(#printable-poster):not(#printable-poster *) {
-  color: #5eead4 !important;
+  color: #fcd34d !important;
+}
+
+.pg-ambient-bg .bg-blue-600:not(#printable-poster):not(#printable-poster *),
+.pg-ambient-bg .bg-\[\#1D4ED8\]:not(#printable-poster):not(#printable-poster *) {
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%) !important;
+  color: #ffffff !important;
+}
+
+.pg-ambient-bg .border-t-\[\#1D4ED8\] {
+  border-top-color: #fbbf24 !important;
 }
 
 .pg-ambient-bg .bg-amber-50:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-amber-50\/50:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-amber-50\/60:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-amber-50\/80:not(#printable-poster):not(#printable-poster *) {
-  background-color: rgba(251, 191, 36, 0.14) !important;
-  border-color: rgba(251, 191, 36, 0.3) !important;
+  background-color: rgba(251, 191, 36, 0.18) !important;
+  border-color: rgba(251, 191, 36, 0.38) !important;
 }
 
 .pg-ambient-bg .text-amber-950:not(#printable-poster):not(#printable-poster *),
@@ -212,8 +221,8 @@ body {
 
 .pg-ambient-bg .bg-emerald-50:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-emerald-50\/30:not(#printable-poster):not(#printable-poster *) {
-  background-color: rgba(16, 185, 129, 0.16) !important;
-  border-color: rgba(52, 211, 153, 0.3) !important;
+  background-color: rgba(16, 185, 129, 0.2) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
 }
 
 .pg-ambient-bg .text-emerald-800:not(#printable-poster):not(#printable-poster *),
@@ -224,13 +233,13 @@ body {
 
 .pg-ambient-bg .bg-rose-50:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-rose-50\/30:not(#printable-poster):not(#printable-poster *) {
-  background-color: rgba(244, 63, 94, 0.16) !important;
-  border-color: rgba(251, 113, 133, 0.3) !important;
+  background-color: rgba(244, 63, 94, 0.22) !important;
+  border-color: rgba(251, 113, 133, 0.38) !important;
 }
 
 .pg-ambient-bg .text-rose-700:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .text-rose-600:not(#printable-poster):not(#printable-poster *) {
-  color: #fda4af !important;
+  color: #fecdd3 !important;
 }
 
 @media print {
