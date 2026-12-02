@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { authService } from '../../services/auth.service';
 import appLogo from '../../assets/logo.png';
 import {
@@ -14,7 +14,9 @@ import {
 } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
-  const [phone, setPhone] = useState('');
+  const [searchParams] = useSearchParams();
+  const initialPhone = (searchParams.get('phone') || '').replace(/\D/g, '').slice(0, 10);
+  const [phone, setPhone] = useState(initialPhone);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
