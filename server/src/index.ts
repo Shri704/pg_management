@@ -9,6 +9,19 @@ const server = app.listen(env.PORT, () => {
   logger.info(`🏥 Health Check: http://localhost:${env.PORT}/health`);
 });
 
+// Prevent 502 Bad Gateway errors on Render load balancer
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 66000;
+
+// Crash-proof global error handlers so transient async/network failures never crash the server
+process.on('unhandledRejection', (reason) => {
+  logger.error('Unhandled Promise Rejection (recovered):', reason);
+});
+
+process.on('uncaughtException', (err) => {
+  logger.error('Uncaught Exception (recovered):', err);
+});
+
 // Graceful shutdown
 const handleShutdown = (signal: string) => {
   logger.info(`${signal} signal received. Closing HTTP server gracefully...`);

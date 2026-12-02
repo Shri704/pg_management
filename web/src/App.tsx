@@ -1,33 +1,75 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { HomePage } from './pages/home/HomePage';
 import { LoginPage } from './pages/auth/LoginPage';
-import { OwnerAuthPage } from './pages/auth/OwnerAuthPage';
-import { StudentAuthPage } from './pages/student/StudentAuthPage';
-import { StudentCheckinPage } from './pages/checkin/StudentCheckinPage';
-import { StudentDashboardPage } from './pages/student/StudentDashboardPage';
 import { authService } from './services/auth.service';
-
-// Super Admin Layout & Pages
-import { AdminLayout } from './layouts/AdminLayout';
-import { DashboardPage } from './pages/dashboard/DashboardPage';
-import { OwnersPage } from './pages/owners/OwnersPage';
-import { UsersPage } from './pages/admin/UsersPage';
-import { PlansPage } from './pages/subscriptions/PlansPage';
-
-// PG Owner Layout & Pages
-import { OwnerLayout } from './layouts/OwnerLayout';
-import { OwnerDashboardPage } from './pages/owner/OwnerDashboardPage';
-import { QrPosterPage } from './pages/owner/QrPosterPage';
-import { StudentCheckinsPage } from './pages/owner/StudentCheckinsPage';
-import { OwnerPropertiesPage } from './pages/owner/OwnerPropertiesPage';
-import { OwnerTenantsPage } from './pages/owner/OwnerTenantsPage';
-import { PoliceVerificationPage } from './pages/owner/PoliceVerificationPage';
-import { OwnerProfilePage } from './pages/owner/OwnerProfilePage';
-
-// Global PWA Install Modal Prompt & Custom App Dialogs
 import { InstallPwaModal } from './components/InstallPwaModal';
 import { DialogProvider } from './components/AppDialog';
+import { ErrorBoundary } from './components/ErrorBoundary';
+
+// Route-based Code Splitting (Lazy-loaded chunks for instant initial page load)
+const OwnerAuthPage = lazy(() =>
+  import('./pages/auth/OwnerAuthPage').then((m) => ({ default: m.OwnerAuthPage }))
+);
+const StudentCheckinPage = lazy(() =>
+  import('./pages/checkin/StudentCheckinPage').then((m) => ({ default: m.StudentCheckinPage }))
+);
+const StudentDashboardPage = lazy(() =>
+  import('./pages/student/StudentDashboardPage').then((m) => ({ default: m.StudentDashboardPage }))
+);
+
+// Super Admin Layout & Pages (Lazy)
+const AdminLayout = lazy(() =>
+  import('./layouts/AdminLayout').then((m) => ({ default: m.AdminLayout }))
+);
+const DashboardPage = lazy(() =>
+  import('./pages/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage }))
+);
+const OwnersPage = lazy(() =>
+  import('./pages/owners/OwnersPage').then((m) => ({ default: m.OwnersPage }))
+);
+const UsersPage = lazy(() =>
+  import('./pages/admin/UsersPage').then((m) => ({ default: m.UsersPage }))
+);
+const PlansPage = lazy(() =>
+  import('./pages/subscriptions/PlansPage').then((m) => ({ default: m.PlansPage }))
+);
+
+// PG Owner Layout & Pages (Lazy)
+const OwnerLayout = lazy(() =>
+  import('./layouts/OwnerLayout').then((m) => ({ default: m.OwnerLayout }))
+);
+const OwnerDashboardPage = lazy(() =>
+  import('./pages/owner/OwnerDashboardPage').then((m) => ({ default: m.OwnerDashboardPage }))
+);
+const QrPosterPage = lazy(() =>
+  import('./pages/owner/QrPosterPage').then((m) => ({ default: m.QrPosterPage }))
+);
+const StudentCheckinsPage = lazy(() =>
+  import('./pages/owner/StudentCheckinsPage').then((m) => ({ default: m.StudentCheckinsPage }))
+);
+const OwnerPropertiesPage = lazy(() =>
+  import('./pages/owner/OwnerPropertiesPage').then((m) => ({ default: m.OwnerPropertiesPage }))
+);
+const OwnerTenantsPage = lazy(() =>
+  import('./pages/owner/OwnerTenantsPage').then((m) => ({ default: m.OwnerTenantsPage }))
+);
+const PoliceVerificationPage = lazy(() =>
+  import('./pages/owner/PoliceVerificationPage').then((m) => ({ default: m.PoliceVerificationPage }))
+);
+const OwnerProfilePage = lazy(() =>
+  import('./pages/owner/OwnerProfilePage').then((m) => ({ default: m.OwnerProfilePage }))
+);
+
+// Lightweight instant page loader fallback
+const PageLoader: React.FC = () => (
+  <div className="min-h-[100dvh] pg-ambient-bg flex items-center justify-center">
+    <div className="flex flex-col items-center gap-3">
+      <div className="w-9 h-9 border-3 border-amber-300 border-t-transparent rounded-full animate-spin" />
+      <span className="text-xs font-bold text-amber-100 tracking-wide">Loading PG Mate...</span>
+    </div>
+  </div>
+);
 
 // Smart router to redirect /dashboard to the user's specific portal
 const SmartDashboardRedirect: React.FC = () => {
@@ -40,80 +82,84 @@ const SmartDashboardRedirect: React.FC = () => {
 
 export const App: React.FC = () => {
   return (
-    <DialogProvider>
-      <BrowserRouter>
-      {/* PWA Install on Mobile / Web Modal */}
-      <InstallPwaModal />
+    <ErrorBoundary>
+      <DialogProvider>
+        <BrowserRouter>
+          {/* PWA Install on Mobile / Web Modal */}
+          <InstallPwaModal />
 
-      <Routes>
-        {/* Main Portal Landing Page */}
-        <Route path="/" element={<HomePage />} />
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              {/* Main Portal Landing Page */}
+              <Route path="/" element={<HomePage />} />
 
-        {/* Unified Role-Based Login (Phone + Password for All Roles) */}
-        <Route path="/login" element={<LoginPage />} />
+              {/* Unified Role-Based Login (Phone + Password for All Roles) */}
+              <Route path="/login" element={<LoginPage />} />
 
-        {/* Smart Dynamic Dashboard Route */}
-        <Route path="/dashboard" element={<SmartDashboardRedirect />} />
+              {/* Smart Dynamic Dashboard Route */}
+              <Route path="/dashboard" element={<SmartDashboardRedirect />} />
 
-        {/* Student & Resident Portal */}
-        <Route path="/student" element={<Navigate to="/student/dashboard" replace />} />
-        <Route path="/student/login" element={<StudentCheckinPage />} />
-        <Route path="/student/register" element={<StudentCheckinPage />} />
-        <Route path="/student/dashboard" element={<StudentDashboardPage />} />
+              {/* Resident Portal */}
+              <Route path="/student" element={<Navigate to="/student/dashboard" replace />} />
+              <Route path="/student/login" element={<StudentCheckinPage />} />
+              <Route path="/student/register" element={<StudentCheckinPage />} />
+              <Route path="/student/dashboard" element={<StudentDashboardPage />} />
 
-        {/* Public Student QR Check-In Website (When students scan wall QR code) */}
-        <Route path="/checkin/:propertyId" element={<StudentCheckinPage />} />
-        <Route path="/checkin" element={<StudentCheckinPage />} />
+              {/* Public Resident QR Check-In Website */}
+              <Route path="/checkin/:propertyId" element={<StudentCheckinPage />} />
+              <Route path="/checkin" element={<StudentCheckinPage />} />
 
-        {/* PG Owner Web Auth */}
-        <Route path="/owner/login" element={<LoginPage />} />
-        <Route path="/owner/register" element={<OwnerAuthPage />} />
-        <Route path="/register" element={<Navigate to="/owner/register" replace />} />
+              {/* PG Owner Web Auth */}
+              <Route path="/owner/login" element={<LoginPage />} />
+              <Route path="/owner/register" element={<OwnerAuthPage />} />
+              <Route path="/register" element={<Navigate to="/owner/register" replace />} />
 
-        {/* PG Owner Management Suite */}
-        <Route path="/owner" element={<OwnerLayout />}>
-          <Route index element={<Navigate to="/owner/dashboard" replace />} />
-          <Route path="dashboard" element={<OwnerDashboardPage />} />
-          <Route path="qr-poster" element={<QrPosterPage />} />
-          <Route path="checkins" element={<StudentCheckinsPage />} />
-          <Route path="properties" element={<OwnerPropertiesPage />} />
-          <Route path="tenants" element={<OwnerTenantsPage />} />
-          <Route path="police-verification" element={<PoliceVerificationPage />} />
-          <Route path="profile" element={<OwnerProfilePage />} />
-        </Route>
+              {/* PG Owner Management Suite */}
+              <Route path="/owner" element={<OwnerLayout />}>
+                <Route index element={<Navigate to="/owner/dashboard" replace />} />
+                <Route path="dashboard" element={<OwnerDashboardPage />} />
+                <Route path="qr-poster" element={<QrPosterPage />} />
+                <Route path="checkins" element={<StudentCheckinsPage />} />
+                <Route path="properties" element={<OwnerPropertiesPage />} />
+                <Route path="tenants" element={<OwnerTenantsPage />} />
+                <Route path="police-verification" element={<PoliceVerificationPage />} />
+                <Route path="profile" element={<OwnerProfilePage />} />
+              </Route>
 
-        {/* Direct Owner Shortcuts */}
-        <Route path="/profile" element={<Navigate to="/owner/profile" replace />} />
-        <Route path="/qr-poster" element={<Navigate to="/owner/qr-poster" replace />} />
-        <Route path="/qr" element={<Navigate to="/owner/qr-poster" replace />} />
-        <Route path="/checkins" element={<Navigate to="/owner/checkins" replace />} />
-        <Route path="/properties" element={<Navigate to="/owner/properties" replace />} />
-        <Route path="/tenants" element={<Navigate to="/owner/tenants" replace />} />
-        <Route path="/police-verification" element={<Navigate to="/owner/police-verification" replace />} />
-        <Route path="/police" element={<Navigate to="/owner/police-verification" replace />} />
+              {/* Direct Owner Shortcuts */}
+              <Route path="/profile" element={<Navigate to="/owner/profile" replace />} />
+              <Route path="/qr-poster" element={<Navigate to="/owner/qr-poster" replace />} />
+              <Route path="/qr" element={<Navigate to="/owner/qr-poster" replace />} />
+              <Route path="/checkins" element={<Navigate to="/owner/checkins" replace />} />
+              <Route path="/properties" element={<Navigate to="/owner/properties" replace />} />
+              <Route path="/tenants" element={<Navigate to="/owner/tenants" replace />} />
+              <Route path="/police-verification" element={<Navigate to="/owner/police-verification" replace />} />
+              <Route path="/police" element={<Navigate to="/owner/police-verification" replace />} />
 
-        {/* Super Admin / Developer Control Center */}
-        <Route path="/admin/login" element={<LoginPage />} />
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<DashboardPage />} />
-          <Route path="owners" element={<OwnersPage />} />
-          <Route path="users" element={<UsersPage />} />
-          <Route path="plans" element={<PlansPage />} />
-          <Route path="subscriptions" element={<PlansPage />} />
-          <Route path="audit" element={<DashboardPage />} />
-        </Route>
+              {/* Super Admin / Developer Control Center */}
+              <Route path="/admin/login" element={<LoginPage />} />
+              <Route path="/admin" element={<AdminLayout />}>
+                <Route index element={<DashboardPage />} />
+                <Route path="owners" element={<OwnersPage />} />
+                <Route path="users" element={<UsersPage />} />
+                <Route path="plans" element={<PlansPage />} />
+                <Route path="subscriptions" element={<PlansPage />} />
+                <Route path="audit" element={<DashboardPage />} />
+              </Route>
 
-        {/* Direct Admin Shortcuts */}
-        <Route path="/owners" element={<Navigate to="/admin/owners" replace />} />
-        <Route path="/users" element={<Navigate to="/admin/users" replace />} />
-        <Route path="/plans" element={<Navigate to="/admin/plans" replace />} />
-        <Route path="/subscriptions" element={<Navigate to="/admin/subscriptions" replace />} />
-        <Route path="/audit" element={<Navigate to="/admin/audit" replace />} />
+              {/* Direct Admin Shortcuts */}
+              <Route path="/owners" element={<Navigate to="/admin/owners" replace />} />
+              <Route path="/users" element={<Navigate to="/admin/users" replace />} />
+              <Route path="/plans" element={<Navigate to="/admin/plans" replace />} />
+              <Route path="/subscriptions" element={<Navigate to="/admin/subscriptions" replace />} />
+              <Route path="/audit" element={<Navigate to="/admin/audit" replace />} />
 
-        {/* Fallback to Home */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </BrowserRouter>
-    </DialogProvider>
+              {/* Fallback to Home */}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </DialogProvider>
+    </ErrorBoundary>
   );
 };

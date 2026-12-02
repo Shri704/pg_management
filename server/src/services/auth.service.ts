@@ -22,7 +22,32 @@ export interface StoredUser {
 // User registry for registered PG owners and residents (SuperAdmin is authenticated via environment credentials)
 export const userRegistry: Map<string, StoredUser> = new Map();
 
+// Fast 30-second TTL cache for Supabase Auth users list (prevents slow 1-2s remote round-trips on every request)
+let supabaseUsersCache: { users: any[]; expiresAt: number } | null = null;
+const SUPABASE_CACHE_TTL_MS = 30_000;
+
 export class AuthService {
+  private static invalidateSupabaseUsersCache() {
+    supabaseUsersCache = null;
+  }
+
+  private static async getCachedSupabaseUsers(): Promise<any[]> {
+    if (!isSupabaseConfigured) return [];
+    const now = Date.now();
+    if (supabaseUsersCache && now < supabaseUsersCache.expiresAt) {
+      return supabaseUsersCache.users;
+    }
+    try {
+      const { data, error } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 });
+      if (!error && data?.users) {
+        supabaseUsersCache = { users: data.users, expiresAt: now + SUPABASE_CACHE_TTL_MS };
+        return data.users;
+      }
+    } catch (err) {
+      console.warn('Supabase listUsers cache fetch warning:', err);
+    }
+    return supabaseUsersCache?.users || [];
+  }
   /**
    * Normalize phone numbers to 10 digits (handles "+91 9900334627", "9900334627", spaces, etc.)
    */
@@ -251,6 +276,7 @@ export class AuthService {
           newOwner.id = created.user.id;
           userRegistry.set(cleanPhone, newOwner);
         }
+        this.invalidateSupabaseUsersCache();
       } catch (sbErr) {
         console.warn('Supabase sync warning:', sbErr);
       }
@@ -287,38 +313,32 @@ export class AuthService {
       });
     });
 
-    // 2. Also fetch Supabase Auth users if configured
+    // 2. Also fetch Supabase Auth users via 30s TTL cache (responds in <2ms on cache hit)
     if (isSupabaseConfigured) {
-      try {
-        const { data, error } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 });
-        if (!error && data?.users) {
-          for (const sbUser of data.users) {
-            const meta = sbUser.user_metadata || {};
-            const phone =
-              (meta.phone as string) ||
-              (sbUser.phone as string) ||
-              (sbUser.email ? sbUser.email.replace('@pgsystem.local', '') : sbUser.id);
+      const sbUsers = await this.getCachedSupabaseUsers();
+      for (const sbUser of sbUsers) {
+        const meta = sbUser.user_metadata || {};
+        const phone =
+          (meta.phone as string) ||
+          (sbUser.phone as string) ||
+          (sbUser.email ? sbUser.email.replace('@pgsystem.local', '') : sbUser.id);
 
-            if (phone === env.DEFAULT_SUPERADMIN_PHONE) continue;
+        if (phone === env.DEFAULT_SUPERADMIN_PHONE) continue;
 
-            if (!mergedByPhone.has(phone)) {
-              mergedByPhone.set(phone, {
-                id: sbUser.id,
-                phone,
-                password: '***',
-                full_name: (meta.full_name as string) || sbUser.email || 'Registered User',
-                role: ((meta.role as UserRole) || 'tenant'),
-                orgId: meta.org_id as string | undefined,
-                orgName: meta.org_name as string | undefined,
-                propertyId: meta.property_id as string | undefined,
-                status: ((meta.status as UserStatus) || 'active'),
-                created_at: sbUser.created_at || new Date().toISOString(),
-              });
-            }
-          }
+        if (!mergedByPhone.has(phone)) {
+          mergedByPhone.set(phone, {
+            id: sbUser.id,
+            phone,
+            password: '***',
+            full_name: (meta.full_name as string) || sbUser.email || 'Registered User',
+            role: ((meta.role as UserRole) || 'tenant'),
+            orgId: meta.org_id as string | undefined,
+            orgName: meta.org_name as string | undefined,
+            propertyId: meta.property_id as string | undefined,
+            status: ((meta.status as UserStatus) || 'active'),
+            created_at: sbUser.created_at || new Date().toISOString(),
+          });
         }
-      } catch (err) {
-        console.warn('Supabase listUsers warning:', err);
       }
     }
 
@@ -384,6 +404,7 @@ export class AuthService {
               status: newStatus,
             },
           });
+          this.invalidateSupabaseUsersCache();
           updatedInSupabase = true;
         }
       } catch (sbErr) {
@@ -546,6 +567,7 @@ export class AuthService {
         // Finally, hard-delete from Supabase Auth
         if (supabaseUserId) {
           await supabaseAdmin.auth.admin.deleteUser(supabaseUserId);
+          this.invalidateSupabaseUsersCache();
         }
       } catch (sbErr) {
         console.warn('Supabase hard delete warning:', sbErr);
