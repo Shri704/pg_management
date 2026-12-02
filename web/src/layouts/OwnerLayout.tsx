@@ -8,10 +8,8 @@ import {
   Users,
   Building2,
   FileCheck2,
-  Receipt,
-  LogOut,
-  Sparkles,
   ShieldCheck,
+  UserCircle2,
 } from 'lucide-react';
 
 export const OwnerLayout: React.FC = () => {
@@ -23,11 +21,6 @@ export const OwnerLayout: React.FC = () => {
       navigate('/login');
     }
   }, [currentUser, navigate]);
-
-  const handleSignOut = () => {
-    authService.logout();
-    navigate('/login');
-  };
 
   const navItems = [
     { label: 'Dashboard', shortLabel: 'Home', to: '/owner/dashboard', icon: LayoutDashboard, end: true },
@@ -85,31 +78,30 @@ export const OwnerLayout: React.FC = () => {
           </nav>
         </div>
 
-        {/* User Card & Sign Out */}
-        <div className="p-4 border-t border-slate-800 space-y-2">
-          <div className="px-3 py-2 rounded-xl bg-slate-800/60 border border-slate-700/50 flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-blue-500/20 border border-blue-400/40 text-blue-400 flex items-center justify-center text-xs font-bold">
-              {currentUser?.full_name ? currentUser.full_name[0] : 'O'}
-            </div>
-            <div className="overflow-hidden">
-              <p className="text-xs font-bold text-white truncate">{currentUser?.full_name || 'PG Owner'}</p>
-              <p className="text-[10px] text-slate-400">+91 {currentUser?.phone}</p>
-            </div>
-          </div>
-
-          <button
-            onClick={handleSignOut}
-            className="flex items-center space-x-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-500/10 w-full transition"
+        {/* Desktop Sidebar Footer — Clickable Profile Card (Logout is inside Profile) */}
+        <div className="p-4 border-t border-blue-900/60">
+          <NavLink
+            to="/owner/profile"
+            className={({ isActive }) =>
+              `px-3 py-2.5 rounded-xl border flex items-center gap-2.5 transition ${
+                isActive
+                  ? 'bg-blue-600/30 border-amber-400/60 text-white'
+                  : 'bg-white/5 border-white/10 hover:bg-white/10 text-blue-100'
+              }`
+            }
           >
-            <LogOut size={16} />
-            <span>Sign Out</span>
-          </button>
+            <UserCircle2 className="w-7 h-7 text-amber-400 shrink-0" />
+            <div className="overflow-hidden">
+              <p className="text-xs font-bold text-white truncate">{currentUser?.full_name || 'PG Profile'}</p>
+              <p className="text-[10px] text-blue-200/80">PG Settings &amp; Logout</p>
+            </div>
+          </NavLink>
         </div>
       </aside>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-        {/* Top Navbar — Deep Sapphire Glass (No stray M circle) */}
+        {/* Top Navbar — Deep Sapphire Glass (Profile Button only, Logout is inside Profile) */}
         <header className="h-14 md:h-16 bg-[#0B1D4A]/95 backdrop-blur-xl border-b border-blue-400/20 px-4 md:px-8 flex items-center justify-between shrink-0 shadow-md">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
@@ -144,14 +136,20 @@ export const OwnerLayout: React.FC = () => {
               <span>Wall QR</span>
             </NavLink>
 
-            <button
-              onClick={handleSignOut}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-rose-500/25 text-blue-100 hover:text-rose-200 border border-white/15 text-xs font-bold transition"
-              title="Sign Out"
+            <NavLink
+              to="/owner/profile"
+              className={({ isActive }) =>
+                `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition border ${
+                  isActive
+                    ? 'bg-amber-400 text-[#09215E] border-amber-300 shadow-sm'
+                    : 'bg-white/10 hover:bg-white/20 text-white border-white/15'
+                }`
+              }
+              title="PG Profile & Settings"
             >
-              <LogOut size={14} />
-              <span>Logout</span>
-            </button>
+              <UserCircle2 size={16} />
+              <span>Profile</span>
+            </NavLink>
           </div>
         </header>
 
