@@ -124,111 +124,90 @@ export const PoliceVerificationPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Screen-Only Header & Controls */}
-      <div className="print:hidden space-y-4">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-1.5 bg-rose-50 text-rose-700 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-1.5 border border-rose-200">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Legal & Police Station Compliance</span>
-            </div>
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <span>Police Verification Enquiry & Reports</span>
-            </h1>
-            <p className="text-xs text-slate-500 mt-1">
-              Generate Form C Tenant Verification and police station registers with tenant photos, ID proofs, addresses, and allotted room/bed numbers.
-            </p>
-          </div>
+    <div className="space-y-4 max-w-7xl mx-auto animate-fade-up">
+      {/* Screen-Only Header & Controls (Clean & Compact) */}
+      <div className="print:hidden space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h1 className="text-xl md:text-2xl font-black text-white tracking-tight flex items-center gap-2">
+            <ShieldCheck className="w-6 h-6 text-amber-400 shrink-0" />
+            <span>Police Verification</span>
+          </h1>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <button
               onClick={handleExportCSV}
-              className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs hover:bg-slate-50 transition flex items-center gap-1.5 shadow-xs"
+              className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 font-bold text-xs transition flex items-center justify-center gap-1.5"
             >
-              <Download size={15} />
-              <span>Export CSV Register</span>
+              <Download size={14} />
+              <span>CSV</span>
             </button>
             <button
               onClick={handlePrint}
-              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition flex items-center gap-2 shadow-md shadow-blue-500/20"
+              className="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#09215E] font-black text-xs transition flex items-center justify-center gap-1.5 shadow-md"
             >
-              <Printer size={16} />
-              <span>Print Official Police Report</span>
+              <Printer size={14} />
+              <span>Print Report</span>
             </button>
           </div>
         </div>
 
-        {/* View Mode Tabs */}
-        <div className="flex items-center justify-between border-b border-slate-200 pt-2">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setViewMode('register')}
-              className={`pb-3 text-xs font-bold transition border-b-2 flex items-center gap-2 ${
-                viewMode === 'register'
-                  ? 'border-blue-600 text-blue-600'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              <FileText size={16} />
-              <span>Consolidated Police Register (All Residents)</span>
-            </button>
-            <button
-              onClick={() => setViewMode('singleForm')}
-              className={`pb-3 text-xs font-bold transition border-b-2 flex items-center gap-2 ${
-                viewMode === 'singleForm'
-                  ? 'border-blue-600 text-blue-600'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              <User size={16} />
-              <span>Single Resident Verification Certificate (Form C)</span>
-            </button>
-          </div>
-
-          <span className="text-xs font-semibold text-slate-500 pb-3">
-            Total Enrolled: <strong className="text-slate-900">{residents.length}</strong>
-          </span>
+        {/* Clean 2-Tab Pill Switcher */}
+        <div className="flex items-center justify-between gap-2 bg-[#0B1D4A]/80 p-1 rounded-2xl border border-blue-400/20">
+          <button
+            onClick={() => setViewMode('register')}
+            className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+              viewMode === 'register'
+                ? 'bg-amber-400 text-[#09215E] shadow-xs'
+                : 'text-blue-100 hover:text-white'
+            }`}
+          >
+            <FileText size={14} />
+            <span>Register ({residents.length})</span>
+          </button>
+          <button
+            onClick={() => setViewMode('singleForm')}
+            className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+              viewMode === 'singleForm'
+                ? 'bg-amber-400 text-[#09215E] shadow-xs'
+                : 'text-blue-100 hover:text-white'
+            }`}
+          >
+            <User size={14} />
+            <span>Form C</span>
+          </button>
         </div>
 
-        {/* Filters */}
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col md:flex-row items-center justify-between gap-3 text-xs">
-          <div className="relative w-full md:w-80">
+        {/* Filters — Properly Stacked & Full Width on Mobile (Zero Overflow!) */}
+        <div className="gform-card p-3.5 grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+          <div className="relative w-full">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search by resident name, phone, room or ID..."
-              className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Search name, phone, room..."
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-            <div className="flex items-center gap-1.5">
-              <span className="text-slate-500 font-medium">Status:</span>
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white font-medium text-slate-800"
-              >
-                <option value="all">All Verification Statuses</option>
-                <option value="Verified">Verified Only</option>
-                <option value="Pending Submission">Pending Submission</option>
-                <option value="Submitted to Station">Submitted to Station</option>
-              </select>
-            </div>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="all">All Statuses</option>
+            <option value="Verified">Verified</option>
+            <option value="Pending Submission">Pending</option>
+            <option value="Submitted to Station">Submitted</option>
+          </select>
 
-            <div className="flex items-center gap-1.5">
-              <span className="text-slate-500 font-medium">Jurisdiction:</span>
-              <input
-                type="text"
-                value={policeStation}
-                onChange={(e) => setPoliceStation(e.target.value)}
-                className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs w-64 bg-slate-50 text-slate-800 font-medium"
-              />
-            </div>
-          </div>
+          <input
+            type="text"
+            value={policeStation}
+            onChange={(e) => setPoliceStation(e.target.value)}
+            placeholder="Police Station Jurisdiction"
+            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
         </div>
       </div>
 

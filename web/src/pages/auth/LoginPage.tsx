@@ -49,7 +49,7 @@ export const LoginPage: React.FC = () => {
         {/* Back button */}
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-blue-700 transition"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-100 hover:text-amber-300 transition"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back</span>

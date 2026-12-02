@@ -327,27 +327,18 @@ export const QrPosterPage: React.FC = () => {
     <div className="space-y-6 max-w-5xl mx-auto">
       {/* Header */}
       <div className="print:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div className="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider mb-1.5">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{step === 'configure' ? 'Step 1 of 2 • Check-in Form Builder' : 'Step 2 of 2 • Ready to Print'}</span>
-          </div>
-          <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-            <QrCode className="w-6 h-6 text-blue-600" />
-            <span>Wall QR & Check-in Form Generator</span>
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Choose what fields and documents residents must submit when they scan your PG's QR code.
-          </p>
-        </div>
+        <h1 className="text-xl md:text-2xl font-black text-white tracking-tight flex items-center gap-2">
+          <QrCode className="w-6 h-6 text-amber-400" />
+          <span>{step === 'configure' ? 'Check-in Form & QR' : 'Your Wall QR Poster'}</span>
+        </h1>
 
         {step === 'generated' && (
           <button
             onClick={() => setStep('configure')}
-            className="self-start sm:self-center px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-bold text-xs flex items-center gap-1.5 shadow-xs transition"
+            className="self-start sm:self-center px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white font-bold text-xs flex items-center gap-1.5 transition"
           >
             <ArrowLeft size={14} />
-            <span>Edit Check-in Form</span>
+            <span>Edit Form</span>
           </button>
         )}
       </div>

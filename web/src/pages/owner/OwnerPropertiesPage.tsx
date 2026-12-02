@@ -146,29 +146,20 @@ export const OwnerPropertiesPage: React.FC = () => {
   const occupancyRate = totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 0;
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-5 max-w-7xl mx-auto animate-fade-up">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-1.5 border border-blue-200">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Dynamic Bed Inventory & Room Allotment</span>
-          </div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-            <Building2 className="w-6 h-6 text-blue-600" />
-            <span>Rooms, Sharing & Bed Allotment</span>
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Configure rooms (single, 2-sharing, 3-sharing, 4-sharing), manage beds, and allot walk-in residents with 1 click.
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-xl md:text-2xl font-black text-white tracking-tight flex items-center gap-2">
+          <Building2 className="w-6 h-6 text-amber-400" />
+          <span>Rooms &amp; Beds</span>
+        </h1>
 
         <button
           onClick={() => setShowAddRoom(true)}
-          className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition flex items-center gap-2 shadow-md shadow-blue-500/20"
+          className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#09215E] font-black text-xs transition flex items-center gap-1.5 shadow-md"
         >
-          <Plus size={16} />
-          <span>Add New Room</span>
+          <Plus size={15} />
+          <span>Add Room</span>
         </button>
       </div>
 

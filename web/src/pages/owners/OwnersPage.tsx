@@ -129,8 +129,8 @@ export const OwnersPage: React.FC = () => {
   return (
     <div className="space-y-5 max-w-7xl mx-auto animate-fade-up">
       {/* Header */}
-      <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-        <Building2 className="w-6 h-6 text-blue-600" />
+      <h1 className="text-xl md:text-2xl font-black text-white tracking-tight flex items-center gap-2">
+        <Building2 className="w-6 h-6 text-amber-400" />
         <span>PG Approvals</span>
       </h1>
 

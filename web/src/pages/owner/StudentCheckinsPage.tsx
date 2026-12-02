@@ -122,16 +122,11 @@ export const StudentCheckinsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-            <FileCheck2 className="w-6 h-6 text-blue-600" />
-            <span>Resident QR Check-in Submissions</span>
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Review self-service check-in requests submitted by prospective residents scanning your wall QR code.
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-xl md:text-2xl font-black text-white tracking-tight flex items-center gap-2">
+          <FileCheck2 className="w-6 h-6 text-amber-400" />
+          <span>Resident Check-ins</span>
+        </h1>
       </div>
 
       {successToast && (

@@ -109,59 +109,49 @@ export const OwnerLayout: React.FC = () => {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-        {/* Top Navbar */}
-        <header className="h-16 bg-white/75 backdrop-blur-xl border-b border-blue-200/70 px-4 md:px-8 flex items-center justify-between shrink-0 shadow-xs">
-          <div className="flex items-center gap-3">
+        {/* Top Navbar — Deep Sapphire Glass (No stray M circle) */}
+        <header className="h-14 md:h-16 bg-[#0B1D4A]/95 backdrop-blur-xl border-b border-blue-400/20 px-4 md:px-8 flex items-center justify-between shrink-0 shadow-md">
+          <div className="flex items-center gap-2.5 min-w-0">
             <img
               src={appLogo}
-              alt="PG Manager Logo"
-              className="md:hidden w-9 h-9 rounded-xl object-cover shadow-sm border border-slate-200 shrink-0"
+              alt="PG Mate"
+              className="md:hidden w-8 h-8 rounded-xl object-cover bg-white border border-white/25 shrink-0"
             />
-            <div>
-              <div className="text-sm font-bold text-slate-800 leading-tight">
-                {currentUser?.orgName || 'Hostel Operations Portal'}
+            <div className="min-w-0">
+              <div className="text-sm font-black text-white leading-tight truncate">
+                {currentUser?.orgName || 'PG Mate'}
               </div>
-              <div className="text-[10px] text-emerald-600 font-semibold md:hidden">
-                ● Active Session
+              <div className="text-[10px] text-amber-300 font-semibold md:hidden">
+                PG Mate Owner
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 shrink-0">
             <NavLink
               to="/owner/police-verification"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100 transition border border-rose-200"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 text-blue-100 text-xs font-bold hover:bg-white/20 transition border border-white/15"
             >
-              <ShieldCheck size={15} />
-              <span>Police Verification</span>
+              <ShieldCheck size={14} className="text-amber-300" />
+              <span>Police</span>
             </NavLink>
 
             <NavLink
               to="/owner/qr-poster"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold hover:bg-blue-100 transition border border-blue-200"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 text-blue-100 text-xs font-bold hover:bg-white/20 transition border border-white/15"
             >
-              <QrCode size={15} />
-              <span>Wall QR Code</span>
+              <QrCode size={14} className="text-amber-300" />
+              <span>Wall QR</span>
             </NavLink>
 
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs shadow-sm">
-                {currentUser?.full_name ? currentUser.full_name[0] : 'O'}
-              </div>
-              <div className="text-right hidden sm:block">
-                <div className="text-xs font-bold text-slate-900 leading-none">
-                  {currentUser?.full_name || 'Owner'}
-                </div>
-                <div className="text-[10px] text-emerald-600 font-semibold mt-0.5">● Active Session</div>
-              </div>
-              <button
-                onClick={handleSignOut}
-                className="md:hidden p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
-                title="Sign Out"
-              >
-                <LogOut size={18} />
-              </button>
-            </div>
+            <button
+              onClick={handleSignOut}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-rose-500/25 text-blue-100 hover:text-rose-200 border border-white/15 text-xs font-bold transition"
+              title="Sign Out"
+            >
+              <LogOut size={14} />
+              <span>Logout</span>
+            </button>
           </div>
         </header>
 
@@ -170,8 +160,8 @@ export const OwnerLayout: React.FC = () => {
           <Outlet />
         </main>
 
-        {/* Modern Mobile Bottom Navigation Bar (Docked at bottom of screen) */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200/90 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-1 flex items-center justify-around shadow-[0_-4px_20px_rgba(15,41,92,0.08)]">
+        {/* Deep Sapphire Mobile Bottom Navigation Bar */}
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0B1D4A]/95 backdrop-blur-xl border-t border-blue-400/20 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-1 flex items-center justify-around shadow-[0_-6px_24px_rgba(5,14,42,0.45)]">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -182,8 +172,8 @@ export const OwnerLayout: React.FC = () => {
                 className={({ isActive }) =>
                   `flex flex-col items-center justify-center flex-1 py-1 px-0.5 rounded-xl transition ${
                     isActive
-                      ? 'text-blue-600 font-bold'
-                      : 'text-slate-400 hover:text-slate-600 font-medium'
+                      ? 'text-amber-300 font-bold'
+                      : 'text-blue-200/70 hover:text-white font-medium'
                   }`
                 }
               >
@@ -191,10 +181,10 @@ export const OwnerLayout: React.FC = () => {
                   <>
                     <div
                       className={`p-1.5 rounded-xl transition ${
-                        isActive ? 'bg-blue-50 text-blue-600 scale-105' : 'text-slate-400'
+                        isActive ? 'bg-amber-400/20 text-amber-300 scale-105' : 'text-blue-200/75'
                       }`}
                     >
-                      <Icon size={19} />
+                      <Icon size={18} />
                     </div>
                     <span className="text-[10px] mt-0.5 tracking-tight leading-none text-center truncate max-w-full">
                       {item.shortLabel}

@@ -52,26 +52,19 @@ export const OwnerTenantsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-            <Users className="w-6 h-6 text-blue-600" />
-            <span>Residents, Beds & Police Status</span>
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Track admitted residents, allotted rooms, beds, rent, and legal police verification status.
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <h1 className="text-xl md:text-2xl font-black text-white tracking-tight flex items-center gap-2">
+          <Users className="w-6 h-6 text-amber-400" />
+          <span>Residents</span>
+        </h1>
 
-        <div className="flex items-center gap-2.5">
-          <Link
-            to="/owner/police-verification"
-            className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition flex items-center gap-2 shadow-md shadow-blue-500/20"
-          >
-            <ShieldCheck size={16} />
-            <span>Generate Police Enquiry Reports</span>
-          </Link>
-        </div>
+        <Link
+          to="/owner/police-verification"
+          className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#09215E] font-black text-xs transition flex items-center gap-1.5 shadow-md"
+        >
+          <ShieldCheck size={15} />
+          <span>Police Reports</span>
+        </Link>
       </div>
 
       {toast && (

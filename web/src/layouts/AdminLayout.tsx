@@ -98,37 +98,32 @@ export const AdminLayout: React.FC = () => {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-        {/* Top Header */}
-        <header className="h-16 bg-white/75 backdrop-blur-xl border-b border-blue-200/70 px-4 md:px-8 flex items-center justify-between shrink-0 shadow-xs">
-          <div className="flex items-center gap-3">
+        {/* Top Header — Deep Sapphire Glass (No stray SA circle) */}
+        <header className="h-14 md:h-16 bg-[#0B1D4A]/95 backdrop-blur-xl border-b border-blue-400/20 px-4 md:px-8 flex items-center justify-between shrink-0 shadow-md">
+          <div className="flex items-center gap-2.5 min-w-0">
             <img
               src={appLogo}
-              alt="PG Manager Logo"
-              className="md:hidden w-9 h-9 rounded-xl object-cover shadow-sm border border-slate-200 shrink-0"
+              alt="PG Mate"
+              className="md:hidden w-8 h-8 rounded-xl object-cover bg-white border border-white/25 shrink-0"
             />
-            <div>
-              <div className="text-sm font-bold text-slate-800 leading-tight">
-                Platform Control Center
+            <div className="min-w-0">
+              <div className="text-sm font-black text-white leading-tight truncate">
+                PG <span className="text-amber-400">Mate</span> Admin
               </div>
-              <div className="text-[10px] text-blue-600 font-bold md:hidden uppercase tracking-wider">
+              <div className="text-[10px] text-blue-200 font-semibold md:hidden">
                 Super Admin
               </div>
             </div>
           </div>
 
-          <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold text-xs">
-              SA
-            </div>
-            <div className="text-xs font-bold text-slate-900 hidden sm:block">Platform Admin</div>
-            <button
-              onClick={handleSignOut}
-              className="md:hidden p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
-              title="Sign Out"
-            >
-              <LogOut size={18} />
-            </button>
-          </div>
+          <button
+            onClick={handleSignOut}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-rose-500/25 text-blue-100 hover:text-rose-200 border border-white/15 text-xs font-bold transition shrink-0"
+            title="Sign Out"
+          >
+            <LogOut size={14} />
+            <span>Logout</span>
+          </button>
         </header>
 
         {/* Dynamic Page Outlet with bottom padding on mobile for the bottom nav */}
@@ -136,8 +131,8 @@ export const AdminLayout: React.FC = () => {
           <Outlet />
         </main>
 
-        {/* Modern Mobile Bottom Navigation Bar (Docked at bottom of screen) */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200/90 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-1 flex items-center justify-around shadow-[0_-4px_20px_rgba(15,41,92,0.08)]">
+        {/* Deep Sapphire Mobile Bottom Navigation Bar */}
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0B1D4A]/95 backdrop-blur-xl border-t border-blue-400/20 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-1 flex items-center justify-around shadow-[0_-6px_24px_rgba(5,14,42,0.45)]">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -148,8 +143,8 @@ export const AdminLayout: React.FC = () => {
                 className={({ isActive }) =>
                   `flex flex-col items-center justify-center flex-1 py-1 px-0.5 rounded-xl transition ${
                     isActive
-                      ? 'text-blue-600 font-bold'
-                      : 'text-slate-400 hover:text-slate-600 font-medium'
+                      ? 'text-amber-300 font-bold'
+                      : 'text-blue-200/70 hover:text-white font-medium'
                   }`
                 }
               >
@@ -157,10 +152,10 @@ export const AdminLayout: React.FC = () => {
                   <>
                     <div
                       className={`p-1.5 rounded-xl transition ${
-                        isActive ? 'bg-blue-50 text-blue-600 scale-105' : 'text-slate-400'
+                        isActive ? 'bg-amber-400/20 text-amber-300 scale-105' : 'text-blue-200/75'
                       }`}
                     >
-                      <Icon size={19} />
+                      <Icon size={18} />
                     </div>
                     <span className="text-[10px] mt-0.5 tracking-tight leading-none text-center truncate max-w-full">
                       {item.shortLabel}

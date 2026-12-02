@@ -12,7 +12,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
-  background: linear-gradient(135deg, #dcebff 0%, #e6e9ff 38%, #dff3ff 70%, #ede9fe 100%);
+  background: linear-gradient(135deg, #0f2557 0%, #173678 40%, #1d408f 72%, #132c68 100%);
   background-attachment: fixed;
 }
 
@@ -20,7 +20,7 @@ body {
   box-sizing: border-box;
 }
 
-/* Professional Animated Soft Sky-Indigo-Periwinkle Light Background */
+/* Rich Executive Deep Royal Sapphire Animated Gradient (No Black, No White) */
 @keyframes meshFlow {
   0% {
     background-position: 0% 50%;
@@ -66,9 +66,9 @@ body {
 }
 
 .pg-ambient-bg {
-  background: linear-gradient(135deg, #d8e8ff 0%, #e5e7ff 32%, #d9f2ff 68%, #ebe4ff 100%);
+  background: linear-gradient(135deg, #0f2557 0%, #18387d 35%, #1e4294 68%, #142d6b 100%);
   background-size: 260% 260%;
-  animation: meshFlow 14s ease infinite;
+  animation: meshFlow 16s ease infinite;
 }
 
 .animate-float-slow {
@@ -83,26 +83,20 @@ body {
   animation: scaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Google Forms Inspired Frosted Glass Card with Active Blue Highlight */
+/* Crisp Elevated Google-Forms Card floating over Deep Royal Sapphire */
 .gform-card {
-  background: rgba(255, 255, 255, 0.84);
+  background: rgba(248, 250, 255, 0.96);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-radius: 1.15rem;
-  border: 1px solid rgba(191, 219, 254, 0.8);
-  box-shadow: 0 4px 20px rgba(30, 58, 138, 0.06);
-  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease, background-color 0.22s ease;
-}
-
-.gform-card:hover {
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 8px 26px rgba(30, 58, 138, 0.09);
+  border: 1px solid rgba(147, 197, 253, 0.35);
+  box-shadow: 0 10px 30px rgba(7, 19, 54, 0.28);
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
 }
 
 .gform-card:focus-within {
-  background: rgba(255, 255, 255, 0.97);
-  border-color: #2563eb;
-  box-shadow: 0 8px 28px rgba(37, 99, 235, 0.14), inset 4px 0 0 #2563eb;
+  border-color: #fbbf24;
+  box-shadow: 0 12px 34px rgba(7, 19, 54, 0.36), inset 4px 0 0 #f59e0b;
   transform: translateY(-1px);
 }
 

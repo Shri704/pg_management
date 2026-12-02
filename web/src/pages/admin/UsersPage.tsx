@@ -129,15 +129,15 @@ export const UsersPage: React.FC = () => {
     <div className="space-y-5 max-w-7xl mx-auto animate-fade-up">
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-          <Users className="w-6 h-6 text-blue-600" />
+        <h1 className="text-xl md:text-2xl font-black text-white tracking-tight flex items-center gap-2">
+          <Users className="w-6 h-6 text-amber-400" />
           <span>All Users</span>
         </h1>
 
         <button
           onClick={fetchUsers}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold shadow-xs transition disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-bold transition disabled:opacity-50"
         >
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           <span>Refresh</span>
