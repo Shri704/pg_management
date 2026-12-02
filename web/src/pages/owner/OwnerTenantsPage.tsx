@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { pgDataService, ResidentRecord } from '../../services/pgData.service';
+import { useAppDialog } from '../../components/AppDialog';
 import { formatCurrency } from '../../lib/utils';
 import {
   Users,
@@ -19,6 +20,7 @@ import {
 } from 'lucide-react';
 
 export const OwnerTenantsPage: React.FC = () => {
+  const { showConfirm } = useAppDialog();
   const [residents, setResidents] = useState<ResidentRecord[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [toast, setToast] = useState('');
@@ -34,8 +36,14 @@ export const OwnerTenantsPage: React.FC = () => {
     setTimeout(() => setToast(''), 3000);
   };
 
-  const handleDeleteResident = (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to vacate and remove resident "${name}"? This will free up their allotted bed.`)) return;
+  const handleDeleteResident = async (id: string, name: string) => {
+    const ok = await showConfirm({
+      title: `Vacate ${name}?`,
+      message: `Remove "${name}" and free up their allotted bed?`,
+      confirmText: 'Vacate & Remove',
+      variant: 'danger',
+    });
+    if (!ok) return;
     pgDataService.deleteResident(id);
     setResidents(pgDataService.getResidents());
     setToast(`Resident "${name}" vacated & removed. Bed is now available!`);

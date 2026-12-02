@@ -24,8 +24,9 @@ import { OwnerPropertiesPage } from './pages/owner/OwnerPropertiesPage';
 import { OwnerTenantsPage } from './pages/owner/OwnerTenantsPage';
 import { PoliceVerificationPage } from './pages/owner/PoliceVerificationPage';
 
-// Global PWA Install Modal Prompt
+// Global PWA Install Modal Prompt & Custom App Dialogs
 import { InstallPwaModal } from './components/InstallPwaModal';
+import { DialogProvider } from './components/AppDialog';
 
 // Smart router to redirect /dashboard to the user's specific portal
 const SmartDashboardRedirect: React.FC = () => {
@@ -38,7 +39,8 @@ const SmartDashboardRedirect: React.FC = () => {
 
 export const App: React.FC = () => {
   return (
-    <BrowserRouter>
+    <DialogProvider>
+      <BrowserRouter>
       {/* PWA Install on Mobile / Web Modal */}
       <InstallPwaModal />
 
@@ -109,5 +111,6 @@ export const App: React.FC = () => {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
+    </DialogProvider>
   );
 };

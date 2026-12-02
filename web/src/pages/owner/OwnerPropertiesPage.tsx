@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { pgDataService, RoomRecord, BedRecord } from '../../services/pgData.service';
+import { useAppDialog } from '../../components/AppDialog';
 import { formatCurrency } from '../../lib/utils';
 import {
   Building2,
@@ -20,6 +22,7 @@ import {
 } from 'lucide-react';
 
 export const OwnerPropertiesPage: React.FC = () => {
+  const { showConfirm, showAlert } = useAppDialog();
   const [rooms, setRooms] = useState<RoomRecord[]>([]);
   const [showAddRoom, setShowAddRoom] = useState(false);
   const [toast, setToast] = useState('');
@@ -56,13 +59,17 @@ export const OwnerPropertiesPage: React.FC = () => {
     setRooms(list);
   };
 
-  const handleCreateRoom = (e: React.FormEvent) => {
+  const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newRoomNumber.trim()) return;
 
     // Check if room number already exists
     if (rooms.some((r) => r.room_number.toLowerCase() === newRoomNumber.trim().toLowerCase())) {
-      alert(`Room ${newRoomNumber.trim()} already exists! Please use a unique room number.`);
+      await showAlert({
+        title: 'Room Already Exists',
+        message: `Room ${newRoomNumber.trim()} already exists. Please use a unique room number.`,
+        variant: 'warning',
+      });
       return;
     }
 
@@ -83,8 +90,14 @@ export const OwnerPropertiesPage: React.FC = () => {
     setShowAddRoom(false);
   };
 
-  const handleDeleteRoom = (roomId: string, roomNum: string) => {
-    if (!confirm(`Are you sure you want to delete Room ${roomNum}?`)) return;
+  const handleDeleteRoom = async (roomId: string, roomNum: string) => {
+    const ok = await showConfirm({
+      title: `Delete Room ${roomNum}?`,
+      message: 'This will permanently remove this room and its bed slots.',
+      confirmText: 'Delete Room',
+      variant: 'danger',
+    });
+    if (!ok) return;
     pgDataService.deleteRoom(roomId);
     loadRooms();
     setToast(`Room ${roomNum} deleted.`);
@@ -106,13 +119,17 @@ export const OwnerPropertiesPage: React.FC = () => {
     setResidentCompany('');
   };
 
-  const handleConfirmAllot = (e: React.FormEvent) => {
+  const handleConfirmAllot = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!allotModal) return;
 
     const cleanPhone = residentPhone.trim().replace(/\D/g, '');
     if (cleanPhone.length < 10) {
-      alert('Please enter a valid 10-digit mobile number.');
+      await showAlert({
+        title: 'Invalid Mobile Number',
+        message: 'Please enter a valid 10-digit mobile number.',
+        variant: 'warning',
+      });
       return;
     }
 
@@ -131,8 +148,14 @@ export const OwnerPropertiesPage: React.FC = () => {
     setAllotModal(null);
   };
 
-  const handleVacateBed = (roomId: string, roomNumber: string, bed: BedRecord) => {
-    if (!confirm(`Vacate ${bed.tenant_name || 'resident'} from Room ${roomNumber} (${bed.label})?`)) return;
+  const handleVacateBed = async (roomId: string, roomNumber: string, bed: BedRecord) => {
+    const ok = await showConfirm({
+      title: 'Vacate Bed?',
+      message: `Vacate ${bed.tenant_name || 'resident'} from Room ${roomNumber} (${bed.label})?`,
+      confirmText: 'Vacate Bed',
+      variant: 'warning',
+    });
+    if (!ok) return;
     pgDataService.vacateBed(roomId, bed.id);
     loadRooms();
     setToast(`Bed ${bed.label} in Room ${roomNumber} is now Available.`);
@@ -320,11 +343,18 @@ export const OwnerPropertiesPage: React.FC = () => {
       </div>
 
       {/* ─────────────────────────────────────────────────────────────
-          1. ADD ROOM MODAL (Configures room number & sharing capacity)
+          1. ADD ROOM MODAL (Portaled above top header & bottom nav)
       ────────────────────────────────────────────────────────────── */}
-      {showAddRoom && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl p-6 md:p-8 max-w-lg w-full shadow-2xl border border-slate-100">
+      {showAddRoom &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9990] flex items-center justify-center p-4 bg-[#051030]/75 backdrop-blur-sm"
+            onClick={() => setShowAddRoom(false)}
+          >
+            <div
+              className="bg-white rounded-3xl p-5 sm:p-7 max-w-lg w-full max-h-[88dvh] overflow-y-auto shadow-2xl border border-blue-200 animate-scale-in"
+              onClick={(e) => e.stopPropagation()}
+            >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
               <div className="flex items-center gap-2">
                 <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -453,15 +483,23 @@ export const OwnerPropertiesPage: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
 
       {/* ─────────────────────────────────────────────────────────────
-          2. ALLOT BED MODAL (Allots bed & syncs with Police Register)
+          2. ALLOT BED MODAL (Portaled above top header & bottom nav)
       ────────────────────────────────────────────────────────────── */}
-      {allotModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl p-6 md:p-8 max-w-lg w-full shadow-2xl border border-slate-100">
+      {allotModal &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9990] flex items-center justify-center p-4 bg-[#051030]/75 backdrop-blur-sm"
+            onClick={() => setAllotModal(null)}
+          >
+            <div
+              className="bg-white rounded-3xl p-5 sm:p-7 max-w-lg w-full max-h-[88dvh] overflow-y-auto shadow-2xl border border-blue-200 animate-scale-in"
+              onClick={(e) => e.stopPropagation()}
+            >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
               <div className="flex items-center gap-2">
                 <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -594,8 +632,9 @@ export const OwnerPropertiesPage: React.FC = () => {
               </div>
             </form>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useAppDialog } from './AppDialog';
 import { Smartphone, Download, X, Share, PlusSquare, Check } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -7,6 +8,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export const InstallPwaModal: React.FC = () => {
+  const { showAlert } = useAppDialog();
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
@@ -62,9 +64,13 @@ export const InstallPwaModal: React.FC = () => {
     } else if (isIOS) {
       // Keep open so user can read iOS instructions
     } else {
-      // Fallback instruction for desktop/other browsers
-      alert('To install this app on your device, open your browser menu (⋮) and select "Add to Home screen" or "Install App".');
       setIsOpen(false);
+      await showAlert({
+        title: 'Install PG Mate',
+        message: 'Open your browser menu (⋮) and tap "Add to Home screen" or "Install App".',
+        okText: 'Got it',
+        variant: 'info',
+      });
     }
   };
 

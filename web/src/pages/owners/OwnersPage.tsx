@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { adminService, AdminOwnerRecord } from '../../services/admin.service';
+import { useAppDialog } from '../../components/AppDialog';
 import { formatDate } from '../../lib/utils';
 import {
   Building2,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 
 export const OwnersPage: React.FC = () => {
+  const { showConfirm, showAlert } = useAppDialog();
   const [owners, setOwners] = useState<AdminOwnerRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState('');
@@ -50,14 +52,20 @@ export const OwnersPage: React.FC = () => {
       );
       setTimeout(() => setToast(''), 4000);
     } catch (err: any) {
-      alert(err.message || 'Approval failed');
+      await showAlert({ title: 'Approval Failed', message: err.message || 'Approval failed', variant: 'danger' });
     } finally {
       setActionLoading(null);
     }
   };
 
   const handleReject = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to reject PG "${name}"?`)) return;
+    const ok = await showConfirm({
+      title: 'Reject PG Request?',
+      message: `Reject PG "${name}"?`,
+      confirmText: 'Reject',
+      variant: 'warning',
+    });
+    if (!ok) return;
     setActionLoading(id);
     try {
       await adminService.rejectOwner(id);
@@ -67,24 +75,30 @@ export const OwnersPage: React.FC = () => {
       );
       setTimeout(() => setToast(''), 4000);
     } catch (err: any) {
-      alert(err.message || 'Rejection failed');
+      await showAlert({ title: 'Rejection Failed', message: err.message || 'Rejection failed', variant: 'danger' });
     } finally {
       setActionLoading(null);
     }
   };
 
   const handleSuspend = async (id: string, name: string) => {
-    if (!confirm(`Suspend PG "${name}"? The owner will be blocked from signing in until reactivated.`)) return;
+    const ok = await showConfirm({
+      title: 'Suspend PG Business?',
+      message: `Suspend "${name}"? The owner will be blocked from signing in until reactivated.`,
+      confirmText: 'Suspend PG',
+      variant: 'warning',
+    });
+    if (!ok) return;
     setActionLoading(id);
     try {
       await adminService.suspendOwner(id);
-      setToast(`PG "${name}" has been SUSPENDED.`);
+      setToast(`PG "${name}" has been suspended.`);
       setOwners((prev) =>
         prev.map((o) => (o.id === id ? { ...o, status: 'suspended' } : o))
       );
       setTimeout(() => setToast(''), 4000);
     } catch (err: any) {
-      alert(err.message || 'Suspend failed');
+      await showAlert({ title: 'Suspend Failed', message: err.message || 'Suspend failed', variant: 'danger' });
     } finally {
       setActionLoading(null);
     }
@@ -94,28 +108,34 @@ export const OwnersPage: React.FC = () => {
     setActionLoading(id);
     try {
       await adminService.reactivateOwner(id);
-      setToast(`PG "${name}" has been REACTIVATED!`);
+      setToast(`PG "${name}" reactivated!`);
       setOwners((prev) =>
         prev.map((o) => (o.id === id ? { ...o, status: 'active' } : o))
       );
       setTimeout(() => setToast(''), 4000);
     } catch (err: any) {
-      alert(err.message || 'Reactivation failed');
+      await showAlert({ title: 'Reactivation Failed', message: err.message || 'Reactivation failed', variant: 'danger' });
     } finally {
       setActionLoading(null);
     }
   };
 
   const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`PERMANENT HARD DELETE: Are you sure you want to permanently erase PG "${name}"?`)) return;
+    const ok = await showConfirm({
+      title: 'Permanent Hard Delete?',
+      message: `Permanently erase PG "${name}"? Zero data will remain.`,
+      confirmText: 'Hard Delete',
+      variant: 'danger',
+    });
+    if (!ok) return;
     setActionLoading(id);
     try {
       await adminService.deleteOwner(id);
-      setToast(`PG "${name}" has been permanently hard-deleted.`);
+      setToast(`PG "${name}" permanently hard-deleted.`);
       setOwners((prev) => prev.filter((o) => o.id !== id));
       setTimeout(() => setToast(''), 4000);
     } catch (err: any) {
-      alert(err.message || 'Deletion failed');
+      await showAlert({ title: 'Delete Failed', message: err.message || 'Deletion failed', variant: 'danger' });
     } finally {
       setActionLoading(null);
     }

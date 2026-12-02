@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { adminService, AdminUserRecord } from '../../services/admin.service';
+import { useAppDialog } from '../../components/AppDialog';
 import { formatCurrency, formatDate } from '../../lib/utils';
 import {
   Building2,
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
+  const { showConfirm, showAlert } = useAppDialog();
   const [users, setUsers] = useState<AdminUserRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -53,16 +55,22 @@ export const DashboardPage: React.FC = () => {
       setUsers((prev) =>
         prev.map((u) => (u.id === owner.id ? { ...u, status: 'active' } : u))
       );
-      showToast(`Approved "${owner.orgName || owner.full_name}"! Owner can now access their dashboard.`);
+      showToast(`Approved "${owner.orgName || owner.full_name}"!`);
     } catch (err: any) {
-      alert(err.message || 'Approval failed');
+      await showAlert({ title: 'Approval Failed', message: err.message || 'Approval failed', variant: 'danger' });
     } finally {
       setActionLoading(null);
     }
   };
 
   const handleReject = async (owner: AdminUserRecord) => {
-    if (!confirm(`Reject PG request for "${owner.orgName || owner.full_name}"?`)) return;
+    const ok = await showConfirm({
+      title: 'Reject PG Request?',
+      message: `Reject PG request for "${owner.orgName || owner.full_name}"?`,
+      confirmText: 'Reject',
+      variant: 'warning',
+    });
+    if (!ok) return;
     setActionLoading(owner.id);
     try {
       await adminService.rejectOwner(owner.id);
@@ -71,28 +79,29 @@ export const DashboardPage: React.FC = () => {
       );
       showToast(`Rejected "${owner.orgName || owner.full_name}".`);
     } catch (err: any) {
-      alert(err.message || 'Rejection failed');
+      await showAlert({ title: 'Rejection Failed', message: err.message || 'Rejection failed', variant: 'danger' });
     } finally {
       setActionLoading(null);
     }
   };
 
   const handleSuspend = async (owner: AdminUserRecord) => {
-    if (
-      !confirm(
-        `Suspend PG "${owner.orgName || owner.full_name}"?\n\nThe PG owner will be immediately blocked from logging in until you reactivate them.`
-      )
-    )
-      return;
+    const ok = await showConfirm({
+      title: 'Suspend PG Business?',
+      message: `Suspend "${owner.orgName || owner.full_name}"? Owner login will be blocked until reactivated.`,
+      confirmText: 'Suspend PG',
+      variant: 'warning',
+    });
+    if (!ok) return;
     setActionLoading(owner.id);
     try {
       await adminService.suspendOwner(owner.id);
       setUsers((prev) =>
         prev.map((u) => (u.id === owner.id ? { ...u, status: 'suspended' } : u))
       );
-      showToast(`PG "${owner.orgName || owner.full_name}" has been SUSPENDED.`);
+      showToast(`PG "${owner.orgName || owner.full_name}" suspended.`);
     } catch (err: any) {
-      alert(err.message || 'Suspend failed');
+      await showAlert({ title: 'Suspend Failed', message: err.message || 'Suspend failed', variant: 'danger' });
     } finally {
       setActionLoading(null);
     }
@@ -105,9 +114,9 @@ export const DashboardPage: React.FC = () => {
       setUsers((prev) =>
         prev.map((u) => (u.id === owner.id ? { ...u, status: 'active' } : u))
       );
-      showToast(`PG "${owner.orgName || owner.full_name}" has been REACTIVATED.`);
+      showToast(`PG "${owner.orgName || owner.full_name}" reactivated.`);
     } catch (err: any) {
-      alert(err.message || 'Reactivation failed');
+      await showAlert({ title: 'Reactivation Failed', message: err.message || 'Reactivation failed', variant: 'danger' });
     } finally {
       setActionLoading(null);
     }
@@ -115,19 +124,20 @@ export const DashboardPage: React.FC = () => {
 
   const handleHardDelete = async (user: AdminUserRecord) => {
     const label = user.orgName || user.full_name;
-    if (
-      !confirm(
-        `PERMANENT HARD DELETE:\n\nErase "${label}" (+91 ${user.phone}) permanently? Zero data will remain in database storage.`
-      )
-    )
-      return;
+    const ok = await showConfirm({
+      title: 'Permanent Hard Delete?',
+      message: `Permanently erase "${label}" (+91 ${user.phone})? Zero data will remain.`,
+      confirmText: 'Hard Delete',
+      variant: 'danger',
+    });
+    if (!ok) return;
     setActionLoading(user.id);
     try {
       await adminService.hardDeleteUser(user.id);
       setUsers((prev) => prev.filter((u) => u.id !== user.id && u.phone !== user.phone));
       showToast(`Hard-deleted "${label}" permanently.`);
     } catch (err: any) {
-      alert(err.message || 'Delete failed');
+      await showAlert({ title: 'Delete Failed', message: err.message || 'Delete failed', variant: 'danger' });
     } finally {
       setActionLoading(null);
     }

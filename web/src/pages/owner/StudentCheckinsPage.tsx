@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { apiRequest } from '../../lib/api';
 import { pgDataService } from '../../services/pgData.service';
+import { useAppDialog } from '../../components/AppDialog';
 import { formatCurrency } from '../../lib/utils';
 import {
   FileCheck2,
@@ -34,6 +36,7 @@ interface CheckinRecord {
 }
 
 export const StudentCheckinsPage: React.FC = () => {
+  const { showConfirm } = useAppDialog();
   const [checkins, setCheckins] = useState<CheckinRecord[]>([]);
 
   const [selectedCheckin, setSelectedCheckin] = useState<CheckinRecord | null>(null);
@@ -113,8 +116,14 @@ export const StudentCheckinsPage: React.FC = () => {
     );
   };
 
-  const handleDeleteCheckin = (id: string) => {
-    if (!confirm('Are you sure you want to delete this check-in request?')) return;
+  const handleDeleteCheckin = async (id: string) => {
+    const ok = await showConfirm({
+      title: 'Delete Check-in Request?',
+      message: 'Remove this resident check-in request permanently?',
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (!ok) return;
     setCheckins((prev) => prev.filter((c) => c.id !== id));
     setSuccessToast('Check-in request removed.');
     setTimeout(() => setSuccessToast(''), 3000);
@@ -231,10 +240,17 @@ export const StudentCheckinsPage: React.FC = () => {
         )}
       </div>
 
-      {/* Room & Bed Allocation Modal */}
-      {selectedCheckin && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-slate-100 space-y-4">
+      {/* Room & Bed Allocation Modal (Portaled above top header & bottom nav) */}
+      {selectedCheckin &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9990] flex items-center justify-center p-4 bg-[#051030]/75 backdrop-blur-sm"
+            onClick={() => setSelectedCheckin(null)}
+          >
+            <div
+              className="bg-white rounded-3xl p-6 max-w-md w-full max-h-[88dvh] overflow-y-auto shadow-2xl border border-blue-200 space-y-4 animate-scale-in"
+              onClick={(e) => e.stopPropagation()}
+            >
             <h3 className="text-base font-extrabold text-slate-900">
               Admit Resident: {selectedCheckin.full_name}
             </h3>
@@ -292,8 +308,9 @@ export const StudentCheckinsPage: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </div>
   );
 };
