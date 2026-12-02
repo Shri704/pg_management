@@ -5,18 +5,18 @@ import appLogo from '../../assets/logo.png';
 
 export const HomePage: React.FC = () => {
   return (
-    <div className="relative min-h-[100dvh] w-full pg-ambient-bg text-white font-sans flex flex-col justify-between selection:bg-amber-400 selection:text-slate-900 overflow-x-hidden">
-      {/* Ambient Warm Mango / Sunset Glow Orbs */}
-      <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-amber-400/25 blur-3xl animate-float-slow" />
-      <div className="pointer-events-none absolute bottom-10 -right-20 w-80 h-80 rounded-full bg-orange-400/25 blur-3xl animate-float-slow" />
-
-      {/* Main Responsive Layout (Stacked on Mobile, Balanced 2-Column on Desktop) */}
-      <div className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-5 sm:px-8 py-6 sm:py-10 flex flex-col lg:flex-row items-center justify-between lg:justify-center gap-6 lg:gap-12 animate-fade-up">
-        {/* ─── BRANDING + DESKTOP CTA COLUMN ─── */}
-        <div className="w-full max-w-md lg:max-w-lg flex flex-col items-center lg:items-start text-center lg:text-left space-y-4">
+    <div className="relative min-h-[100dvh] w-full pg-ambient-bg text-white font-sans flex flex-col justify-center selection:bg-amber-400 selection:text-slate-900 overflow-x-hidden">
+      {/* Main Centered Container — Clean 12-Col Grid on Desktop, Balanced Stack on Mobile */}
+      <div className="relative z-10 w-full max-w-6xl mx-auto px-5 sm:px-8 lg:px-12 py-8 lg:py-12 grid grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:gap-12 animate-fade-up">
+        {/* ─── LEFT COLUMN: BRANDING + DESKTOP CTA ─── */}
+        <div className="lg:col-span-5 flex flex-col items-center lg:items-start text-center lg:text-left space-y-5">
           {/* Crisp White & Mango Roof + PG Mate Wordmark */}
           <div className="flex flex-col items-center lg:items-start">
-            <svg viewBox="0 0 220 70" className="w-36 sm:w-44 h-auto -mb-2.5 drop-shadow-md" fill="none">
+            <svg
+              viewBox="0 0 220 70"
+              className="w-36 sm:w-44 h-auto -mb-2.5 drop-shadow-md"
+              fill="none"
+            >
               <path
                 d="M28 54 L110 8 L142 26 L142 15 L158 15 L158 35 L192 54 L176 54 L110 19 L44 54 Z"
                 fill="#FFFFFF"
@@ -53,7 +53,7 @@ export const HomePage: React.FC = () => {
           </p>
 
           {/* Glowing Manage • Track • Grow Pill */}
-          <div className="inline-flex items-center gap-2.5 px-5 py-2 rounded-full bg-black/20 border border-amber-300/50 backdrop-blur-md text-white shadow-md">
+          <div className="inline-flex items-center gap-2.5 px-5 py-2 rounded-full bg-black/25 border border-amber-300/45 backdrop-blur-md text-white shadow-md">
             <Users className="w-4 h-4 text-amber-300 shrink-0" />
             <span className="text-xs font-bold tracking-wide text-amber-50">
               Manage <span className="text-amber-300 mx-1">•</span> Track{' '}
@@ -61,47 +61,45 @@ export const HomePage: React.FC = () => {
             </span>
           </div>
 
-          {/* Desktop CTA */}
-          <div className="hidden lg:block w-full max-w-sm pt-4 space-y-3">
+          {/* Desktop CTA (Left-aligned cleanly under branding) */}
+          <div className="hidden lg:flex flex-col w-full max-w-sm pt-2 space-y-3">
             <Link
               to="/login"
-              className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-[#FDE047] via-[#FBBF24] to-[#F59E0B] hover:from-[#FEF08A] hover:to-[#FBBF24] active:scale-[0.98] text-[#5C140C] font-black text-sm shadow-xl shadow-orange-950/40 flex items-center justify-center gap-2.5 transition"
+              className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-[#FDE047] via-[#FBBF24] to-[#F59E0B] hover:from-[#FEF08A] hover:to-[#FBBF24] active:scale-[0.98] text-[#4C1124] font-black text-sm shadow-xl shadow-black/25 flex items-center justify-center gap-2.5 transition"
             >
               <Phone className="w-4 h-4 shrink-0" />
               <span>Continue with Mobile Number</span>
               <ArrowRight className="w-4 h-4 shrink-0" />
             </Link>
 
-            <div className="text-center">
+            <div className="flex items-center justify-between text-xs pt-1 px-1">
+              <span className="text-amber-100/90 font-medium">New PG Owner?</span>
               <Link
                 to="/owner/register"
-                className="text-xs font-semibold text-amber-100 hover:text-white transition"
+                className="text-amber-300 hover:text-white font-extrabold underline underline-offset-2 transition"
               >
-                New PG Owner?{' '}
-                <span className="text-amber-300 font-extrabold underline underline-offset-2">
-                  Register your PG
-                </span>
+                Register your PG →
               </Link>
             </div>
           </div>
         </div>
 
-        {/* ─── HD LOGO ILLUSTRATION ─── */}
-        <div className="w-full max-w-md lg:max-w-xl flex items-center justify-center">
-          <div className="w-full rounded-3xl overflow-hidden shadow-2xl shadow-red-950/50 border border-amber-200/35">
+        {/* ─── RIGHT COLUMN: PERFECTLY ALIGNED HD ILLUSTRATION ─── */}
+        <div className="lg:col-span-7 flex items-center justify-center">
+          <div className="w-full max-w-md lg:max-w-none rounded-3xl overflow-hidden shadow-2xl shadow-black/40 border border-amber-200/35 bg-white">
             <img
               src={appLogo}
               alt="PG Mate"
-              className="w-full h-auto block select-none"
+              className="w-full h-auto max-h-[68vh] object-cover block select-none"
             />
           </div>
         </div>
 
         {/* ─── MOBILE BOTTOM CTA ─── */}
-        <div className="lg:hidden w-full max-w-md space-y-3 pb-3">
+        <div className="lg:hidden w-full max-w-md mx-auto space-y-3 pb-2">
           <Link
             to="/login"
-            className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-[#FDE047] via-[#FBBF24] to-[#F59E0B] hover:from-[#FEF08A] hover:to-[#FBBF24] active:scale-[0.98] text-[#5C140C] font-black text-[15px] shadow-xl shadow-red-950/45 flex items-center justify-center gap-2.5 transition"
+            className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-[#FDE047] via-[#FBBF24] to-[#F59E0B] hover:from-[#FEF08A] hover:to-[#FBBF24] active:scale-[0.98] text-[#4C1124] font-black text-[15px] shadow-xl shadow-black/30 flex items-center justify-center gap-2.5 transition"
           >
             <Phone className="w-4 h-4 shrink-0" />
             <span>Continue with Mobile Number</span>
