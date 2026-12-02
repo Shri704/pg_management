@@ -1,6 +1,6 @@
 {
-  "name": "PG Management Portal & App",
-  "short_name": "PG Manager",
+  "name": "PG Mate — Smart PG & Resident Management",
+  "short_name": "PG Mate",
   "description": "Smart PG Management system for Owners, Residents, and Super Admins",
   "start_url": "/",
   "display": "standalone",
