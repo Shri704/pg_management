@@ -40,46 +40,49 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="relative min-h-[100dvh] pg-ambient-bg flex flex-col justify-center items-center p-4 sm:p-6 overflow-hidden">
-      {/* Soft Animated Ambient Orbs */}
-      <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-blue-400/25 blur-3xl animate-float-slow" />
-      <div className="pointer-events-none absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-indigo-400/25 blur-3xl animate-float-slow" />
-
-      <div className="relative z-10 w-full max-w-md space-y-4 animate-fade-up">
-        {/* Back button */}
+    <div className="min-h-[100dvh] pg-ambient-bg flex flex-col">
+      {/* Clean Top Bar: Back Button on Left + PG Mate Brand Centered Upwards */}
+      <header className="w-full max-w-md mx-auto px-4 pt-5 pb-2 flex items-center justify-between">
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-100 hover:text-amber-300 transition"
+          aria-label="Back to Home"
+          className="w-10 h-10 rounded-xl bg-black/25 hover:bg-black/35 border border-amber-200/25 text-white flex items-center justify-center transition active:scale-95"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back</span>
+          <ArrowLeft className="w-4 h-4" />
         </Link>
 
-        {/* Google Forms Style Top-Accent Frosted Glass Card */}
-        <div className="gform-card border-t-[6px] border-t-[#1D4ED8] p-6 sm:p-8">
-          <div className="mb-6">
-            <div className="inline-flex items-baseline gap-1 mb-1">
-              <span className="text-2xl font-black italic tracking-tight text-[#0F295C]">PG</span>
-              <span className="text-2xl font-black italic tracking-tight bg-gradient-to-b from-[#FBBF24] to-[#EA580C] bg-clip-text text-transparent">
-                Mate
-              </span>
-            </div>
-            <h1 className="text-xl font-black text-slate-900">Sign In</h1>
-          </div>
+        <Link to="/" className="inline-flex items-baseline gap-1.5">
+          <span className="text-2xl font-black italic tracking-tight text-white drop-shadow-sm">
+            PG
+          </span>
+          <span className="text-2xl font-black italic tracking-tight bg-gradient-to-b from-[#FEF08A] via-[#FBBF24] to-[#F59E0B] bg-clip-text text-transparent drop-shadow-sm">
+            Mate
+          </span>
+        </Link>
+
+        <div className="w-10" />
+      </header>
+
+      {/* Centered Sign In Card */}
+      <main className="flex-1 flex flex-col justify-center items-center px-4 pb-10 pt-2">
+        <div className="w-full max-w-md gform-card border-t-[6px] border-t-amber-400 p-6 sm:p-8 animate-fade-up">
+          <h1 className="text-2xl font-black text-white mb-6">Sign In</h1>
 
           {error && (
-            <div className="mb-5 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium rounded-xl animate-scale-in">
+            <div className="mb-5 p-3 bg-rose-500/25 border border-rose-300/40 text-rose-100 text-xs font-medium rounded-xl animate-scale-in">
               {error}
             </div>
           )}
 
           <form onSubmit={handleLogin} className="space-y-5">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Mobile Number <span className="text-rose-500">*</span>
+              <label className="block text-xs font-bold text-amber-100 mb-1.5">
+                Mobile Number <span className="text-amber-400">*</span>
               </label>
-              <div className="flex items-center border-b-2 border-slate-200 focus-within:border-blue-600 transition-colors">
-                <span className="text-sm font-bold text-slate-400 pr-2.5">+91</span>
+              <div className="flex items-center rounded-xl bg-[#3A0E0A]/80 border border-amber-200/25 px-3.5 focus-within:border-amber-400 transition-colors">
+                <span className="text-sm font-bold text-amber-200 pr-2.5 border-r border-amber-200/20 select-none">
+                  +91
+                </span>
                 <input
                   type="tel"
                   inputMode="numeric"
@@ -88,29 +91,29 @@ export const LoginPage: React.FC = () => {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
                   placeholder="10-digit mobile number"
-                  className="w-full py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
+                  className="bg-transparent w-full py-3 pl-3 text-sm font-medium text-white placeholder:text-amber-100/45 focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Password <span className="text-rose-500">*</span>
+              <label className="block text-xs font-bold text-amber-100 mb-1.5">
+                Password <span className="text-amber-400">*</span>
               </label>
-              <div className="relative flex items-center border-b-2 border-slate-200 focus-within:border-blue-600 transition-colors">
-                <Lock className="w-4 h-4 text-slate-400 mr-2 shrink-0" />
+              <div className="flex items-center rounded-xl bg-[#3A0E0A]/80 border border-amber-200/25 px-3.5 focus-within:border-amber-400 transition-colors">
+                <Lock className="w-4 h-4 text-amber-200/70 mr-2.5 shrink-0" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter password"
-                  className="w-full py-2.5 pr-8 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
+                  className="bg-transparent w-full py-3 text-sm font-medium text-white placeholder:text-amber-100/45 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-0 text-slate-400 hover:text-slate-600 p-1 transition"
+                  className="text-amber-200/70 hover:text-white p-1 transition shrink-0"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -120,24 +123,24 @@ export const LoginPage: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#1D4ED8] hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm py-3.5 rounded-xl transition shadow-md shadow-blue-600/20 disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full bg-gradient-to-r from-[#FDE047] via-[#FBBF24] to-[#F59E0B] hover:from-[#FEF08A] hover:to-[#FBBF24] active:scale-[0.98] text-[#4C1108] font-black text-sm py-3.5 rounded-xl transition shadow-lg shadow-black/25 disabled:opacity-50 flex items-center justify-center gap-2"
             >
               <span>{loading ? 'Signing in...' : 'Sign In'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500">New PG Owner?</span>
+          <div className="mt-6 pt-5 border-t border-amber-200/15 flex items-center justify-between text-xs">
+            <span className="text-amber-100/80">New PG Owner?</span>
             <Link
               to="/owner/register"
-              className="font-bold text-blue-600 hover:text-blue-700 transition"
+              className="font-extrabold text-amber-300 hover:text-white transition"
             >
               Register PG →
             </Link>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 };

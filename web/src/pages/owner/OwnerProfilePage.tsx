@@ -177,7 +177,7 @@ export const OwnerProfilePage: React.FC = () => {
       <div className="gform-card border-t-[6px] border-t-amber-400 p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-[#0F295C] text-amber-400 font-black text-lg flex items-center justify-center shrink-0 shadow-md">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 text-[#4C1108] font-black text-lg flex items-center justify-center shrink-0 shadow-md">
               {(pgName || ownerName || 'P')[0].toUpperCase()}
             </div>
             <div className="min-w-0">

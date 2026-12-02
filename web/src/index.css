@@ -12,8 +12,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
-  background: linear-gradient(135deg, #7c1d14 0%, #b53414 35%, #df5b19 68%, #992612 100%);
-  background-attachment: fixed;
+  background: linear-gradient(135deg, #7c1d14 0%, #b53414 38%, #de5b18 72%, #922312 100%);
   color: #fffbeb;
 }
 
@@ -21,59 +20,31 @@ body {
   box-sizing: border-box;
 }
 
-/* ─── MIXED WARM SUNSET (CRIMSON RED • BURNT ORANGE • MANGO • GOLDEN AMBER) — ZERO PINK ─── */
-@keyframes meshFlow {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
+/* ─── SILKY SMOOTH GPU-ONLY ANIMATIONS (ZERO FLICKERING ON MOBILE & DESKTOP) ─── */
 @keyframes orbDriftA {
   0%,
   100% {
-    transform: translate(0px, 0px) scale(1);
+    transform: translate3d(0, 0, 0);
   }
-  33% {
-    transform: translate(35px, -25px) scale(1.08);
-  }
-  66% {
-    transform: translate(-20px, 20px) scale(0.96);
+  50% {
+    transform: translate3d(24px, -18px, 0);
   }
 }
 
 @keyframes orbDriftB {
   0%,
   100% {
-    transform: translate(0px, 0px) scale(1);
-  }
-  33% {
-    transform: translate(-30px, 25px) scale(1.06);
-  }
-  66% {
-    transform: translate(25px, -20px) scale(0.95);
-  }
-}
-
-@keyframes floatSlow {
-  0%,
-  100% {
-    transform: translateY(0px) scale(1);
+    transform: translate3d(0, 0, 0);
   }
   50% {
-    transform: translateY(-10px) scale(1.03);
+    transform: translate3d(-24px, 18px, 0);
   }
 }
 
 @keyframes fadeUp {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translate3d(0, 12px, 0);
   }
   to {
     opacity: 1;
@@ -84,7 +55,7 @@ body {
 @keyframes scaleIn {
   from {
     opacity: 0;
-    transform: scale(0.95);
+    transform: scale3d(0.96, 0.96, 1);
   }
   to {
     opacity: 1;
@@ -94,16 +65,7 @@ body {
 
 .pg-ambient-bg {
   position: relative;
-  background: linear-gradient(
-    125deg,
-    #781b12 0%,
-    #a82c12 28%,
-    #d45017 55%,
-    #e87717 78%,
-    #8c2112 100%
-  );
-  background-size: 300% 300%;
-  animation: meshFlow 14s ease-in-out infinite;
+  background: linear-gradient(135deg, #781b12 0%, #ad2e13 34%, #d95518 68%, #8f2212 100%);
   isolation: isolate;
 }
 
@@ -114,95 +76,88 @@ body {
   border-radius: 9999px;
   pointer-events: none;
   z-index: -1;
-  filter: blur(76px);
-  opacity: 0.42;
+  filter: blur(56px);
+  opacity: 0.32;
+  will-change: transform;
 }
 
 .pg-ambient-bg::before {
-  width: 440px;
-  height: 440px;
-  top: -120px;
-  left: -100px;
-  background: radial-gradient(circle, #fde047 0%, #f59e0b 52%, transparent 75%);
-  animation: orbDriftA 12s ease-in-out infinite;
+  width: 380px;
+  height: 380px;
+  top: -100px;
+  left: -80px;
+  background: radial-gradient(circle, #fde047 0%, #f59e0b 55%, transparent 75%);
+  animation: orbDriftA 14s ease-in-out infinite;
 }
 
 .pg-ambient-bg::after {
-  width: 460px;
-  height: 460px;
-  bottom: -140px;
-  right: -120px;
+  width: 400px;
+  height: 400px;
+  bottom: -120px;
+  right: -100px;
   background: radial-gradient(circle, #f97316 0%, #b91c1c 55%, transparent 75%);
-  animation: orbDriftB 15s ease-in-out infinite;
+  animation: orbDriftB 16s ease-in-out infinite;
 }
 
-/* Soft feathered edge blend so illustrations never look like a pasted sticker box */
+/* Soft feathered edge blend for hero illustration */
 .logo-blend-mask {
   -webkit-mask-image: radial-gradient(ellipse 92% 90% at 50% 50%, #000 72%, transparent 100%);
   mask-image: radial-gradient(ellipse 92% 90% at 50% 50%, #000 72%, transparent 100%);
 }
 
-.animate-float-slow {
-  animation: floatSlow 6s ease-in-out infinite;
-}
-
 .animate-fade-up {
-  animation: fadeUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-scale-in {
-  animation: scaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: scaleIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* ─── WARM SUNSET FROSTED GLASS CARDS (GOOGLE FORMS + DASHBOARD) ─── */
+/* ─── WARM SUNSET ELEVATED CARDS (ZERO BACKDROP-FILTER FLICKER) ─── */
 .gform-card {
-  background: linear-gradient(155deg, rgba(96, 24, 16, 0.78) 0%, rgba(68, 16, 12, 0.86) 100%);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: linear-gradient(160deg, rgba(94, 24, 15, 0.92) 0%, rgba(68, 16, 11, 0.95) 100%);
   border-radius: 1.25rem;
-  border: 1px solid rgba(253, 186, 116, 0.32);
-  box-shadow: 0 12px 32px rgba(45, 9, 6, 0.35), inset 0 1px 0 rgba(255, 237, 213, 0.12);
+  border: 1px solid rgba(253, 186, 116, 0.28);
+  box-shadow: 0 12px 30px rgba(45, 9, 6, 0.32), inset 0 1px 0 rgba(255, 237, 213, 0.1);
   color: #fffbeb;
-  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .gform-card:focus-within {
   border-color: #fbbf24;
-  box-shadow: 0 14px 36px rgba(45, 9, 6, 0.45), inset 4px 0 0 #fbbf24;
-  transform: translateY(-1px);
+  box-shadow: 0 14px 34px rgba(45, 9, 6, 0.4), inset 4px 0 0 #fbbf24;
 }
 
 .gform-input {
   width: 100%;
-  background: transparent;
-  border: none;
-  border-bottom: 1.5px solid rgba(254, 215, 170, 0.4);
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1.5px solid rgba(254, 215, 170, 0.4) !important;
+  border-radius: 0 !important;
   padding: 0.6rem 0.25rem;
   font-size: 0.875rem;
-  color: #fffbeb;
+  color: #fffbeb !important;
   transition: border-color 0.2s ease;
 }
 
 .gform-input::placeholder {
-  color: rgba(254, 215, 170, 0.6);
+  color: rgba(254, 215, 170, 0.58) !important;
 }
 
 .gform-input:focus {
   outline: none;
-  border-bottom-color: #fbbf24;
-  border-bottom-width: 2px;
+  border-bottom-color: #fbbf24 !important;
+  border-bottom-width: 2px !important;
 }
 
-/* ─── GLOBAL HARMONIZATION: WARM SUNSET-MANGO GLASS ACROSS ALL PAGES ─── */
+/* ─── GLOBAL HARMONIZATION: WARM SUNSET CARDS ACROSS ALL PAGES ─── */
 .pg-ambient-bg .bg-white:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-slate-50:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-slate-50\/70:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-slate-50\/50:not(#printable-poster):not(#printable-poster *) {
-  background: linear-gradient(155deg, rgba(96, 24, 16, 0.76) 0%, rgba(68, 16, 12, 0.85) 100%) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-color: rgba(253, 186, 116, 0.26) !important;
-  box-shadow: 0 8px 24px rgba(45, 9, 6, 0.3), inset 0 1px 0 rgba(255, 237, 213, 0.1);
+  background: linear-gradient(160deg, rgba(94, 24, 15, 0.9) 0%, rgba(68, 16, 11, 0.94) 100%) !important;
+  border-color: rgba(253, 186, 116, 0.24) !important;
+  box-shadow: 0 8px 22px rgba(45, 9, 6, 0.28), inset 0 1px 0 rgba(255, 237, 213, 0.08);
 }
 
 .pg-ambient-bg .text-slate-900:not(#printable-poster):not(#printable-poster *),
@@ -225,20 +180,21 @@ body {
 .pg-ambient-bg .border-slate-200\/80:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .border-slate-200\/90:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
-  border-color: rgba(253, 186, 116, 0.2) !important;
+  border-color: rgba(253, 186, 116, 0.18) !important;
 }
 
-.pg-ambient-bg input:not([type='checkbox']):not([type='radio']):not([type='file']):not(#printable-poster *),
-.pg-ambient-bg select:not(#printable-poster *),
-.pg-ambient-bg textarea:not(#printable-poster *) {
-  background-color: rgba(54, 12, 9, 0.55) !important;
+/* Only style standalone inputs — never override transparent inputs inside composite wrappers */
+.pg-ambient-bg input:not([type='checkbox']):not([type='radio']):not([type='file']):not(.bg-transparent):not(.gform-input):not(#printable-poster *),
+.pg-ambient-bg select:not(.bg-transparent):not(#printable-poster *),
+.pg-ambient-bg textarea:not(.bg-transparent):not(.gform-input):not(#printable-poster *) {
+  background-color: rgba(54, 12, 9, 0.65) !important;
   color: #fffbeb !important;
-  border-color: rgba(253, 186, 116, 0.35) !important;
+  border-color: rgba(253, 186, 116, 0.32) !important;
 }
 
 .pg-ambient-bg input::placeholder,
 .pg-ambient-bg textarea::placeholder {
-  color: rgba(254, 215, 170, 0.58) !important;
+  color: rgba(254, 215, 170, 0.56) !important;
 }
 
 .pg-ambient-bg select option {
@@ -256,7 +212,7 @@ body {
 .pg-ambient-bg .bg-indigo-50:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-indigo-50\/50:not(#printable-poster):not(#printable-poster *) {
   background-color: rgba(251, 146, 60, 0.18) !important;
-  border-color: rgba(253, 186, 116, 0.35) !important;
+  border-color: rgba(253, 186, 116, 0.32) !important;
 }
 
 .pg-ambient-bg .text-blue-600:not(#printable-poster):not(#printable-poster *),
@@ -280,7 +236,7 @@ body {
 .pg-ambient-bg .bg-amber-50\/60:not(#printable-poster):not(#printable-poster *),
 .pg-ambient-bg .bg-amber-50\/80:not(#printable-poster):not(#printable-poster *) {
   background-color: rgba(251, 191, 36, 0.18) !important;
-  border-color: rgba(251, 191, 36, 0.38) !important;
+  border-color: rgba(251, 191, 36, 0.36) !important;
 }
 
 .pg-ambient-bg .text-amber-950:not(#printable-poster):not(#printable-poster *),
@@ -318,11 +274,13 @@ body {
   .pg-ambient-bg {
     background: #ffffff !important;
     color: #0f172a !important;
-    animation: none !important;
+  }
+  .pg-ambient-bg::before,
+  .pg-ambient-bg::after {
+    display: none !important;
   }
   .animate-fade-up,
-  .animate-scale-in,
-  .animate-float-slow {
+  .animate-scale-in {
     animation: none !important;
   }
 }
