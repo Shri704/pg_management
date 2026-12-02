@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { pgDataService, RoomRecord, BedRecord } from '../../services/pgData.service';
 import { useAppDialog } from '../../components/AppDialog';
 import { formatCurrency } from '../../lib/utils';
+import bannerRooms from '../../assets/banner-rooms.jpg';
 import {
   Building2,
   Plus,
@@ -170,20 +171,34 @@ export const OwnerPropertiesPage: React.FC = () => {
 
   return (
     <div className="space-y-5 max-w-7xl mx-auto animate-fade-up">
-      {/* Page Header */}
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl md:text-2xl font-black text-white tracking-tight flex items-center gap-2">
-          <Building2 className="w-6 h-6 text-amber-400" />
-          <span>Rooms &amp; Beds</span>
-        </h1>
+      {/* Luxury Rooms & Beds Hero Banner */}
+      <div className="relative overflow-hidden rounded-3xl border border-[#D1A450]/45 p-5 sm:p-6 shadow-xl">
+        <img
+          src={bannerRooms}
+          alt="Boutique PG Rooms"
+          loading="lazy"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-75 pointer-events-none select-none"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#2E1A05]/95 via-[#2E1A05]/75 to-[#5C3311]/45 pointer-events-none" />
+        <div className="relative z-10 flex items-center justify-between gap-3">
+          <div>
+            <span className="inline-block text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#D1A450] mb-1">
+              Accommodation Inventory
+            </span>
+            <h1 className="text-xl md:text-2xl font-black text-[#FFF5E1] tracking-tight flex items-center gap-2">
+              <Building2 className="w-6 h-6 text-[#D1A450]" />
+              <span>Rooms &amp; Beds</span>
+            </h1>
+          </div>
 
-        <button
-          onClick={() => setShowAddRoom(true)}
-          className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#09215E] font-black text-xs transition flex items-center gap-1.5 shadow-md"
-        >
-          <Plus size={15} />
-          <span>Add Room</span>
-        </button>
+          <button
+            onClick={() => setShowAddRoom(true)}
+            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] hover:brightness-105 text-[#2E1A05] font-black text-xs transition flex items-center gap-1.5 shadow-lg shrink-0"
+          >
+            <Plus size={15} />
+            <span>Add Room</span>
+          </button>
+        </div>
       </div>
 
       {toast && (

@@ -4,6 +4,7 @@ import { authService } from '../../services/auth.service';
 import { pgDataService } from '../../services/pgData.service';
 import { apiRequest } from '../../lib/api';
 import { useAppDialog } from '../../components/AppDialog';
+import bannerLounge from '../../assets/banner-lounge.jpg';
 import {
   User,
   Building2,
@@ -173,27 +174,37 @@ export const OwnerProfilePage: React.FC = () => {
         </div>
       )}
 
-      {/* 1. PG Identity Summary Card */}
-      <div className="gform-card border-t-[6px] border-t-amber-400 p-5 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 text-[#4C1108] font-black text-lg flex items-center justify-center shrink-0 shadow-md">
-              {(pgName || ownerName || 'P')[0].toUpperCase()}
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 truncate">
-                {pgName || 'Your PG'}
-              </h2>
-              <p className="text-xs text-slate-500 truncate">
-                {ownerName} • <span className="font-mono">+91 {currentUser?.phone}</span>
-              </p>
-            </div>
-          </div>
-
-          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap shrink-0">
+      {/* 1. PG Identity Summary Card with Luxury Cover Image */}
+      <div className="gform-card overflow-hidden">
+        <div className="relative h-28 sm:h-36 w-full overflow-hidden">
+          <img
+            src={bannerLounge}
+            alt="PG Cover"
+            loading="lazy"
+            className="w-full h-full object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#2E1A05] via-[#2E1A05]/45 to-transparent" />
+          <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase bg-[#2E1A05]/85 text-[#F2D7A4] border border-[#D1A450]/50">
             Verified PG
           </span>
         </div>
+
+        <div className="p-5 sm:p-6 -mt-8 relative z-10 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] font-black text-xl flex items-center justify-center shrink-0 shadow-lg border-2 border-[#2E1A05]">
+                {(pgName || ownerName || 'P')[0].toUpperCase()}
+              </div>
+              <div className="min-w-0 pt-2">
+                <h2 className="text-base sm:text-lg font-black text-[#FFF5E1] truncate">
+                  {pgName || 'Your PG'}
+                </h2>
+                <p className="text-xs text-[#F2D7A4] truncate">
+                  {ownerName} • <span className="font-mono">+91 {currentUser?.phone}</span>
+                </p>
+              </div>
+            </div>
+          </div>
 
         {/* Live PG Stats Strip */}
         <div className="grid grid-cols-3 gap-2.5 pt-2 border-t border-slate-100">
@@ -214,6 +225,7 @@ export const OwnerProfilePage: React.FC = () => {
             <p className="text-base font-black text-slate-900">{residents.length}</p>
             <p className="text-[10px] font-bold uppercase text-slate-400">Residents</p>
           </div>
+        </div>
         </div>
       </div>
 

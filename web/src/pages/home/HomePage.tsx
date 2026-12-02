@@ -47,10 +47,17 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
 
-          {/* Tagline */}
-          <p className="text-sm sm:text-base font-semibold text-amber-50/95 tracking-wide">
-            Smart PG &amp; Resident Management
-          </p>
+          {/* Tagline — Luxury Editorial Serif */}
+          <div className="flex items-center gap-3">
+            <span className="hidden sm:inline-block w-6 h-[1.5px] bg-gradient-to-r from-transparent to-[#D1A450]" />
+            <p
+              className="text-lg sm:text-xl italic font-semibold tracking-wide bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] bg-clip-text text-transparent drop-shadow-sm"
+              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+            >
+              Smart PG &amp; Resident Management
+            </p>
+            <span className="hidden sm:inline-block w-6 h-[1.5px] bg-gradient-to-l from-transparent to-[#D1A450]" />
+          </div>
 
           {/* Desktop CTA (Left-aligned cleanly under branding) */}
           <div className="hidden lg:flex flex-col w-full max-w-sm pt-2 space-y-3">

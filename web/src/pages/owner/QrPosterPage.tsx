@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { authService } from '../../services/auth.service';
 import { apiRequest } from '../../lib/api';
+import bannerQr from '../../assets/banner-qr.jpg';
 import {
   QrCode,
   Printer,
@@ -327,22 +328,36 @@ export const QrPosterPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
-      {/* Header */}
-      <div className="print:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 className="text-xl md:text-2xl font-black text-white tracking-tight flex items-center gap-2">
-          <QrCode className="w-6 h-6 text-amber-400" />
-          <span>{step === 'configure' ? 'Check-in Form & QR' : 'Your Wall QR Poster'}</span>
-        </h1>
+      {/* Luxury Digital QR Header Banner (hidden when printing A4 poster) */}
+      <div className="print:hidden relative overflow-hidden rounded-3xl border border-[#D1A450]/45 p-5 sm:p-6 shadow-xl">
+        <img
+          src={bannerQr}
+          alt="Digital QR Check-in"
+          loading="lazy"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-70 pointer-events-none select-none"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#2E1A05]/95 via-[#2E1A05]/80 to-[#5C3311]/45 pointer-events-none" />
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span className="inline-block text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#D1A450] mb-1">
+              Contactless Onboarding
+            </span>
+            <h1 className="text-xl md:text-2xl font-black text-[#FFF5E1] tracking-tight flex items-center gap-2">
+              <QrCode className="w-6 h-6 text-[#D1A450]" />
+              <span>{step === 'configure' ? 'Check-in Form & QR' : 'Your Wall QR Poster'}</span>
+            </h1>
+          </div>
 
-        {step === 'generated' && (
-          <button
-            onClick={() => setStep('configure')}
-            className="self-start sm:self-center px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white font-bold text-xs flex items-center gap-1.5 transition"
-          >
-            <ArrowLeft size={14} />
-            <span>Edit Form</span>
-          </button>
-        )}
+          {step === 'generated' && (
+            <button
+              onClick={() => setStep('configure')}
+              className="self-start sm:self-center px-3.5 py-2 rounded-xl bg-[#2E1A05]/85 hover:bg-[#5C3311] border border-[#D1A450]/45 text-[#FFF5E1] font-bold text-xs flex items-center gap-1.5 transition"
+            >
+              <ArrowLeft size={14} />
+              <span>Edit Form</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {saveToast && (

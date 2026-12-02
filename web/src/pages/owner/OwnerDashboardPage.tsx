@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { authService } from '../../services/auth.service';
 import { pgDataService, RoomRecord, ResidentRecord } from '../../services/pgData.service';
 import { formatCurrency } from '../../lib/utils';
+import bannerLounge from '../../assets/banner-lounge.jpg';
 import {
   Building2,
   Users,
@@ -38,32 +39,44 @@ export const OwnerDashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-5 max-w-7xl mx-auto animate-fade-up">
-      {/* Top Banner — Champagne Gold & Roasted Bronze */}
-      <div className="bg-gradient-to-r from-[#2E1A05] via-[#5C3311] to-[#A66B2E] border border-[#D1A450]/40 rounded-3xl p-5 md:p-7 text-[#FFF5E1] shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl md:text-2xl font-black tracking-tight">
-            {currentUser?.orgName || 'PG Mate Owner'}
-          </h1>
-          <p className="text-xs text-blue-100 mt-0.5">
-            {currentUser?.full_name || 'Owner'} • {occupancyRate}% Occupied
-          </p>
-        </div>
+      {/* Top Banner — Luxury Boutique Lounge Visual + Champagne Gold Overlay */}
+      <div className="relative overflow-hidden border border-[#D1A450]/45 rounded-3xl p-5 md:p-7 text-[#FFF5E1] shadow-xl">
+        <img
+          src={bannerLounge}
+          alt="Boutique PG Lounge"
+          loading="eager"
+          className="absolute inset-0 w-full h-full object-cover object-center scale-105 opacity-75 pointer-events-none select-none"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#2E1A05]/95 via-[#2E1A05]/80 to-[#5C3311]/55 pointer-events-none" />
+        <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div>
+            <span className="inline-block text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#D1A450] mb-1">
+              PG Command Center
+            </span>
+            <h1 className="text-xl md:text-2xl font-black tracking-tight text-[#FFF5E1]">
+              {currentUser?.orgName || 'PG Mate Owner'}
+            </h1>
+            <p className="text-xs text-[#F2D7A4] mt-0.5">
+              {currentUser?.full_name || 'Owner'} • {occupancyRate}% Occupied
+            </p>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            to="/owner/qr-poster"
-            className="px-4 py-2.5 rounded-xl bg-white text-blue-700 font-bold text-xs hover:bg-blue-50 transition shadow-md flex items-center gap-2"
-          >
-            <QrCode className="w-4 h-4" />
-            <span>Generate Wall QR</span>
-          </Link>
-          <Link
-            to="/owner/checkins"
-            className="px-4 py-2.5 rounded-xl bg-blue-500/30 hover:bg-blue-500/40 border border-white/20 text-white font-bold text-xs transition flex items-center gap-2"
-          >
-            <FileCheck2 className="w-4 h-4" />
-            <span>Check-in Requests</span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              to="/owner/qr-poster"
+              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] font-black text-xs hover:brightness-105 transition shadow-md flex items-center gap-2"
+            >
+              <QrCode className="w-4 h-4" />
+              <span>Generate Wall QR</span>
+            </Link>
+            <Link
+              to="/owner/checkins"
+              className="px-4 py-2.5 rounded-xl bg-[#2E1A05]/80 hover:bg-[#5C3311] border border-[#D1A450]/45 text-[#FFF5E1] font-bold text-xs transition flex items-center gap-2"
+            >
+              <FileCheck2 className="w-4 h-4 text-[#D1A450]" />
+              <span>Check-in Requests</span>
+            </Link>
+          </div>
         </div>
       </div>
 
