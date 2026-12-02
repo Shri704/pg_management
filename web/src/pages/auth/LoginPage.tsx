@@ -52,18 +52,21 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4 selection:bg-blue-600 selection:text-white">
-      <div className="w-full max-w-md bg-white rounded-3xl p-6 md:p-8 shadow-2xl border border-slate-100">
-        {/* Brand Header - Clean & Neutral for ALL roles */}
-        <div className="text-center mb-7">
-          <div className="w-24 h-16 rounded-2xl overflow-hidden mx-auto mb-3 shadow-md border border-slate-100 bg-slate-50 flex items-center justify-center">
-            <img src={appLogo} alt="PG Manager Logo" className="w-full h-full object-cover" />
-          </div>
-          <div className="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 px-3 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider mb-2">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Smart PG Portal</span>
-          </div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+    <div className="min-h-[100dvh] bg-gradient-to-b from-[#09215E] via-[#0F295C] to-[#061542] flex flex-col justify-center items-center p-4 sm:p-6 selection:bg-blue-600 selection:text-white">
+      <div className="w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 shadow-2xl shadow-blue-950/50 border border-white/80">
+        {/* Brand Header - PG Mate */}
+        <div className="text-center mb-6">
+          <Link to="/" className="inline-flex flex-col items-center group">
+            <div className="inline-flex items-baseline gap-1">
+              <span className="text-3xl font-black italic tracking-tight text-[#0F295C]">
+                PG
+              </span>
+              <span className="text-3xl font-black italic tracking-tight bg-gradient-to-b from-[#FBBF24] to-[#EA580C] bg-clip-text text-transparent">
+                Mate
+              </span>
+            </div>
+          </Link>
+          <h1 className="text-xl font-black text-slate-900 tracking-tight mt-2">
             Sign In to Your Account
           </h1>
           <p className="text-xs text-slate-500 mt-1">

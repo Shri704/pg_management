@@ -60,19 +60,19 @@ export const StudentDashboardPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 pb-16">
+    <div className="min-h-[100dvh] bg-slate-50 pb-16">
       {/* Top Header */}
-      <header className="bg-white border-b border-slate-200 px-4 md:px-6 py-4 sticky top-0 z-20 shadow-xs">
-        <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-tr from-blue-600 to-indigo-600 rounded-2xl flex items-center justify-center text-white shadow-md shadow-blue-500/20">
-              <GraduationCap className="w-6 h-6" />
+      <header className="bg-white border-b border-slate-200 px-4 md:px-6 py-3.5 sticky top-0 z-20 shadow-xs">
+        <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 bg-[#0F295C] rounded-2xl flex items-center justify-center text-amber-400 font-black text-sm shadow-md shrink-0">
+              PM
             </div>
-            <div>
-              <h1 className="text-base font-extrabold text-slate-900 leading-tight">
+            <div className="min-w-0">
+              <h1 className="text-sm sm:text-base font-extrabold text-slate-900 leading-tight truncate">
                 {currentUser?.full_name || 'Resident Portal'}
               </h1>
-              <p className="text-xs text-slate-500">+91 {currentUser?.phone}</p>
+              <p className="text-xs text-slate-500 font-mono">+91 {currentUser?.phone}</p>
             </div>
           </div>
 

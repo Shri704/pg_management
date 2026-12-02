@@ -39,22 +39,22 @@ export const OwnerLayout: React.FC = () => {
   ];
 
   return (
-    <div className="flex h-screen bg-slate-50 font-sans overflow-hidden">
+    <div className="flex h-[100dvh] bg-slate-50 font-sans overflow-hidden">
       {/* Desktop Sidebar (Only visible on screens >= 768px) */}
-      <aside className="hidden md:flex w-64 bg-slate-900 text-white flex-col justify-between border-r border-slate-800 shrink-0">
+      <aside className="hidden md:flex w-64 bg-[#09215E] text-white flex-col justify-between border-r border-blue-900/60 shrink-0">
         <div>
           {/* Logo */}
-          <div className="p-5 border-b border-slate-800 flex items-center space-x-3">
+          <div className="p-5 border-b border-blue-900/60 flex items-center space-x-3">
             <img
               src={appLogo}
-              alt="PG Manager Logo"
-              className="w-10 h-10 rounded-2xl object-cover shadow-md border border-slate-700 shrink-0"
+              alt="PG Mate Logo"
+              className="w-10 h-10 rounded-2xl object-cover shadow-md border border-white/20 bg-white shrink-0"
             />
-            <div>
-              <div className="text-sm font-bold tracking-tight text-white leading-none">
-                {currentUser?.orgName || 'PG Business Suite'}
+            <div className="min-w-0">
+              <div className="text-sm font-black tracking-tight text-white leading-none truncate">
+                {currentUser?.orgName || 'PG Mate'}
               </div>
-              <div className="text-[10px] text-blue-400 font-semibold uppercase tracking-wider mt-1">
+              <div className="text-[10px] text-amber-300 font-semibold uppercase tracking-wider mt-1">
                 Owner Dashboard
               </div>
             </div>
@@ -171,7 +171,7 @@ export const OwnerLayout: React.FC = () => {
         </main>
 
         {/* Modern Mobile Bottom Navigation Bar (Docked at bottom of screen) */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200/90 py-1.5 px-1 flex items-center justify-around shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200/90 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-1 flex items-center justify-around shadow-[0_-4px_20px_rgba(15,41,92,0.08)]">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (

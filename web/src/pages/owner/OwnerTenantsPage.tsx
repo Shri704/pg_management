@@ -93,60 +93,34 @@ export const OwnerTenantsPage: React.FC = () => {
         />
       </div>
 
-      {/* Table */}
+      {/* Mobile Card View (< md) & Desktop Table View (>= md) */}
       <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="border-b border-slate-100 bg-slate-50/50 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                <th className="p-4 pl-6">Resident Details</th>
-                <th className="p-4">Contact & Emergency</th>
-                <th className="p-4">Allotted Room & Bed</th>
-                <th className="p-4">Govt ID & Organization</th>
-                <th className="p-4">Rent / Mo</th>
-                <th className="p-4">Police Status</th>
-                <th className="p-4 pr-6 text-right">Police Form</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-700">
+        {filtered.length === 0 ? (
+          <div className="p-10 text-center space-y-2">
+            <Users className="w-8 h-8 text-slate-300 mx-auto" />
+            <p className="text-sm font-bold text-slate-700">No residents found</p>
+            <p className="text-xs text-slate-400">
+              Allot a bed from Rooms &amp; Beds or approve a QR check-in to add residents here.
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Mobile Cards (< md) */}
+            <div className="md:hidden divide-y divide-slate-100">
               {filtered.map((t) => (
-                <tr key={t.id} className="hover:bg-slate-50/80 transition">
-                  <td className="p-4 pl-6 font-bold text-slate-900 flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-black flex items-center justify-center text-xs shadow-xs">
-                      {t.full_name[0]}
+                <div key={t.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-black flex items-center justify-center text-xs shrink-0">
+                        {t.full_name[0]}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-extrabold text-slate-900 truncate">{t.full_name}</p>
+                        <p className="text-xs text-slate-500 font-mono">+91 {t.phone}</p>
+                      </div>
                     </div>
-                    <div>
-                      <span className="block font-extrabold text-slate-900">{t.full_name}</span>
-                      <span className="text-[11px] text-slate-400 font-medium">{t.gender} • {t.dob_or_age}</span>
-                    </div>
-                  </td>
-                  <td className="p-4 text-slate-600 font-medium">
-                    <span className="flex items-center gap-1 font-mono text-slate-800 font-semibold">
-                      <Phone size={12} className="text-slate-400" />
-                      +91 {t.phone}
-                    </span>
-                    <span className="text-[10px] text-slate-400 block mt-0.5">
-                      Guardian: {t.emergency_contact_name}
-                    </span>
-                  </td>
-                  <td className="p-4 font-semibold text-slate-800">
-                    <div className="font-extrabold text-slate-900">Room {t.room_number}</div>
-                    <div className="text-[11px] text-blue-600 font-bold">{t.bed_label}</div>
-                  </td>
-                  <td className="p-4 text-slate-600">
-                    <span className="font-mono font-semibold text-slate-900 block text-[11px]">
-                      {t.id_proof_type}: {t.id_proof_number}
-                    </span>
-                    <span className="text-[11px] text-slate-500 truncate block max-w-xs">
-                      {t.college_or_company}
-                    </span>
-                  </td>
-                  <td className="p-4 font-bold text-slate-900">
-                    {formatCurrency(t.monthly_rent)}
-                  </td>
-                  <td className="p-4">
                     <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
+                      className={`shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
                         t.police_verification_status === 'Verified'
                           ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
                           : t.police_verification_status === 'Submitted to Station'
@@ -156,30 +130,129 @@ export const OwnerTenantsPage: React.FC = () => {
                     >
                       {t.police_verification_status}
                     </span>
-                  </td>
-                  <td className="p-4 pr-6 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <Link
-                        to="/owner/police-verification"
-                        className="px-3 py-1.5 rounded-xl border border-slate-200 text-blue-600 hover:bg-blue-50 font-bold text-[11px] transition inline-flex items-center gap-1"
-                      >
-                        <FileText size={13} />
-                        <span>Form C</span>
-                      </Link>
-                      <button
-                        onClick={() => handleDeleteResident(t.id, t.full_name)}
-                        className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition border border-transparent hover:border-rose-200"
-                        title="Vacate / Delete Resident"
-                      >
-                        <Trash2 size={15} />
-                      </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 rounded-2xl p-3">
+                    <div>
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Room &amp; Bed</span>
+                      <span className="font-extrabold text-slate-900">Room {t.room_number}</span>{' '}
+                      <span className="text-blue-600 font-bold">({t.bed_label})</span>
                     </div>
-                  </td>
-                </tr>
+                    <div>
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Monthly Rent</span>
+                      <span className="font-extrabold text-slate-900">{formatCurrency(t.monthly_rent)}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Link
+                      to="/owner/police-verification"
+                      className="flex-1 py-2 px-3 rounded-xl border border-slate-200 text-blue-600 hover:bg-blue-50 font-bold text-xs transition flex items-center justify-center gap-1.5"
+                    >
+                      <FileText size={14} />
+                      <span>Police Form C</span>
+                    </Link>
+                    <button
+                      onClick={() => handleDeleteResident(t.id, t.full_name)}
+                      className="py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                      title="Vacate / Delete Resident"
+                    >
+                      <Trash2 size={14} />
+                      <span>Vacate</span>
+                    </button>
+                  </div>
+                </div>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </div>
+
+            {/* Desktop Table (>= md) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-slate-100 bg-slate-50/50 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    <th className="p-4 pl-6">Resident Details</th>
+                    <th className="p-4">Contact &amp; Emergency</th>
+                    <th className="p-4">Allotted Room &amp; Bed</th>
+                    <th className="p-4">Govt ID &amp; Organization</th>
+                    <th className="p-4">Rent / Mo</th>
+                    <th className="p-4">Police Status</th>
+                    <th className="p-4 pr-6 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  {filtered.map((t) => (
+                    <tr key={t.id} className="hover:bg-slate-50/80 transition">
+                      <td className="p-4 pl-6 font-bold text-slate-900 flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-black flex items-center justify-center text-xs shadow-xs shrink-0">
+                          {t.full_name[0]}
+                        </div>
+                        <div>
+                          <span className="block font-extrabold text-slate-900">{t.full_name}</span>
+                          <span className="text-[11px] text-slate-400 font-medium">{t.gender} • {t.dob_or_age}</span>
+                        </div>
+                      </td>
+                      <td className="p-4 text-slate-600 font-medium">
+                        <span className="flex items-center gap-1 font-mono text-slate-800 font-semibold">
+                          <Phone size={12} className="text-slate-400" />
+                          +91 {t.phone}
+                        </span>
+                        <span className="text-[10px] text-slate-400 block mt-0.5">
+                          Guardian: {t.emergency_contact_name}
+                        </span>
+                      </td>
+                      <td className="p-4 font-semibold text-slate-800">
+                        <div className="font-extrabold text-slate-900">Room {t.room_number}</div>
+                        <div className="text-[11px] text-blue-600 font-bold">{t.bed_label}</div>
+                      </td>
+                      <td className="p-4 text-slate-600">
+                        <span className="font-mono font-semibold text-slate-900 block text-[11px]">
+                          {t.id_proof_type}: {t.id_proof_number}
+                        </span>
+                        <span className="text-[11px] text-slate-500 truncate block max-w-xs">
+                          {t.college_or_company}
+                        </span>
+                      </td>
+                      <td className="p-4 font-bold text-slate-900">
+                        {formatCurrency(t.monthly_rent)}
+                      </td>
+                      <td className="p-4">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
+                            t.police_verification_status === 'Verified'
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                              : t.police_verification_status === 'Submitted to Station'
+                              ? 'bg-blue-50 text-blue-800 border-blue-300'
+                              : 'bg-amber-50 text-amber-800 border-amber-300'
+                          }`}
+                        >
+                          {t.police_verification_status}
+                        </span>
+                      </td>
+                      <td className="p-4 pr-6 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <Link
+                            to="/owner/police-verification"
+                            className="px-3 py-1.5 rounded-xl border border-slate-200 text-blue-600 hover:bg-blue-50 font-bold text-[11px] transition inline-flex items-center gap-1"
+                          >
+                            <FileText size={13} />
+                            <span>Form C</span>
+                          </Link>
+                          <button
+                            onClick={() => handleDeleteResident(t.id, t.full_name)}
+                            className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition border border-transparent hover:border-rose-200"
+                            title="Vacate / Delete Resident"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

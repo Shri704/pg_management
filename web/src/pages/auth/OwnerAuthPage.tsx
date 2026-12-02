@@ -18,7 +18,7 @@ import {
 
 export const OwnerAuthPage: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const initialMode = searchParams.get('mode') === 'signup' ? 'signup' : 'login';
+  const initialMode = searchParams.get('mode') === 'login' ? 'login' : 'signup';
   const [isSignUp, setIsSignUp] = useState(initialMode === 'signup');
 
   const [fullName, setFullName] = useState('');
@@ -84,7 +84,7 @@ export const OwnerAuthPage: React.FC = () => {
 
   if (isSubmittedForApproval) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4">
+      <div className="min-h-[100dvh] bg-gradient-to-b from-[#09215E] via-[#0F295C] to-[#061542] flex flex-col justify-center items-center p-4 sm:p-6">
         <div className="w-full max-w-md bg-white rounded-3xl p-6 md:p-8 shadow-2xl border border-slate-100 text-center space-y-5">
           <div className="w-16 h-16 bg-amber-50 border-2 border-amber-200 text-amber-600 rounded-3xl flex items-center justify-center mx-auto shadow-md">
             <Clock className="w-8 h-8 animate-pulse" />
@@ -130,23 +130,22 @@ export const OwnerAuthPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4">
-      <div className="w-full max-w-md bg-white rounded-3xl p-6 md:p-8 shadow-2xl border border-slate-100">
+    <div className="min-h-[100dvh] bg-gradient-to-b from-[#09215E] via-[#0F295C] to-[#061542] flex flex-col justify-center items-center p-4 sm:p-6">
+      <div className="w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 shadow-2xl shadow-blue-950/50 border border-white/80">
         {/* Header */}
         <div className="text-center mb-6">
-          <div className="w-14 h-14 bg-gradient-to-tr from-blue-600 to-indigo-600 rounded-2xl flex items-center justify-center text-white mx-auto mb-3 shadow-lg shadow-blue-500/30">
-            <Building2 className="w-8 h-8" />
-          </div>
-          <div className="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 px-3 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider mb-2">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>PG Management System</span>
-          </div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+          <Link to="/" className="inline-flex items-baseline gap-1 mb-2">
+            <span className="text-3xl font-black italic tracking-tight text-[#0F295C]">PG</span>
+            <span className="text-3xl font-black italic tracking-tight bg-gradient-to-b from-[#FBBF24] to-[#EA580C] bg-clip-text text-transparent">
+              Mate
+            </span>
+          </Link>
+          <h1 className="text-xl font-black text-slate-900 tracking-tight">
             {isSignUp ? 'Register PG Business' : 'PG Owner Sign In'}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             {isSignUp
-              ? 'Start managing properties, wall QR codes, rooms & rent collection'
+              ? 'Start managing rooms, wall QR codes, check-ins & police verification'
               : 'Sign in to access your properties, wall QR codes & check-ins'}
           </p>
         </div>
