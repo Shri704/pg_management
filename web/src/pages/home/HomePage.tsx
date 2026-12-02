@@ -84,13 +84,13 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
 
-        {/* ─── RIGHT COLUMN: PERFECTLY ALIGNED HD ILLUSTRATION ─── */}
+        {/* ─── RIGHT COLUMN: SEAMLESS FEATHERED HD ILLUSTRATION (NO STICKER BOX) ─── */}
         <div className="lg:col-span-7 flex items-center justify-center">
-          <div className="w-full max-w-md lg:max-w-none rounded-3xl overflow-hidden shadow-2xl shadow-black/40 border border-amber-200/35 bg-white">
+          <div className="w-full max-w-md lg:max-w-none flex items-center justify-center">
             <img
               src={appLogo}
               alt="PG Mate"
-              className="w-full h-auto max-h-[68vh] object-cover block select-none"
+              className="w-full h-auto max-h-[68vh] object-contain block select-none logo-blend-mask drop-shadow-[0_20px_40px_rgba(60,12,6,0.45)]"
             />
           </div>
         </div>

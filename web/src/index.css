@@ -12,7 +12,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
-  background: linear-gradient(135deg, #581c5c 0%, #9b2242 32%, #d9531e 66%, #c2410c 100%);
+  background: linear-gradient(135deg, #7c1d14 0%, #b53414 35%, #df5b19 68%, #992612 100%);
   background-attachment: fixed;
   color: #fffbeb;
 }
@@ -21,7 +21,7 @@ body {
   box-sizing: border-box;
 }
 
-/* ─── MIXED MULTI-COLOR SUNSET AURORA (PLUM • CRIMSON • BURNT ORANGE • MANGO) EVERYWHERE ─── */
+/* ─── MIXED WARM SUNSET (CRIMSON RED • BURNT ORANGE • MANGO • GOLDEN AMBER) — ZERO PINK ─── */
 @keyframes meshFlow {
   0% {
     background-position: 0% 50%;
@@ -96,11 +96,11 @@ body {
   position: relative;
   background: linear-gradient(
     125deg,
-    #4c1d57 0%,
-    #8f1d45 26%,
-    #c83e1b 54%,
-    #e06319 78%,
-    #7c1d4c 100%
+    #781b12 0%,
+    #a82c12 28%,
+    #d45017 55%,
+    #e87717 78%,
+    #8c2112 100%
   );
   background-size: 300% 300%;
   animation: meshFlow 14s ease-in-out infinite;
@@ -114,16 +114,16 @@ body {
   border-radius: 9999px;
   pointer-events: none;
   z-index: -1;
-  filter: blur(72px);
-  opacity: 0.45;
+  filter: blur(76px);
+  opacity: 0.42;
 }
 
 .pg-ambient-bg::before {
-  width: 420px;
-  height: 420px;
+  width: 440px;
+  height: 440px;
   top: -120px;
   left: -100px;
-  background: radial-gradient(circle, #fbbf24 0%, #f97316 55%, transparent 75%);
+  background: radial-gradient(circle, #fde047 0%, #f59e0b 52%, transparent 75%);
   animation: orbDriftA 12s ease-in-out infinite;
 }
 
@@ -132,8 +132,14 @@ body {
   height: 460px;
   bottom: -140px;
   right: -120px;
-  background: radial-gradient(circle, #ec4899 0%, #7e22ce 55%, transparent 75%);
+  background: radial-gradient(circle, #f97316 0%, #b91c1c 55%, transparent 75%);
   animation: orbDriftB 15s ease-in-out infinite;
+}
+
+/* Soft feathered edge blend so illustrations never look like a pasted sticker box */
+.logo-blend-mask {
+  -webkit-mask-image: radial-gradient(ellipse 92% 90% at 50% 50%, #000 72%, transparent 100%);
+  mask-image: radial-gradient(ellipse 92% 90% at 50% 50%, #000 72%, transparent 100%);
 }
 
 .animate-float-slow {
