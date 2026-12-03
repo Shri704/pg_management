@@ -302,8 +302,8 @@ export const StudentCheckinPage: React.FC = () => {
       setFormError('Please enter a valid 10-digit mobile number.');
       return;
     }
-    if (!residentPassword.trim() || residentPassword.trim().length < 4) {
-      setFormError('Please create a Resident Portal Password (minimum 4 characters).');
+    if (!residentPassword.trim() || residentPassword.trim().length < 6) {
+      setFormError('Please create a Resident Portal Password (minimum 6 characters).');
       return;
     }
     if (!photoFile) {
@@ -851,10 +851,10 @@ export const StudentCheckinPage: React.FC = () => {
                 <input
                   type="password"
                   required
-                  minLength={4}
+                  minLength={6}
                   value={residentPassword}
                   onChange={(e) => setResidentPassword(e.target.value)}
-                  placeholder="Create a password (min 4 characters)"
+                  placeholder="Create a password (min 6 characters)"
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 />
                 <p className="text-[11px] text-slate-400 mt-1">

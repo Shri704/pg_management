@@ -112,6 +112,16 @@ export class AuthController {
     }
   }
 
+  static async resetResidentPassword(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<any> {
+    try {
+      const { phone, new_password } = req.body || {};
+      const result = await AuthService.resetResidentPassword(phone, new_password);
+      return ApiResponseHelper.success(res, result, result.message);
+    } catch (err) {
+      next(err);
+    }
+  }
+
   static async linkStudentProfile(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<any> {
     try {
       const { phone, full_name } = req.body;

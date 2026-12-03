@@ -35,6 +35,12 @@ const linkStudentSchema = z.object({
 authRouter.post('/register-owner', validateBody(registerOwnerSchema), AuthController.registerOwner);
 authRouter.post('/register-student', validateBody(registerStudentSchema), AuthController.registerStudent);
 authRouter.post('/login', validateBody(loginSchema), AuthController.login);
+authRouter.post(
+  '/reset-resident-password',
+  authMiddleware,
+  requireRole('owner', 'super_admin'),
+  AuthController.resetResidentPassword
+);
 authRouter.post('/link-student', authMiddleware, validateBody(linkStudentSchema), AuthController.linkStudentProfile);
 authRouter.get('/me', authMiddleware, AuthController.getMe);
 

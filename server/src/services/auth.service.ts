@@ -766,6 +766,68 @@ export class AuthService {
     return { activated: true, phone: cleanPhone };
   }
 
+  /**
+   * Owner/Admin: Reset a resident's login password (min 6 chars) in both memory & Supabase Auth
+   */
+  static async resetResidentPassword(phone: string, newPassword: string) {
+    const cleanPhone = this.normalizePhone(phone);
+    if (!cleanPhone || cleanPhone.length < 10) {
+      throw new Error('Valid 10-digit mobile number is required.');
+    }
+    if (!newPassword || newPassword.trim().length < 6) {
+      throw new Error('Password must be at least 6 characters.');
+    }
+    const cleanPass = newPassword.trim();
+
+    const existing = userRegistry.get(cleanPhone);
+    if (existing) {
+      existing.password = cleanPass;
+      existing.status = 'active';
+      userRegistry.set(cleanPhone, existing);
+    }
+
+    if (isSupabaseConfigured) {
+      const email = `${cleanPhone}@pgsystem.local`;
+      const sbUsers = await this.getCachedSupabaseUsers();
+      const existingSb = sbUsers.find(
+        (u) => u.email?.toLowerCase() === email.toLowerCase() || u.user_metadata?.phone === cleanPhone
+      );
+      if (existingSb) {
+        const { error } = await supabaseAdmin.auth.admin.updateUserById(existingSb.id, {
+          password: cleanPass,
+          email_confirm: true,
+          user_metadata: {
+            ...existingSb.user_metadata,
+            phone: cleanPhone,
+            role: existingSb.user_metadata?.role || 'tenant',
+            status: 'active',
+          },
+        });
+        if (error) {
+          throw new Error(error.message || 'Could not update password in auth store.');
+        }
+      } else {
+        const { error } = await supabaseAdmin.auth.admin.createUser({
+          email,
+          password: cleanPass,
+          email_confirm: true,
+          user_metadata: {
+            full_name: existing?.full_name || 'Resident',
+            phone: cleanPhone,
+            role: 'tenant',
+            status: 'active',
+          },
+        });
+        if (error) {
+          throw new Error(error.message || 'Could not create resident auth account.');
+        }
+      }
+      this.invalidateSupabaseUsersCache();
+    }
+
+    return { success: true, phone: cleanPhone, message: `Password updated for +91 ${cleanPhone}. Resident can sign in now.` };
+  }
+
   static async linkStudentProfile(userId: string, phone: string, fullName: string) {
     return { success: true, message: 'Profile linked locally' };
   }
