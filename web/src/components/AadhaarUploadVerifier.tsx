@@ -1,6 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
-  Upload,
+  Camera,
   ShieldCheck,
   ShieldAlert,
   AlertTriangle,
@@ -11,6 +12,7 @@ import {
   RefreshCw,
   Loader2,
   Lock,
+  X,
 } from 'lucide-react';
 import { API_BASE_URL } from '../lib/api';
 
@@ -67,16 +69,31 @@ export const AadhaarUploadVerifier: React.FC<AadhaarUploadVerifierProps> = ({
   title = 'Aadhaar Verification (UIDAI Digital Signature / Secure QR)',
   compact = false,
 }) => {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const pdfInputRef = useRef<HTMLInputElement>(null);
+  const cameraFallbackInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [step, setStep] = useState<'idle' | 'validating' | 'extracting' | 'verifying' | 'done'>('idle');
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AadhaarVerificationResult | null>(initialResult);
+  const [showCameraModal, setShowCameraModal] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const stopCameraStream = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+  };
 
+  useEffect(() => {
+    return () => stopCameraStream();
+  }, []);
+
+  const verifyFile = async (file: File) => {
     setError(null);
     setResult(null);
 
@@ -126,9 +143,84 @@ export const AadhaarUploadVerifier: React.FC<AadhaarUploadVerifierProps> = ({
     } catch (err: any) {
       setStep('idle');
       setError(err?.message || 'Network error while verifying Aadhaar. Please check your connection.');
-    } finally {
-      if (inputRef.current) inputRef.current.value = '';
     }
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    await verifyFile(file);
+  };
+
+  const openLiveCamera = async () => {
+    setCameraError(null);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      // Fallback to native mobile camera picker if WebRTC camera API isn't available
+      cameraFallbackInputRef.current?.click();
+      return;
+    }
+
+    try {
+      setShowCameraModal(true);
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+        },
+        audio: false,
+      });
+      streamRef.current = stream;
+      window.setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(() => {});
+        }
+      }, 60);
+    } catch {
+      stopCameraStream();
+      setShowCameraModal(false);
+      // Graceful fallback to native camera capture input
+      cameraFallbackInputRef.current?.click();
+    }
+  };
+
+  const closeLiveCamera = () => {
+    stopCameraStream();
+    setShowCameraModal(false);
+    setCameraError(null);
+  };
+
+  const captureFromCamera = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      setCameraError('Camera is still focusing. Please wait a second and tap Capture again.');
+      return;
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          setCameraError('Could not capture photo. Please try again.');
+          return;
+        }
+        const capturedFile = new File([blob], `aadhaar-camera-${Date.now()}.jpg`, {
+          type: 'image/jpeg',
+        });
+        closeLiveCamera();
+        void verifyFile(capturedFile);
+      },
+      'image/jpeg',
+      0.94
+    );
   };
 
   const isBusy = step === 'validating' || step === 'extracting' || step === 'verifying';
@@ -153,44 +245,95 @@ export const AadhaarUploadVerifier: React.FC<AadhaarUploadVerifierProps> = ({
         {result && (
           <button
             type="button"
-            onClick={() => inputRef.current?.click()}
+            onClick={() => {
+              setResult(null);
+              setError(null);
+              setStep('idle');
+            }}
             disabled={isBusy}
             className="px-2.5 py-1.5 rounded-xl bg-[#5C3311] border border-[#D1A450]/45 text-[11px] font-bold text-[#F2D7A4] hover:text-[#FFF5E1] flex items-center gap-1 shrink-0"
           >
             <RefreshCw className="w-3 h-3" />
-            <span>Re-upload</span>
+            <span>Change</span>
           </button>
         )}
       </div>
 
-      {/* Hidden File Input */}
+      {/* Hidden File Inputs: Image, PDF, and Native Camera Fallback */}
       <input
-        ref={inputRef}
+        ref={imageInputRef}
         type="file"
-        accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+        accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+        onChange={handleFileChange}
+        className="hidden"
+      />
+      <input
+        ref={pdfInputRef}
+        type="file"
+        accept=".pdf,application/pdf"
+        onChange={handleFileChange}
+        className="hidden"
+      />
+      <input
+        ref={cameraFallbackInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
         onChange={handleFileChange}
         className="hidden"
       />
 
-      {/* Upload Dropzone */}
+      {/* 3-Option Upload Bar: Live Camera / Image / e-Aadhaar PDF */}
       {!result && !isBusy && (
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          className="w-full p-4 rounded-2xl border-2 border-dashed border-[#D1A450]/55 hover:border-[#F2D7A4] bg-[#5C3311]/35 hover:bg-[#5C3311]/55 transition flex flex-col items-center justify-center gap-2 text-center"
-        >
-          <div className="w-10 h-10 rounded-xl bg-[#2E1A05] border border-[#D1A450]/50 text-[#D1A450] flex items-center justify-center">
-            <Upload className="w-5 h-5" />
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={openLiveCamera}
+              className="p-3 rounded-2xl border border-[#D1A450]/55 hover:border-[#F2D7A4] bg-[#5C3311]/45 hover:bg-[#5C3311]/70 transition flex flex-col items-center justify-center gap-1.5 text-center active:scale-[0.98]"
+            >
+              <div className="w-9 h-9 rounded-xl bg-[#2E1A05] border border-[#D1A450]/50 text-[#D1A450] flex items-center justify-center">
+                <Camera className="w-4 h-4" />
+              </div>
+              <span className="text-[11px] font-extrabold text-[#FFF5E1] leading-tight">
+                Live Camera
+              </span>
+              <span className="text-[9px] text-[#F2D7A4]/80">Scan Aadhaar</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => imageInputRef.current?.click()}
+              className="p-3 rounded-2xl border border-[#D1A450]/55 hover:border-[#F2D7A4] bg-[#5C3311]/45 hover:bg-[#5C3311]/70 transition flex flex-col items-center justify-center gap-1.5 text-center active:scale-[0.98]"
+            >
+              <div className="w-9 h-9 rounded-xl bg-[#2E1A05] border border-[#D1A450]/50 text-[#D1A450] flex items-center justify-center">
+                <ImageIcon className="w-4 h-4" />
+              </div>
+              <span className="text-[11px] font-extrabold text-[#FFF5E1] leading-tight">
+                Upload Image
+              </span>
+              <span className="text-[9px] text-[#F2D7A4]/80">JPG / PNG</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => pdfInputRef.current?.click()}
+              className="p-3 rounded-2xl border border-[#D1A450]/55 hover:border-[#F2D7A4] bg-[#5C3311]/45 hover:bg-[#5C3311]/70 transition flex flex-col items-center justify-center gap-1.5 text-center active:scale-[0.98]"
+            >
+              <div className="w-9 h-9 rounded-xl bg-[#2E1A05] border border-[#D1A450]/50 text-[#D1A450] flex items-center justify-center">
+                <FileText className="w-4 h-4" />
+              </div>
+              <span className="text-[11px] font-extrabold text-[#FFF5E1] leading-tight">
+                Upload PDF
+              </span>
+              <span className="text-[9px] text-[#F2D7A4]/80">e-Aadhaar</span>
+            </button>
           </div>
-          <div>
-            <p className="text-xs font-extrabold text-[#FFF5E1]">
-              Tap to Upload Aadhaar (JPG, PNG, or PDF)
-            </p>
-            <p className="text-[10px] text-[#F2D7A4]/80 mt-0.5">
-              Offline UIDAI cryptographic verification • Full 12-digit number is never stored
-            </p>
-          </div>
-        </button>
+
+          <p className="text-[10px] text-center text-[#F2D7A4]/80">
+            Offline UIDAI cryptographic verification • Max 5 MB • Full 12-digit number is never stored
+          </p>
+        </div>
       )}
 
       {/* Live Multi-Step Verification Progress */}
@@ -411,6 +554,68 @@ export const AadhaarUploadVerifier: React.FC<AadhaarUploadVerifierProps> = ({
           )}
         </div>
       )}
+
+      {/* Live Camera Capture Modal (Portaled above all headers/navbars) */}
+      {showCameraModal &&
+        createPortal(
+          <div className="fixed inset-0 z-[9995] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+            <div className="bg-gradient-to-b from-[#5C3311] to-[#2E1A05] rounded-3xl p-4 sm:p-5 max-w-md w-full border border-[#D1A450]/55 shadow-2xl space-y-3 text-[#FFF5E1]">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-black flex items-center gap-1.5">
+                    <Camera className="w-4 h-4 text-[#D1A450]" />
+                    <span>Capture Aadhaar Card</span>
+                  </h3>
+                  <p className="text-[11px] text-[#F2D7A4]">
+                    Hold the Aadhaar Secure QR clearly inside the frame
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeLiveCamera}
+                  className="p-1.5 rounded-xl bg-[#2E1A05]/80 text-[#F2D7A4] hover:text-[#FFF5E1] border border-[#A66B2E]/40"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="relative rounded-2xl overflow-hidden bg-black aspect-[4/3] border border-[#D1A450]/45">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="w-full h-full object-cover"
+                />
+                {/* Aadhaar Alignment Frame */}
+                <div className="pointer-events-none absolute inset-4 rounded-xl border-2 border-dashed border-[#F2D7A4]/80" />
+              </div>
+
+              {cameraError && (
+                <p className="text-xs font-bold text-rose-300 text-center">{cameraError}</p>
+              )}
+
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={closeLiveCamera}
+                  className="flex-1 py-2.5 rounded-xl bg-[#2E1A05] border border-[#A66B2E]/50 text-xs font-bold text-[#F2D7A4]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={captureFromCamera}
+                  className="flex-[2] py-2.5 rounded-xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] text-xs font-black shadow-lg flex items-center justify-center gap-1.5"
+                >
+                  <Camera className="w-4 h-4" />
+                  <span>Capture &amp; Verify</span>
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };
