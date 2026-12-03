@@ -8,6 +8,7 @@ import {
   ComplaintRecord,
   NotificationType,
 } from '../../services/pgData.service';
+import { ownerOpsService } from '../../services/ownerOps.service';
 import { formatCurrency } from '../../lib/utils';
 import bannerLounge from '../../assets/banner-lounge.jpg';
 import {
@@ -82,7 +83,20 @@ export const OwnerDashboardPage: React.FC = () => {
   const availableBeds = totalBeds - occupiedBeds;
   const occupancyRate = totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 0;
   const activeTenants = residents.length;
-  const totalCollected = residents.reduce((acc, res) => acc + res.monthly_rent, 0);
+  const paidResidents = residents.filter((r) => pgDataService.isPaidForCurrentMonth(r));
+  const totalCollected = paidResidents.reduce((acc, res) => acc + res.monthly_rent, 0);
+  const pendingRent = residents
+    .filter((r) => !pgDataService.isPaidForCurrentMonth(r))
+    .reduce((acc, res) => acc + res.monthly_rent, 0);
+  const pgProperties = ownerOpsService.getProperties(currentUser?.orgName, currentUser?.phone);
+  const allExpenses = ownerOpsService.getExpenses();
+  const totalExpenses = allExpenses.reduce((acc, e) => acc + Number(e.amount || 0), 0);
+  const estProfit = totalCollected - totalExpenses;
+  const openComplaints = complaints.filter((c) => c.status !== 'Resolved').length;
+  const paidPercent =
+    totalCollected + pendingRent > 0
+      ? Math.round((totalCollected / (totalCollected + pendingRent)) * 100)
+      : 0;
 
   return (
     <div className="space-y-5 max-w-7xl mx-auto animate-fade-up">
@@ -123,6 +137,93 @@ export const OwnerDashboardPage: React.FC = () => {
               <FileCheck2 className="w-4 h-4 text-[#D1A450]" />
               <span>Check-in Requests</span>
             </Link>
+            <Link
+              to="/owner/operations"
+              className="px-4 py-2.5 rounded-xl bg-[#2E1A05]/80 hover:bg-[#5C3311] border border-[#D1A450]/45 text-[#F2D7A4] font-bold text-xs transition flex items-center gap-2"
+            >
+              <Building2 className="w-4 h-4 text-[#D1A450]" />
+              <span>PG Operations</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Business Financial Summary & Analytics Bar */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Link to="/owner/operations?tab=properties" className="gform-card p-4 hover:border-[#D1A450] transition">
+          <span className="text-[10px] font-bold uppercase text-[#D1A450]">PG Properties</span>
+          <p className="text-xl font-black text-[#FFF5E1] mt-1">{pgProperties.length}</p>
+          <span className="text-[11px] text-[#F2D7A4]">{rooms.length} rooms • UPI QR ready</span>
+        </Link>
+        <Link to="/owner/tenants" className="gform-card p-4 hover:border-[#D1A450] transition">
+          <span className="text-[10px] font-bold uppercase text-amber-300">Pending Rent</span>
+          <p className="text-xl font-black text-amber-300 mt-1">{formatCurrency(pendingRent)}</p>
+          <span className="text-[11px] text-[#F2D7A4]">{paidPercent}% rent collected</span>
+        </Link>
+        <Link to="/owner/operations?tab=expenses" className="gform-card p-4 hover:border-[#D1A450] transition">
+          <span className="text-[10px] font-bold uppercase text-rose-300">Monthly Expenses</span>
+          <p className="text-xl font-black text-rose-300 mt-1">{formatCurrency(totalExpenses)}</p>
+          <span className="text-[11px] text-[#F2D7A4]">{allExpenses.length} recorded bills</span>
+        </Link>
+        <Link to="/owner/operations?tab=reports" className="gform-card p-4 hover:border-[#D1A450] transition">
+          <span className="text-[10px] font-bold uppercase text-emerald-300">Est. Monthly Profit</span>
+          <p className="text-xl font-black text-emerald-300 mt-1">{formatCurrency(estProfit)}</p>
+          <span className="text-[11px] text-[#F2D7A4]">{openComplaints} open complaints</span>
+        </Link>
+      </div>
+
+      {/* Visual Revenue vs Expense & Occupancy Analytics Charts */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="gform-card p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-black uppercase tracking-wider text-[#D1A450]">
+              Paid vs Pending &amp; Expenses
+            </h3>
+            <Link to="/owner/operations?tab=reports" className="text-[11px] font-bold text-[#F2D7A4] hover:text-white">
+              Full Report →
+            </Link>
+          </div>
+          {[
+            { label: 'Rent Collected', val: totalCollected, max: Math.max(totalCollected + pendingRent, totalExpenses, 1), color: 'bg-emerald-400' },
+            { label: 'Pending Rent', val: pendingRent, max: Math.max(totalCollected + pendingRent, totalExpenses, 1), color: 'bg-amber-400' },
+            { label: 'Total Expenses', val: totalExpenses, max: Math.max(totalCollected + pendingRent, totalExpenses, 1), color: 'bg-rose-400' },
+          ].map((bar) => (
+            <div key={bar.label} className="space-y-1">
+              <div className="flex justify-between text-[11px]">
+                <span className="text-[#F2D7A4] font-semibold">{bar.label}</span>
+                <span className="text-[#FFF5E1] font-black">{formatCurrency(bar.val)}</span>
+              </div>
+              <div className="w-full h-2 rounded-full bg-[#2E1A05] overflow-hidden">
+                <div
+                  className={`h-full rounded-full ${bar.color} transition-all duration-500`}
+                  style={{ width: `${Math.min(100, Math.round((bar.val / bar.max) * 100))}%` }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="gform-card p-5 space-y-3">
+          <h3 className="text-xs font-black uppercase tracking-wider text-[#D1A450]">
+            Operations Quick Modules
+          </h3>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            {[
+              { label: 'PGs & UPI', to: '/owner/operations?tab=properties' },
+              { label: 'Expenses', to: '/owner/operations?tab=expenses' },
+              { label: 'Staff & RBAC', to: '/owner/operations?tab=staff' },
+              { label: 'Mess Menu', to: '/owner/operations?tab=mess' },
+              { label: 'Visitors/Leave', to: '/owner/operations?tab=visitors' },
+              { label: 'Excel/PDF', to: '/owner/operations?tab=reports' },
+            ].map((m) => (
+              <Link
+                key={m.label}
+                to={m.to}
+                className="py-2.5 px-2 rounded-xl bg-[#2E1A05]/80 hover:bg-[#5C3311] border border-[#A66B2E]/45 hover:border-[#D1A450] text-[11px] font-bold text-[#FFF5E1] transition"
+              >
+                {m.label}
+              </Link>
+            ))}
           </div>
         </div>
       </div>

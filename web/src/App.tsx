@@ -60,6 +60,9 @@ const PoliceVerificationPage = lazy(() =>
 const OwnerProfilePage = lazy(() =>
   import('./pages/owner/OwnerProfilePage').then((m) => ({ default: m.OwnerProfilePage }))
 );
+const OwnerOperationsPage = lazy(() =>
+  import('./pages/owner/OwnerOperationsPage').then((m) => ({ default: m.OwnerOperationsPage }))
+);
 
 // Lightweight instant page loader fallback
 const PageLoader: React.FC = () => (
@@ -124,6 +127,14 @@ export const App: React.FC = () => {
                 <Route path="tenants" element={<OwnerTenantsPage />} />
                 <Route path="police-verification" element={<PoliceVerificationPage />} />
                 <Route path="profile" element={<OwnerProfilePage />} />
+                <Route path="operations" element={<OwnerOperationsPage />} />
+                <Route path="expenses" element={<OwnerOperationsPage initialTab="expenses" />} />
+                <Route path="staff" element={<OwnerOperationsPage initialTab="staff" />} />
+                <Route path="mess" element={<OwnerOperationsPage initialTab="mess" />} />
+                <Route path="visitors" element={<OwnerOperationsPage initialTab="visitors" />} />
+                <Route path="leaves" element={<OwnerOperationsPage initialTab="visitors" />} />
+                <Route path="reports" element={<OwnerOperationsPage initialTab="reports" />} />
+                <Route path="upi" element={<OwnerOperationsPage initialTab="properties" />} />
               </Route>
 
               {/* Direct Owner Shortcuts */}

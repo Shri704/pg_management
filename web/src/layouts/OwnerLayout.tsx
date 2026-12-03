@@ -10,6 +10,7 @@ import {
   FileCheck2,
   ShieldCheck,
   UserCircle2,
+  Briefcase,
 } from 'lucide-react';
 
 export const OwnerLayout: React.FC = () => {
@@ -28,6 +29,7 @@ export const OwnerLayout: React.FC = () => {
     { label: 'Resident Check-ins', shortLabel: 'Check-ins', to: '/owner/checkins', icon: FileCheck2 },
     { label: 'Residents & Rent', shortLabel: 'Residents', to: '/owner/tenants', icon: Users },
     { label: 'Wall QR Posters', shortLabel: 'Wall QR', to: '/owner/qr-poster', icon: QrCode },
+    { label: 'PG Operations', shortLabel: 'Ops', to: '/owner/operations', icon: Briefcase },
     { label: 'Police Verification', shortLabel: 'Police', to: '/owner/police-verification', icon: ShieldCheck },
   ];
 
