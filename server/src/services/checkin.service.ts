@@ -105,6 +105,7 @@ export class CheckinService {
     emergency_contact_phone?: string;
     emergency_contact_relation?: string;
     permanent_address?: string;
+    password?: string;
     notes?: string;
   }) {
     // Resolve organization ID cleanly even after a server restart
@@ -146,25 +147,26 @@ export class CheckinService {
     // Store in local registry
     checkinRegistry.set(checkinId, checkinRecord);
 
-    // Create resident user account in pending_approval state (activated once PG Owner approves & allots bed)
-    try {
-      const studentPass = (payload as any).password || 'Student@123';
-      await AuthService.registerStudent(
-        payload.phone,
-        studentPass,
-        payload.full_name,
-        payload.property_id,
-        'pending_approval'
-      );
-    } catch (_autoRegErr) {
-      // User update note
+    // Create/update resident user account with the EXACT password the resident entered (min 6 chars)
+    const studentPass = (payload.password || '').trim();
+    if (studentPass.length < 6) {
+      throw new Error('Please enter a Resident Portal Password of at least 6 characters.');
     }
 
-    // Save to Supabase if configured and table exists
+    await AuthService.registerStudent(
+      payload.phone,
+      studentPass,
+      payload.full_name,
+      payload.property_id,
+      'pending_approval'
+    );
+
+    // Save to Supabase if configured and table exists (strip password so it's only in Auth)
     if (isSupabaseConfigured) {
       try {
+        const { password: _omitPassword, ...checkinFields } = payload;
         await supabaseAdmin.from('student_checkins').insert({
-          ...payload,
+          ...checkinFields,
           org_id: orgId,
           status: 'pending',
         });
