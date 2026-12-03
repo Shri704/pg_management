@@ -1,6 +1,7 @@
 import { supabaseAdmin, isSupabaseConfigured } from '../config/supabase.js';
 import { propertyRegistry, checkinRegistry, StudentCheckinRecord, CheckinFormConfig } from './property.registry.js';
 import { AuthService } from './auth.service.js';
+import { NotificationService } from './notification.service.js';
 
 export class CheckinService {
   /**
@@ -106,8 +107,10 @@ export class CheckinService {
     permanent_address?: string;
     notes?: string;
   }) {
-    // Resolve organization ID
-    let orgId = 'org-demo-1';
+    // Resolve organization ID cleanly even after a server restart
+    let orgId = payload.property_id?.startsWith('prop-')
+      ? `org-${payload.property_id.replace('prop-', '')}`
+      : 'org-demo-1';
     const localProp = propertyRegistry.get(payload.property_id);
     if (localProp) {
       orgId = localProp.org_id;
@@ -143,12 +146,18 @@ export class CheckinService {
     // Store in local registry
     checkinRegistry.set(checkinId, checkinRecord);
 
-    // Auto-create resident user account so the student can sign in at /login with their phone + password
+    // Create resident user account in pending_approval state (activated once PG Owner approves & allots bed)
     try {
       const studentPass = (payload as any).password || 'Student@123';
-      await AuthService.registerStudent(payload.phone, studentPass, payload.full_name, payload.property_id);
+      await AuthService.registerStudent(
+        payload.phone,
+        studentPass,
+        payload.full_name,
+        payload.property_id,
+        'pending_approval'
+      );
     } catch (_autoRegErr) {
-      // User might already be registered
+      // User update note
     }
 
     // Save to Supabase if configured and table exists
@@ -189,17 +198,57 @@ export class CheckinService {
   }
 
   /**
-   * Admit student and assign room/bed
+   * Admit resident, assign room/bed, and activate their Resident Portal login
    */
-  static async admitStudent(checkinId: string, bedId?: string, monthlyRent?: number, deposit?: number) {
+  static async admitStudent(
+    checkinId: string,
+    bedId?: string,
+    monthlyRent?: number,
+    deposit?: number,
+    extra?: { room_number?: string; bed_label?: string; phone?: string; full_name?: string; orgName?: string }
+  ) {
     const record = checkinRegistry.get(checkinId);
+    const residentPhone = record?.phone || extra?.phone || '';
+    const residentName = record?.full_name || extra?.full_name || 'Resident';
+    const propertyId = record?.property_id;
+
     if (record) {
       record.status = 'approved';
+      (record as any).assigned_room = extra?.room_number ? `Room ${extra.room_number}` : undefined;
+      (record as any).assigned_bed = extra?.bed_label || bedId;
     }
-    return { success: true, message: 'Student admitted and tenant profile created' };
+
+    // Activate resident account so they can immediately log in at /login with their mobile + password
+    if (residentPhone) {
+      await AuthService.activateResident(residentPhone, residentName, propertyId, extra?.orgName);
+
+      // Notify resident that their admission is approved and bed is allotted
+      NotificationService.create({
+        type: 'notice',
+        title: 'Admission Approved & Bed Allotted!',
+        message: `Welcome ${residentName}! You have been allotted Room ${extra?.room_number || ''} (${extra?.bed_label || bedId || 'Bed'}). You can now sign in to your Resident Portal.`,
+        target_phone: residentPhone,
+      });
+    }
+
+    return {
+      success: true,
+      checkin_id: checkinId,
+      status: 'approved',
+      resident_activated: Boolean(residentPhone),
+      monthly_rent: monthlyRent,
+      deposit,
+      message: `Admitted ${residentName} and activated their Resident Portal login.`,
+    };
   }
 
   static async admit(checkinId: string, orgId: string, payload: any) {
-    return this.admitStudent(checkinId, payload?.bed_id, payload?.monthly_rent, payload?.deposit);
+    return this.admitStudent(checkinId, payload?.bed_id, payload?.monthly_rent, payload?.deposit, {
+      room_number: payload?.room_number,
+      bed_label: payload?.bed_label,
+      phone: payload?.phone,
+      full_name: payload?.full_name,
+      orgName: payload?.org_name || orgId,
+    });
   }
 }

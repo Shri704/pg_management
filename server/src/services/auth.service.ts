@@ -112,10 +112,12 @@ export class AuthService {
     // 2. Check in-memory registered users (Owners / Students)
     const localUser = userRegistry.get(cleanPhone);
     if (localUser && localUser.password === password) {
-      // Check if PG Owner registration is pending approval by Super Admin
-      if (localUser.role === 'owner' && localUser.status === 'pending_approval') {
+      // Check if PG Owner or Resident registration is pending approval
+      if (localUser.status === 'pending_approval') {
         throw new Error(
-          'Your PG registration is currently PENDING APPROVAL by the Super Admin. You will be granted dashboard access once approved.'
+          localUser.role === 'owner'
+            ? 'Your PG registration is currently PENDING APPROVAL by the Super Admin. You will be granted dashboard access once approved.'
+            : 'Your check-in request is PENDING APPROVAL by the PG Owner. You can sign in as soon as your bed is allotted.'
         );
       }
 
@@ -182,9 +184,11 @@ export class AuthService {
         const status = (metadata.status as UserStatus) || 'active';
         const propertyId = metadata.property_id || `prop-${cleanPhone}`;
 
-        if (role === 'owner' && status === 'pending_approval') {
+        if (status === 'pending_approval') {
           throw new Error(
-            'Your PG registration is currently PENDING APPROVAL by the Super Admin. You will be granted dashboard access once approved.'
+            role === 'owner'
+              ? 'Your PG registration is currently PENDING APPROVAL by the Super Admin. You will be granted dashboard access once approved.'
+              : 'Your check-in request is PENDING APPROVAL by the PG Owner. You can sign in as soon as your bed is allotted.'
           );
         }
 
@@ -612,16 +616,19 @@ export class AuthService {
   }
 
   /**
-   * Register a Student / Resident account (called during Wall QR Check-in)
+   * Register / upsert a Student / Resident account (called during Wall QR Check-in)
+   * Starts as 'pending_approval' until the PG Owner clicks Approve & Assign Bed.
    */
-  static async registerStudent(phone: string, password: string, fullName: string, propertyId?: string) {
+  static async registerStudent(
+    phone: string,
+    password: string,
+    fullName: string,
+    propertyId?: string,
+    initialStatus: UserStatus = 'pending_approval'
+  ) {
     const cleanPhone = this.normalizePhone(phone);
-
-    if (userRegistry.has(cleanPhone)) {
-      throw new Error('An account with this phone number already exists.');
-    }
-
-    let userId = `resident-${Date.now()}`;
+    const existing = userRegistry.get(cleanPhone);
+    let userId = existing?.id || `resident-${Date.now()}`;
 
     const newStudent: StoredUser = {
       id: userId,
@@ -631,33 +638,58 @@ export class AuthService {
       role: 'tenant',
       orgId: propertyId,
       propertyId,
-      status: 'active',
-      created_at: new Date().toISOString(),
+      status: existing?.status === 'active' ? 'active' : initialStatus,
+      created_at: existing?.created_at || new Date().toISOString(),
     };
     userRegistry.set(cleanPhone, newStudent);
 
-    // Also persist resident to Supabase Auth (confirmed) so re-login works across server restarts
+    // Also persist / update resident in Supabase Auth (confirmed) so login works across server restarts
     if (isSupabaseConfigured) {
       try {
         const email = `${cleanPhone}@pgsystem.local`;
-        const { data: created } = await supabaseAdmin.auth.admin.createUser({
-          email,
-          password,
-          email_confirm: true,
-          user_metadata: {
-            full_name: fullName.trim(),
-            phone: cleanPhone,
-            role: 'tenant',
-            org_id: propertyId,
-            property_id: propertyId,
-            status: 'active',
-          },
-        });
-        if (created?.user?.id) {
-          userId = created.user.id;
+        const sbUsers = await this.getCachedSupabaseUsers();
+        const existingSb = sbUsers.find(
+          (u) => u.email?.toLowerCase() === email.toLowerCase() || u.user_metadata?.phone === cleanPhone
+        );
+
+        if (existingSb) {
+          userId = existingSb.id;
           newStudent.id = userId;
           userRegistry.set(cleanPhone, newStudent);
+          await supabaseAdmin.auth.admin.updateUserById(existingSb.id, {
+            password,
+            email_confirm: true,
+            user_metadata: {
+              ...existingSb.user_metadata,
+              full_name: fullName.trim(),
+              phone: cleanPhone,
+              role: 'tenant',
+              org_id: propertyId,
+              property_id: propertyId,
+              status: newStudent.status,
+            },
+          });
+        } else {
+          const { data: created } = await supabaseAdmin.auth.admin.createUser({
+            email,
+            password,
+            email_confirm: true,
+            user_metadata: {
+              full_name: fullName.trim(),
+              phone: cleanPhone,
+              role: 'tenant',
+              org_id: propertyId,
+              property_id: propertyId,
+              status: newStudent.status,
+            },
+          });
+          if (created?.user?.id) {
+            userId = created.user.id;
+            newStudent.id = userId;
+            userRegistry.set(cleanPhone, newStudent);
+          }
         }
+        this.invalidateSupabaseUsersCache();
       } catch (sbErr) {
         console.warn('Supabase resident sync warning:', sbErr);
       }
@@ -684,8 +716,54 @@ export class AuthService {
         full_name: fullName.trim(),
         role: 'tenant',
         propertyId,
+        status: newStudent.status,
       },
     };
+  }
+
+  /**
+   * Activate a Resident account when PG Owner clicks Approve & Assign Bed
+   */
+  static async activateResident(phone: string, fullName?: string, propertyId?: string, orgName?: string) {
+    const cleanPhone = this.normalizePhone(phone);
+    if (!cleanPhone) return { activated: false };
+
+    const existing = userRegistry.get(cleanPhone);
+    if (existing) {
+      existing.status = 'active';
+      if (orgName) existing.orgName = orgName;
+      if (propertyId) existing.propertyId = propertyId;
+      userRegistry.set(cleanPhone, existing);
+    }
+
+    if (isSupabaseConfigured) {
+      try {
+        const email = `${cleanPhone}@pgsystem.local`;
+        const sbUsers = await this.getCachedSupabaseUsers();
+        const existingSb = sbUsers.find(
+          (u) => u.email?.toLowerCase() === email.toLowerCase() || u.user_metadata?.phone === cleanPhone
+        );
+        if (existingSb) {
+          await supabaseAdmin.auth.admin.updateUserById(existingSb.id, {
+            email_confirm: true,
+            user_metadata: {
+              ...existingSb.user_metadata,
+              full_name: fullName || existingSb.user_metadata?.full_name || 'Resident',
+              phone: cleanPhone,
+              role: 'tenant',
+              org_name: orgName || existingSb.user_metadata?.org_name,
+              property_id: propertyId || existingSb.user_metadata?.property_id,
+              status: 'active',
+            },
+          });
+          this.invalidateSupabaseUsersCache();
+        }
+      } catch (sbErr) {
+        console.warn('Supabase resident activation warning:', sbErr);
+      }
+    }
+
+    return { activated: true, phone: cleanPhone };
   }
 
   static async linkStudentProfile(userId: string, phone: string, fullName: string) {

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
 import { apiRequest } from '../../lib/api';
 import { pgDataService } from '../../services/pgData.service';
 import { useAppDialog } from '../../components/AppDialog';
@@ -25,23 +26,31 @@ interface CheckinRecord {
   id: string;
   full_name: string;
   phone: string;
-  college_or_company: string;
+  college_or_company?: string;
+  purpose_details?: string;
   purpose_of_stay: string;
-  stay_duration_months: number;
-  emergency_contact: string;
+  stay_duration_months?: number;
+  emergency_contact?: string;
+  emergency_contact_name?: string;
+  emergency_contact_phone?: string;
+  permanent_address?: string;
+  id_proof_type?: any;
+  id_proof_number?: string;
+  photo_url?: string;
   created_at: string;
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'pending' | 'submitted' | 'approved' | 'rejected';
   assigned_room?: string;
   assigned_bed?: string;
 }
 
 export const StudentCheckinsPage: React.FC = () => {
-  const { showConfirm } = useAppDialog();
+  const { showConfirm, showAlert } = useAppDialog();
   const [checkins, setCheckins] = useState<CheckinRecord[]>([]);
 
   const [selectedCheckin, setSelectedCheckin] = useState<CheckinRecord | null>(null);
   const [vacantBeds, setVacantBeds] = useState<ReturnType<typeof pgDataService.getVacantBeds>>([]);
   const [selectedBedKey, setSelectedBedKey] = useState('');
+  const [admitting, setAdmitting] = useState(false);
   const [successToast, setSuccessToast] = useState('');
 
   useEffect(() => {
@@ -50,11 +59,9 @@ export const StudentCheckinsPage: React.FC = () => {
       try {
         const live = await apiRequest<CheckinRecord[]>('/checkin');
         if (live && live.length > 0) {
-          setCheckins((prev) => {
-            const existingIds = new Set(prev.map((c) => c.id));
-            const newUnique = live.filter((c) => !existingIds.has(c.id));
-            return [...newUnique, ...prev];
-          });
+          setCheckins(live);
+          const pendingCount = live.filter((c) => c.status === 'pending' || c.status === 'submitted').length;
+          localStorage.setItem('pg_owner_pending_checkins_count', String(pendingCount));
         }
       } catch (err) {
         console.warn('Could not load remote checkins:', err);
@@ -68,6 +75,8 @@ export const StudentCheckinsPage: React.FC = () => {
     setVacantBeds(available);
     if (available.length > 0) {
       setSelectedBedKey(`${available[0].roomId}___${available[0].bedId}`);
+    } else {
+      setSelectedBedKey('');
     }
   };
 
@@ -76,38 +85,84 @@ export const StudentCheckinsPage: React.FC = () => {
     loadVacantBeds();
   };
 
-  const confirmAdmission = () => {
+  const confirmAdmission = async () => {
     if (!selectedCheckin) return;
 
     const chosen = vacantBeds.find(
       (b) => `${b.roomId}___${b.bedId}` === selectedBedKey
     );
 
-    const roomNum = chosen ? chosen.roomNumber : '102';
-    const bedLbl = chosen ? chosen.bedLabel : 'Bed B';
+    if (!chosen) {
+      await showAlert({
+        title: 'No Vacant Bed Selected',
+        message: 'Please add a room in Rooms & Beds first so you can allot a vacant bed to this resident.',
+        variant: 'warning',
+      });
+      return;
+    }
 
-    if (chosen) {
+    setAdmitting(true);
+    try {
+      // 1. Approve on backend & activate the Resident's login account
+      await apiRequest(`/checkin/${selectedCheckin.id}/admit`, {
+        method: 'POST',
+        body: JSON.stringify({
+          bed_id: chosen.bedId,
+          room_number: chosen.roomNumber,
+          bed_label: chosen.bedLabel,
+          monthly_rent: chosen.rent,
+          deposit: chosen.rent,
+          phone: selectedCheckin.phone,
+          full_name: selectedCheckin.full_name,
+        }),
+      });
+
+      // 2. Allot bed locally & add full resident profile to Residents & Police Register
       pgDataService.allotBed(chosen.roomId, chosen.bedId, {
         full_name: selectedCheckin.full_name,
         phone: selectedCheckin.phone,
-        college_or_company: selectedCheckin.college_or_company,
+        college_or_company: selectedCheckin.purpose_details || selectedCheckin.college_or_company || '',
         purpose_of_stay: selectedCheckin.purpose_of_stay,
+        permanent_address: selectedCheckin.permanent_address || '',
+        id_proof_type: selectedCheckin.id_proof_type || 'Aadhaar Card',
+        id_proof_number: selectedCheckin.id_proof_number || '',
+        photo_url: selectedCheckin.photo_url || '',
+        emergency_contact_name: selectedCheckin.emergency_contact_name || '',
+        emergency_contact_phone: selectedCheckin.emergency_contact_phone || selectedCheckin.phone,
       });
+
+      // 3. Update UI list & pending badge count immediately
+      setCheckins((prev) => {
+        const next = prev.map((c) =>
+          c.id === selectedCheckin.id
+            ? {
+                ...c,
+                status: 'approved' as const,
+                assigned_room: `Room ${chosen.roomNumber}`,
+                assigned_bed: chosen.bedLabel,
+              }
+            : c
+        );
+        const pendingCount = next.filter((c) => c.status === 'pending' || c.status === 'submitted').length;
+        localStorage.setItem('pg_owner_pending_checkins_count', String(pendingCount));
+        return next;
+      });
+
+      setSuccessToast(
+        `Approved ${selectedCheckin.full_name} → Room ${chosen.roomNumber} (${chosen.bedLabel})! Resident can now sign in with +91 ${selectedCheckin.phone}.`
+      );
+      setSelectedCheckin(null);
+      loadVacantBeds();
+      setTimeout(() => setSuccessToast(''), 5000);
+    } catch (err: any) {
+      await showAlert({
+        title: 'Approval Failed',
+        message: err?.message || 'Could not approve check-in. Please try again.',
+        variant: 'danger',
+      });
+    } finally {
+      setAdmitting(false);
     }
-
-    setCheckins((prev) =>
-      prev.map((c) =>
-        c.id === selectedCheckin.id
-          ? { ...c, status: 'approved', assigned_room: `Room ${roomNum}`, assigned_bed: bedLbl }
-          : c
-      )
-    );
-
-    setSuccessToast(
-      `Admitted ${selectedCheckin.full_name} to Room ${roomNum} (${bedLbl})! Added to Police Verification Register.`
-    );
-    setSelectedCheckin(null);
-    setTimeout(() => setSuccessToast(''), 4000);
   };
 
   const handleReject = (id: string) => {
@@ -216,7 +271,7 @@ export const StudentCheckinsPage: React.FC = () => {
                 >
                   <Trash2 size={16} />
                 </button>
-                {chk.status === 'pending' && (
+                {(chk.status === 'pending' || chk.status === 'submitted') && (
                   <>
                     <button
                       onClick={() => handleReject(chk.id)}
@@ -264,8 +319,14 @@ export const StudentCheckinsPage: React.FC = () => {
                   Select Available Room &amp; Bed Slot
                 </label>
                 {vacantBeds.length === 0 ? (
-                  <div className="p-3 bg-[#2E1A05]/80 border border-[#D1A450]/45 text-[#F2D7A4] rounded-xl text-xs">
-                    No vacant beds available currently. Please add a room in Rooms &amp; Beds or vacate an existing bed first.
+                  <div className="p-3.5 bg-[#2E1A05]/80 border border-[#D1A450]/45 text-[#F2D7A4] rounded-xl text-xs space-y-2">
+                    <p>No vacant beds available currently. Add a room first to allot a bed to this resident.</p>
+                    <Link
+                      to="/owner/properties"
+                      className="inline-block px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] font-black text-[11px]"
+                    >
+                      + Go to Rooms &amp; Beds →
+                    </Link>
                   </div>
                 ) : (
                   <select
@@ -302,10 +363,10 @@ export const StudentCheckinsPage: React.FC = () => {
               </button>
               <button
                 onClick={confirmAdmission}
-                disabled={vacantBeds.length === 0}
+                disabled={vacantBeds.length === 0 || admitting}
                 className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] hover:brightness-105 disabled:opacity-40 text-[#2E1A05] font-black text-xs shadow-lg transition"
               >
-                Allot Bed &amp; Confirm
+                {admitting ? 'Approving...' : 'Allot Bed & Confirm'}
               </button>
             </div>
           </div>

@@ -67,9 +67,15 @@ export class CheckinController {
   static async admit(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<any> {
     try {
       const { id } = req.params;
-      const { bed_id, monthly_rent, deposit } = req.body;
-      const result = await CheckinService.admitStudent(id, bed_id, monthly_rent, deposit);
-      return ApiResponseHelper.success(res, result, 'Student admitted and tenant profile created');
+      const { bed_id, monthly_rent, deposit, room_number, bed_label, phone, full_name } = req.body || {};
+      const result = await CheckinService.admitStudent(id, bed_id, monthly_rent, deposit, {
+        room_number,
+        bed_label,
+        phone,
+        full_name,
+        orgName: (req.user as any)?.orgName,
+      });
+      return ApiResponseHelper.success(res, result, 'Resident admitted and login activated');
     } catch (err) {
       next(err);
     }
