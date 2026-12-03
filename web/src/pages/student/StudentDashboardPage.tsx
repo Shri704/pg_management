@@ -696,45 +696,62 @@ export const StudentDashboardPage: React.FC = () => {
         )}
       </main>
 
-      {/* Mobile Bottom Navigation Bar — Deep Espresso Champagne Gold */}
-      <nav
-        className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#2E1A05]/98 border-t border-[#A66B2E]/40 px-2 pt-1.5 pb-2 shadow-[0_-8px_24px_rgba(0,0,0,0.45)]"
-        style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
+      {/* Floating Pill Mobile Bottom Navigation Bar (Warm Ivory Champagne Glass) */}
+      <div
+        className="md:hidden fixed bottom-3 left-4 right-4 z-30 flex justify-center pointer-events-none"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
-        <div className="grid grid-cols-3 gap-1 max-w-md mx-auto">
-          {[
-            { id: 'overview', label: 'Home', icon: Home },
-            { id: 'payments', label: 'Payments', icon: CreditCard, badge: pendingRequests.length },
-            { id: 'profile', label: 'Profile', icon: User },
-          ].map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab(item.id as any)}
-                className={`relative flex flex-col items-center justify-center py-1.5 rounded-2xl transition ${
-                  active ? 'text-[#D1A450]' : 'text-[#F2D7A4]/65 hover:text-[#FFF5E1]'
-                }`}
-              >
-                <div
-                  className={`p-1.5 rounded-xl transition ${
-                    active ? 'bg-[#D1A450]/20 text-[#D1A450]' : ''
-                  }`}
-                >
-                  <Icon size={18} />
-                </div>
-                <span className="text-[10px] font-bold mt-0.5">{item.label}</span>
-                {item.badge ? (
-                  <span className="absolute top-1 right-6 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">
-                    {item.badge}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+        <nav className="pointer-events-auto w-full max-w-xs rounded-full bg-[#FFF5E1]/95 backdrop-blur-xl border border-[#D1A450]/55 px-2.5 py-1.5 flex items-center justify-around shadow-[0_12px_34px_rgba(20,10,2,0.55),0_2px_10px_rgba(209,164,80,0.25)]">
+          <button
+            onClick={() => setActiveTab('overview')}
+            aria-label="Home"
+            className={`relative flex items-center justify-center h-11 px-5 rounded-full transition-all duration-200 ${
+              activeTab === 'overview'
+                ? 'bg-[#F2D7A4]/70 text-[#2E1A05] shadow-inner'
+                : 'text-[#2E1A05]/80 hover:text-[#2E1A05]'
+            }`}
+          >
+            <Home size={22} strokeWidth={activeTab === 'overview' ? 2.5 : 2.1} />
+          </button>
+
+          <button
+            onClick={() => setActiveTab('payments')}
+            aria-label="Payments"
+            className={`relative flex items-center justify-center h-11 px-5 rounded-full transition-all duration-200 ${
+              activeTab === 'payments'
+                ? 'bg-[#F2D7A4]/70 text-[#2E1A05] shadow-inner'
+                : 'text-[#2E1A05]/80 hover:text-[#2E1A05]'
+            }`}
+          >
+            <div className="relative">
+              <CreditCard size={22} strokeWidth={activeTab === 'payments' ? 2.5 : 2.1} />
+              {pendingRequests.length > 0 && (
+                <span className="absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[#FF3B4E] text-white text-[10px] font-black flex items-center justify-center shadow-sm">
+                  {pendingRequests.length}
+                </span>
+              )}
+            </div>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('profile')}
+            aria-label="My Profile"
+            className={`flex items-center justify-center h-11 px-3.5 rounded-full transition-all duration-200 ${
+              activeTab === 'profile' ? 'bg-[#F2D7A4]/70' : 'hover:bg-[#F2D7A4]/30'
+            }`}
+          >
+            <div
+              className={`w-8 h-8 rounded-full bg-gradient-to-br from-[#5C3311] via-[#A66B2E] to-[#D1A450] text-[#FFF5E1] font-black text-xs flex items-center justify-center shadow-sm transition ${
+                activeTab === 'profile'
+                  ? 'ring-2 ring-[#2E1A05] ring-offset-1 ring-offset-[#FFF5E1]'
+                  : 'ring-1 ring-[#A66B2E]/50'
+              }`}
+            >
+              {(resident?.full_name || currentUser?.full_name || 'R')[0].toUpperCase()}
+            </div>
+          </button>
+        </nav>
+      </div>
 
       {/* Pay Request Confirmation Modal (Portaled to document.body) */}
       {payingRequest &&

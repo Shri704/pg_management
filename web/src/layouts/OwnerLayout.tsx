@@ -153,46 +153,64 @@ export const OwnerLayout: React.FC = () => {
           </div>
         </header>
 
-        {/* Dynamic Page Outlet with bottom padding on mobile for the bottom nav */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 pb-24 md:pb-8">
+        {/* Dynamic Page Outlet with bottom padding on mobile for floating pill nav */}
+        <main className="flex-1 overflow-y-auto p-4 md:p-8 pb-28 md:pb-8">
           <Outlet />
         </main>
 
-        {/* Deep Espresso Mobile Bottom Navigation Bar */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#2E1A05]/95 border-t border-[#A66B2E]/35 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-1 flex items-center justify-around shadow-[0_-6px_24px_rgba(20,10,2,0.55)]">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  `flex flex-col items-center justify-center flex-1 py-1 px-0.5 rounded-xl transition ${
-                    isActive
-                      ? 'text-amber-300 font-bold'
-                      : 'text-blue-200/70 hover:text-white font-medium'
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <div
-                      className={`p-1.5 rounded-xl transition ${
-                        isActive ? 'bg-amber-400/20 text-amber-300 scale-105' : 'text-blue-200/75'
-                      }`}
-                    >
-                      <Icon size={18} />
-                    </div>
-                    <span className="text-[10px] mt-0.5 tracking-tight leading-none text-center truncate max-w-full">
-                      {item.shortLabel}
-                    </span>
-                  </>
-                )}
-              </NavLink>
-            );
-          })}
-        </nav>
+        {/* Floating Pill Mobile Bottom Navigation Bar (Warm Ivory Champagne Glass) */}
+        <div
+          className="md:hidden fixed bottom-3 left-3 right-3 z-50 flex justify-center pointer-events-none"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        >
+          <nav className="pointer-events-auto w-full max-w-md rounded-full bg-[#FFF5E1]/95 backdrop-blur-xl border border-[#D1A450]/55 px-2 py-1.5 flex items-center justify-between shadow-[0_12px_34px_rgba(20,10,2,0.55),0_2px_10px_rgba(209,164,80,0.25)]">
+            {navItems.slice(0, 5).map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  aria-label={item.label}
+                  title={item.label}
+                  className={({ isActive }) =>
+                    `relative flex items-center justify-center h-11 px-3.5 rounded-full transition-all duration-200 ${
+                      isActive
+                        ? 'bg-[#F2D7A4]/70 text-[#2E1A05] shadow-inner'
+                        : 'text-[#2E1A05]/80 hover:text-[#2E1A05] hover:bg-[#F2D7A4]/30'
+                    }`
+                  }
+                >
+                  {({ isActive }) => (
+                    <Icon size={22} strokeWidth={isActive ? 2.5 : 2.1} />
+                  )}
+                </NavLink>
+              );
+            })}
+
+            {/* Right Circular Profile Avatar (matches floating pill style) */}
+            <NavLink
+              to="/owner/profile"
+              aria-label="PG Profile"
+              title="PG Profile & Settings"
+              className={({ isActive }) =>
+                `flex items-center justify-center h-11 px-2.5 rounded-full transition-all duration-200 ${
+                  isActive ? 'bg-[#F2D7A4]/70' : 'hover:bg-[#F2D7A4]/30'
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <div
+                  className={`w-8 h-8 rounded-full bg-gradient-to-br from-[#5C3311] via-[#A66B2E] to-[#D1A450] text-[#FFF5E1] font-black text-xs flex items-center justify-center shadow-sm transition ${
+                    isActive ? 'ring-2 ring-[#2E1A05] ring-offset-1 ring-offset-[#FFF5E1]' : 'ring-1 ring-[#A66B2E]/50'
+                  }`}
+                >
+                  {(currentUser?.orgName || currentUser?.full_name || 'P')[0].toUpperCase()}
+                </div>
+              )}
+            </NavLink>
+          </nav>
+        </div>
       </div>
     </div>
   );
