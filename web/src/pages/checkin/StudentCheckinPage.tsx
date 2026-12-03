@@ -423,8 +423,35 @@ export const StudentCheckinPage: React.FC = () => {
         if (apiResponse && apiResponse.reference_code) {
           refCode = apiResponse.reference_code;
         }
-      } catch (_apiSubmitErr) {
-        // Fallback to direct Supabase or local ref code
+      } catch (apiSubmitErr: any) {
+        const msg = String(apiSubmitErr?.message || '');
+        // Do NOT swallow real duplicate-account or validation rejections from the server!
+        if (
+          msg.includes('already') ||
+          msg.includes('pending') ||
+          msg.includes('suspended') ||
+          msg.includes('Password') ||
+          msg.includes('password') ||
+          msg.includes('valid 10-digit')
+        ) {
+          throw apiSubmitErr;
+        }
+        // Only fall back to Supabase on genuine network/offline errors
+      }
+
+      // Sync uploaded Aadhaar document URL + UIDAI verification details to backend so PG Owner sees them cross-device
+      if (idProofType === 'aadhaar' && aadhaarVerification) {
+        apiRequest('/aadhaar/records', {
+          method: 'POST',
+          body: JSON.stringify({
+            phone: phone.trim(),
+            resident_name: fullName.trim(),
+            file_name: idProofFile?.name || 'aadhaar',
+            file_type: aadhaarVerification.fileType,
+            document_url: idProofUrl,
+            verification: aadhaarVerification,
+          }),
+        }).catch(() => {});
       }
 
       // Try Supabase directly as well if configured
@@ -1049,6 +1076,7 @@ export const StudentCheckinPage: React.FC = () => {
                 <div>
                   <AadhaarUploadVerifier
                     expectedName={fullName}
+                    phone={phone}
                     initialResult={aadhaarVerification}
                     onResult={({ file, result }) => {
                       setIdProofFile(file);

@@ -53,6 +53,7 @@ export interface AadhaarVerificationResult {
 
 interface AadhaarUploadVerifierProps {
   expectedName?: string;
+  phone?: string;
   initialResult?: AadhaarVerificationResult | null;
   onResult?: (payload: { file: File; result: AadhaarVerificationResult }) => void;
   title?: string;
@@ -64,6 +65,7 @@ const ALLOWED_EXT = /\.(jpg|jpeg|png|pdf)$/i;
 
 export const AadhaarUploadVerifier: React.FC<AadhaarUploadVerifierProps> = ({
   expectedName,
+  phone,
   initialResult = null,
   onResult,
   title = 'Aadhaar Verification (UIDAI Digital Signature / Secure QR)',
@@ -117,13 +119,21 @@ export const AadhaarUploadVerifier: React.FC<AadhaarUploadVerifierProps> = ({
       if (expectedName && expectedName.trim()) {
         formData.append('expectedName', expectedName.trim());
       }
+      if (phone && phone.trim()) {
+        formData.append('phone', phone.replace(/\D/g, '').slice(-10));
+      }
 
       // Smooth visual step transition while backend runs Express validation + QR/PDF extraction + UIDAI verify
       const t1 = window.setTimeout(() => setStep('extracting'), 350);
       const t2 = window.setTimeout(() => setStep('verifying'), 900);
 
+      const token = localStorage.getItem('auth_token');
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
       const res = await fetch(`${API_BASE_URL}/aadhaar/verify`, {
         method: 'POST',
+        headers,
         body: formData,
       });
 

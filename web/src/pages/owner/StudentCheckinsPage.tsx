@@ -36,6 +36,7 @@ interface CheckinRecord {
   permanent_address?: string;
   id_proof_type?: any;
   id_proof_number?: string;
+  id_proof_url?: string;
   photo_url?: string;
   created_at: string;
   status: 'pending' | 'submitted' | 'approved' | 'rejected';
@@ -43,9 +44,34 @@ interface CheckinRecord {
   assigned_bed?: string;
 }
 
+interface RemoteAadhaarRecord {
+  phone: string;
+  resident_name: string;
+  file_name: string;
+  file_type: 'JPG' | 'PNG' | 'PDF';
+  document_url?: string;
+  uploaded_at: string;
+  verification: {
+    verified: boolean;
+    status: string;
+    method: string;
+    signer?: string;
+    message: string;
+    details?: {
+      name?: string;
+      dob?: string;
+      gender?: string;
+      maskedAadhaar?: string;
+      address?: string;
+    };
+  };
+}
+
 export const StudentCheckinsPage: React.FC = () => {
   const { showConfirm, showAlert } = useAppDialog();
   const [checkins, setCheckins] = useState<CheckinRecord[]>([]);
+  const [aadhaarByPhone, setAadhaarByPhone] = useState<Record<string, RemoteAadhaarRecord>>({});
+  const [expandedKycId, setExpandedKycId] = useState<string | null>(null);
 
   const [selectedCheckin, setSelectedCheckin] = useState<CheckinRecord | null>(null);
   const [vacantBeds, setVacantBeds] = useState<ReturnType<typeof pgDataService.getVacantBeds>>([]);
@@ -65,6 +91,18 @@ export const StudentCheckinsPage: React.FC = () => {
         }
       } catch (err) {
         console.warn('Could not load remote checkins:', err);
+      }
+      try {
+        const kycResp = await apiRequest<{ records: RemoteAadhaarRecord[] }>('/aadhaar/records');
+        if (kycResp?.records) {
+          const map: Record<string, RemoteAadhaarRecord> = {};
+          for (const rec of kycResp.records) {
+            if (rec.phone) map[rec.phone] = rec;
+          }
+          setAadhaarByPhone(map);
+        }
+      } catch {
+        // non-blocking
       }
     }
     loadLiveCheckins();
@@ -224,9 +262,18 @@ export const StudentCheckinsPage: React.FC = () => {
             {checkins.map((chk) => (
             <div key={chk.id} className="p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:bg-slate-50/70 transition">
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 font-black text-base flex items-center justify-center shrink-0 border border-blue-100">
-                  {chk.full_name[0]}
-                </div>
+                {chk.photo_url ? (
+                  <img
+                    src={chk.photo_url}
+                    alt={chk.full_name}
+                    style={{ width: 48, height: 48, minWidth: 48, minHeight: 48 }}
+                    className="w-12 h-12 rounded-2xl object-cover object-top shrink-0 border border-[#D1A450]/50"
+                  />
+                ) : (
+                  <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 font-black text-base flex items-center justify-center shrink-0 border border-blue-100">
+                    {chk.full_name[0]}
+                  </div>
+                )}
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-extrabold text-slate-900">{chk.full_name}</h3>
@@ -242,23 +289,29 @@ export const StudentCheckinsPage: React.FC = () => {
                       {chk.status}
                     </span>
                     {(() => {
-                      try {
-                        const clean = (chk.phone || '').replace(/\D/g, '').slice(-10);
-                        const raw = clean ? localStorage.getItem(`pg_mate_aadhaar_kyc_${clean}`) : null;
-                        if (!raw) return null;
-                        const kyc = JSON.parse(raw);
-                        return kyc?.verified ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            ✓ UIDAI Verified
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-50 text-amber-700 border border-amber-200">
-                            Aadhaar Manual Review
-                          </span>
-                        );
-                      } catch {
-                        return null;
+                      const clean = (chk.phone || '').replace(/\D/g, '').slice(-10);
+                      const remoteRec = clean ? aadhaarByPhone[clean] : undefined;
+                      let kyc: any = remoteRec?.verification;
+                      if (!kyc && clean) {
+                        try {
+                          const raw = localStorage.getItem(`pg_mate_aadhaar_kyc_${clean}`);
+                          if (raw) kyc = JSON.parse(raw);
+                        } catch {}
                       }
+                      if (!kyc) return null;
+                      return kyc?.verified ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          ✓ UIDAI Verified
+                        </span>
+                      ) : kyc?.status === 'INVALID_SIGNATURE' ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-rose-50 text-rose-700 border border-rose-200">
+                          ✕ Signature Invalid
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-50 text-amber-700 border border-amber-200">
+                          Aadhaar Manual Review
+                        </span>
+                      );
                     })()}
                   </div>
                   <div className="text-xs text-slate-600 flex flex-wrap items-center gap-3">
@@ -267,13 +320,105 @@ export const StudentCheckinsPage: React.FC = () => {
                       +91 {chk.phone}
                     </span>
                     <span>•</span>
-                    <span className="text-slate-500">{chk.college_or_company}</span>
+                    <span className="text-slate-500">{chk.college_or_company || chk.purpose_details || chk.purpose_of_stay}</span>
                     <span>•</span>
-                    <span className="text-slate-500">Stay: {chk.stay_duration_months} Months</span>
+                    <span className="text-slate-500">Stay: {chk.stay_duration_months || 6} Months</span>
                   </div>
                   <div className="text-[11px] text-slate-500">
-                    Emergency: <span className="font-medium text-slate-700">{chk.emergency_contact}</span> • Submitted {chk.created_at}
+                    Emergency: <span className="font-medium text-slate-700">{chk.emergency_contact || `${chk.emergency_contact_name || ''} ${chk.emergency_contact_phone || ''}`.trim() || 'Provided'}</span> • Submitted {chk.created_at}
                   </div>
+                  {(() => {
+                    const clean = (chk.phone || '').replace(/\D/g, '').slice(-10);
+                    const remoteRec = clean ? aadhaarByPhone[clean] : undefined;
+                    const docUrl = remoteRec?.document_url || chk.id_proof_url;
+                    const v = remoteRec?.verification;
+                    if (!docUrl && !v && !chk.id_proof_number) return null;
+                    const isOpen = expandedKycId === chk.id;
+                    return (
+                      <div className="pt-1.5 space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setExpandedKycId(isOpen ? null : chk.id)}
+                            className="px-2.5 py-1 rounded-lg bg-[#2E1A05]/80 border border-[#D1A450]/45 text-[11px] font-bold text-[#F2D7A4] hover:text-[#FFF5E1] inline-flex items-center gap-1.5"
+                          >
+                            <ShieldCheck size={13} className="text-[#D1A450]" />
+                            <span>{isOpen ? 'Hide Uploaded ID & Details' : 'View Uploaded Aadhaar & Details'}</span>
+                          </button>
+                          {docUrl && docUrl.startsWith('http') && (
+                            <a
+                              href={docUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold inline-flex items-center gap-1"
+                            >
+                              <FileCheck2 size={13} />
+                              <span>Open Uploaded {remoteRec?.file_type || 'ID'}</span>
+                            </a>
+                          )}
+                        </div>
+                        {isOpen && (
+                          <div className="p-3.5 rounded-2xl bg-[#2E1A05]/90 border border-[#D1A450]/45 text-xs space-y-2.5 max-w-xl">
+                            <div className="grid grid-cols-2 gap-2 text-[11px]">
+                              <div>
+                                <span className="text-[10px] font-bold uppercase text-[#D1A450] block">ID Type</span>
+                                <span className="font-bold text-[#FFF5E1] uppercase">{chk.id_proof_type || 'Aadhaar'}</span>
+                              </div>
+                              <div>
+                                <span className="text-[10px] font-bold uppercase text-[#D1A450] block">Masked Aadhaar / ID No.</span>
+                                <span className="font-bold text-[#FFF5E1]">
+                                  {v?.details?.maskedAadhaar || chk.id_proof_number || 'Not entered'}
+                                </span>
+                              </div>
+                              {v?.details?.name && (
+                                <div>
+                                  <span className="text-[10px] font-bold uppercase text-[#D1A450] block">Name on Aadhaar</span>
+                                  <span className="font-bold text-[#FFF5E1]">{v.details.name}</span>
+                                </div>
+                              )}
+                              {v?.details?.dob && (
+                                <div>
+                                  <span className="text-[10px] font-bold uppercase text-[#D1A450] block">DOB / Gender</span>
+                                  <span className="font-bold text-[#F2D7A4]">
+                                    {v.details.dob} {v.details.gender ? `• ${v.details.gender}` : ''}
+                                  </span>
+                                </div>
+                              )}
+                              {v?.details?.address && (
+                                <div className="col-span-2">
+                                  <span className="text-[10px] font-bold uppercase text-[#D1A450] block">Aadhaar Address</span>
+                                  <span className="text-[#F2D7A4]">{v.details.address}</span>
+                                </div>
+                              )}
+                              {chk.permanent_address && (
+                                <div className="col-span-2">
+                                  <span className="text-[10px] font-bold uppercase text-[#D1A450] block">Permanent Address</span>
+                                  <span className="text-[#F2D7A4]">{chk.permanent_address}</span>
+                                </div>
+                              )}
+                              {v && (
+                                <div className="col-span-2 pt-1 border-t border-[#A66B2E]/35">
+                                  <span className="text-[10px] font-bold uppercase text-[#D1A450] block">UIDAI Verification</span>
+                                  <span className="text-[#FFF5E1] font-semibold">
+                                    {v.method} • {v.message}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                            {docUrl && (docUrl.startsWith('http') || docUrl.startsWith('data:image')) && remoteRec?.file_type !== 'PDF' && (
+                              <a href={docUrl} target="_blank" rel="noopener noreferrer" className="block">
+                                <img
+                                  src={docUrl}
+                                  alt="Uploaded Resident Aadhaar"
+                                  className="max-h-48 rounded-xl border border-[#D1A450]/45 object-contain bg-black/30"
+                                />
+                              </a>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                   {chk.assigned_room && (
                     <div className="text-xs text-emerald-700 font-semibold bg-emerald-50 px-2 py-1 rounded-md inline-block">
                       Allocated: {chk.assigned_room} ({chk.assigned_bed})

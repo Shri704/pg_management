@@ -140,4 +140,15 @@ export class AuthController {
       next(err);
     }
   }
+
+  static async changePassword(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<any> {
+    try {
+      const { current_password, new_password } = req.body || {};
+      // Phone ALWAYS comes from the verified session — a user can only change their own password
+      const result = await AuthService.changeOwnPassword(req.user?.phone || '', current_password, new_password);
+      return ApiResponseHelper.success(res, result, result.message);
+    } catch (err) {
+      next(err);
+    }
+  }
 }

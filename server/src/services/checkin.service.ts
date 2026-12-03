@@ -118,6 +118,34 @@ export class CheckinService {
     }
 
     const checkinId = `chk-${Date.now()}`;
+
+    // ── Validate password + account FIRST so a duplicate check-in is never created ──
+    const studentPass = (payload.password || '').trim();
+    if (studentPass.length < 6) {
+      throw new Error('Please enter a Resident Portal Password of at least 6 characters.');
+    }
+
+    const cleanPhone = String(payload.phone || '').replace(/\D/g, '').slice(-10);
+    const duplicatePending = Array.from(checkinRegistry.values()).find(
+      (c) =>
+        String(c.phone || '').replace(/\D/g, '').slice(-10) === cleanPhone &&
+        (c.status === 'pending' || (c.status as string) === 'submitted')
+    );
+    if (duplicatePending) {
+      throw new Error(
+        'A check-in request for this mobile number is already pending PG Owner approval. Please wait for approval, then sign in with the password you created.'
+      );
+    }
+
+    // Throws if this mobile number already has an account (owner / active / pending resident)
+    await AuthService.registerStudent(
+      payload.phone,
+      studentPass,
+      payload.full_name,
+      payload.property_id,
+      'pending_approval'
+    );
+
     const checkinRecord: StudentCheckinRecord = {
       id: checkinId,
       org_id: orgId,
@@ -146,20 +174,6 @@ export class CheckinService {
 
     // Store in local registry
     checkinRegistry.set(checkinId, checkinRecord);
-
-    // Create/update resident user account with the EXACT password the resident entered (min 6 chars)
-    const studentPass = (payload.password || '').trim();
-    if (studentPass.length < 6) {
-      throw new Error('Please enter a Resident Portal Password of at least 6 characters.');
-    }
-
-    await AuthService.registerStudent(
-      payload.phone,
-      studentPass,
-      payload.full_name,
-      payload.property_id,
-      'pending_approval'
-    );
 
     // Save to Supabase if configured and table exists (strip password so it's only in Auth)
     if (isSupabaseConfigured) {

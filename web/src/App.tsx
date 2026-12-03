@@ -91,6 +91,22 @@ const GuestOnlyRoute: React.FC<{ children: React.ReactElement }> = ({ children }
   return children;
 };
 
+// Strict role-based route guard: signed-in users can ONLY open their own portal
+const RequireRoleRoute: React.FC<{
+  allowedRoles: Array<'super_admin' | 'owner' | 'tenant'>;
+  children: React.ReactElement;
+}> = ({ allowedRoles, children }) => {
+  const user = authService.getCurrentUser();
+  const token = authService.getToken();
+  if (!user || !token) {
+    return <Navigate to="/login" replace />;
+  }
+  if (!allowedRoles.includes(user.role)) {
+    return <Navigate to={authService.getRedirectPathForRole(user.role)} replace />;
+  }
+  return children;
+};
+
 export const App: React.FC = () => {
   return (
     <ErrorBoundary>
@@ -128,7 +144,14 @@ export const App: React.FC = () => {
               <Route path="/student" element={<Navigate to="/student/dashboard" replace />} />
               <Route path="/student/login" element={<StudentCheckinPage />} />
               <Route path="/student/register" element={<StudentCheckinPage />} />
-              <Route path="/student/dashboard" element={<StudentDashboardPage />} />
+              <Route
+                path="/student/dashboard"
+                element={
+                  <RequireRoleRoute allowedRoles={['tenant']}>
+                    <StudentDashboardPage />
+                  </RequireRoleRoute>
+                }
+              />
 
               {/* Public Resident QR Check-In Website */}
               <Route path="/checkin/:propertyId" element={<StudentCheckinPage />} />
@@ -154,7 +177,14 @@ export const App: React.FC = () => {
               <Route path="/register" element={<Navigate to="/owner/register" replace />} />
 
               {/* PG Owner Management Suite */}
-              <Route path="/owner" element={<OwnerLayout />}>
+              <Route
+                path="/owner"
+                element={
+                  <RequireRoleRoute allowedRoles={['owner', 'super_admin']}>
+                    <OwnerLayout />
+                  </RequireRoleRoute>
+                }
+              >
                 <Route index element={<Navigate to="/owner/dashboard" replace />} />
                 <Route path="dashboard" element={<OwnerDashboardPage />} />
                 <Route path="qr-poster" element={<QrPosterPage />} />
@@ -192,7 +222,14 @@ export const App: React.FC = () => {
                   </GuestOnlyRoute>
                 }
               />
-              <Route path="/admin" element={<AdminLayout />}>
+              <Route
+                path="/admin"
+                element={
+                  <RequireRoleRoute allowedRoles={['super_admin']}>
+                    <AdminLayout />
+                  </RequireRoleRoute>
+                }
+              >
                 <Route index element={<DashboardPage />} />
                 <Route path="owners" element={<OwnersPage />} />
                 <Route path="users" element={<UsersPage />} />

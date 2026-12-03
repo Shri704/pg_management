@@ -1,4 +1,4 @@
-import { apiRequest } from '../lib/api';
+import { apiRequest, clearApiCache } from '../lib/api';
 
 export type UserRole = 'super_admin' | 'owner' | 'tenant';
 
@@ -65,6 +65,7 @@ export const authService = {
     });
 
     if (data.access_token) {
+      clearApiCache();
       localStorage.setItem('auth_token', data.access_token);
       localStorage.setItem('auth_user', JSON.stringify(data.user));
     }
@@ -113,6 +114,7 @@ export const authService = {
     });
 
     if (data.access_token) {
+      clearApiCache();
       localStorage.setItem('auth_token', data.access_token);
       localStorage.setItem('auth_user', JSON.stringify(data.user));
     }
@@ -134,6 +136,7 @@ export const authService = {
   },
 
   logout(): void {
+    clearApiCache();
     localStorage.removeItem('auth_token');
     localStorage.removeItem('auth_user');
   },

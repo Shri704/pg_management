@@ -274,10 +274,18 @@ export const StudentDashboardPage: React.FC = () => {
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (newPass.length < 4) {
+    if (!oldPass) {
+      await showAlert({
+        title: 'Current Password Required',
+        message: 'Please enter your current password.',
+        variant: 'warning',
+      });
+      return;
+    }
+    if (newPass.trim().length < 6) {
       await showAlert({
         title: 'Weak Password',
-        message: 'New password must be at least 4 characters.',
+        message: 'New password must be at least 6 characters.',
         variant: 'warning',
       });
       return;
@@ -290,11 +298,26 @@ export const StudentDashboardPage: React.FC = () => {
       });
       return;
     }
-    setShowPasswordModal(false);
-    setOldPass('');
-    setNewPass('');
-    setConfirmPass('');
-    showNotice('Password updated successfully!');
+    try {
+      await apiRequest('/auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify({
+          current_password: oldPass,
+          new_password: newPass.trim(),
+        }),
+      });
+      setShowPasswordModal(false);
+      setOldPass('');
+      setNewPass('');
+      setConfirmPass('');
+      showNotice('Password updated! Use your new password next time you sign in.');
+    } catch (err: any) {
+      await showAlert({
+        title: 'Password Change Failed',
+        message: err?.message || 'Could not update password. Please check your current password.',
+        variant: 'warning',
+      });
+    }
   };
 
   // ─── MODULE 2: ROOM CHANGE REQUEST ───
@@ -1680,6 +1703,7 @@ h1{margin:0 0 4px;font-size:20px}small{color:#666}.row{display:flex;justify-cont
                       <AadhaarUploadVerifier
                         compact
                         expectedName={displayName}
+                        phone={resident?.phone || currentUser?.phone}
                         initialResult={(() => {
                           try {
                             const p = (resident?.phone || currentUser?.phone || '').replace(/\D/g, '').slice(-10);
@@ -1699,9 +1723,10 @@ h1{margin:0 0 4px;font-size:20px}small{color:#666}.row{display:flex;justify-cont
                               // ignore storage quota errors
                             }
                           }
-                          if (resident) {
-                            try {
-                              const url = await uploadToCloudinary(file, 'pg-mate/documents');
+                          let uploadedUrl = '';
+                          try {
+                            uploadedUrl = await uploadToCloudinary(file, 'pg-mate/documents');
+                            if (resident) {
                               const existing = resident.documents || [];
                               pgDataService.updateResidentProfile(resident.id, {
                                 documents: [
@@ -1709,7 +1734,7 @@ h1{margin:0 0 4px;font-size:20px}small{color:#666}.row{display:flex;justify-cont
                                     id: `doc-${Date.now()}`,
                                     name: result.verified ? `Aadhaar (UIDAI Verified) - ${file.name}` : file.name,
                                     type: 'Aadhaar',
-                                    data_url: url,
+                                    data_url: uploadedUrl,
                                     uploaded_at: new Date().toLocaleDateString('en-GB', {
                                       day: '2-digit',
                                       month: 'short',
@@ -1720,9 +1745,22 @@ h1{margin:0 0 4px;font-size:20px}small{color:#666}.row{display:flex;justify-cont
                                 ],
                               });
                               loadData();
-                            } catch {
-                              // non-blocking
                             }
+                          } catch {
+                            // non-blocking
+                          }
+                          if (p) {
+                            apiRequest('/aadhaar/records', {
+                              method: 'POST',
+                              body: JSON.stringify({
+                                phone: p,
+                                resident_name: displayName,
+                                file_name: file.name,
+                                file_type: result.fileType,
+                                document_url: uploadedUrl || undefined,
+                                verification: result,
+                              }),
+                            }).catch(() => {});
                           }
                           showNotice(
                             result.verified

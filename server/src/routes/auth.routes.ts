@@ -31,6 +31,11 @@ const linkStudentSchema = z.object({
   full_name: z.string().min(2),
 });
 
+const changePasswordSchema = z.object({
+  current_password: z.string().min(1, 'Please enter your current password'),
+  new_password: z.string().min(6, 'New password must be at least 6 characters'),
+});
+
 // Authentication endpoints
 authRouter.post('/register-owner', validateBody(registerOwnerSchema), AuthController.registerOwner);
 authRouter.post('/register-student', validateBody(registerStudentSchema), AuthController.registerStudent);
@@ -43,6 +48,7 @@ authRouter.post(
 );
 authRouter.post('/link-student', authMiddleware, validateBody(linkStudentSchema), AuthController.linkStudentProfile);
 authRouter.get('/me', authMiddleware, AuthController.getMe);
+authRouter.post('/change-password', authMiddleware, validateBody(changePasswordSchema), AuthController.changePassword);
 
 // SuperAdmin Owner Approval & All Users Management endpoints
 authRouter.get('/owners', authMiddleware, requireRole('super_admin'), AuthController.listOwners);

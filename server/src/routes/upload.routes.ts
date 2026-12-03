@@ -2,6 +2,10 @@ import crypto from 'crypto';
 import { Router, Request, Response, NextFunction } from 'express';
 import { ApiResponseHelper } from '../utils/apiResponse.js';
 import { NotificationService } from '../services/notification.service.js';
+import { authMiddleware } from '../middlewares/auth.middleware.js';
+import { requireRole } from '../middlewares/role.middleware.js';
+import { enforceOwnPhone } from '../middlewares/ownership.middleware.js';
+import { AuthenticatedRequest } from '../types/index.js';
 
 export const uploadRouter = Router();
 
@@ -38,7 +42,11 @@ const fmtNow = () =>
  * Resident submits UPI payment proof (UTR + optional Cloudinary screenshot)
  * POST /api/v1/uploads/upi-payments
  */
-uploadRouter.post('/upi-payments', (req: Request, res: Response) => {
+uploadRouter.post(
+  '/upi-payments',
+  authMiddleware,
+  enforceOwnPhone('body', 'resident_phone'),
+  (req: AuthenticatedRequest, res: Response) => {
   const {
     property_id = 'default',
     resident_name = 'Resident',
@@ -92,7 +100,11 @@ uploadRouter.post('/upi-payments', (req: Request, res: Response) => {
  * List all UPI payments + live collected/pending totals for Owner Dashboard
  * GET /api/v1/uploads/upi-payments
  */
-uploadRouter.get('/upi-payments', (req: Request, res: Response) => {
+uploadRouter.get(
+  '/upi-payments',
+  authMiddleware,
+  enforceOwnPhone('query', 'phone'),
+  (req: AuthenticatedRequest, res: Response) => {
   const phoneFilter = String(req.query.phone || '').replace(/\D/g, '').slice(-10);
   const items = phoneFilter
     ? upiPaymentsStore.filter((p) => p.resident_phone === phoneFilter)
@@ -118,7 +130,11 @@ uploadRouter.get('/upi-payments', (req: Request, res: Response) => {
  * PG Owner verifies or rejects a resident's UPI payment
  * POST /api/v1/uploads/upi-payments/:id/verify
  */
-uploadRouter.post('/upi-payments/:id/verify', (req: Request, res: Response) => {
+uploadRouter.post(
+  '/upi-payments/:id/verify',
+  authMiddleware,
+  requireRole('owner', 'manager', 'super_admin'),
+  (req: AuthenticatedRequest, res: Response) => {
   const { id } = req.params;
   const decision = req.body?.decision === 'Rejected' ? 'Rejected' : 'Verified';
   const target = upiPaymentsStore.find((p) => p.id === id);
@@ -151,7 +167,11 @@ uploadRouter.post('/upi-payments/:id/verify', (req: Request, res: Response) => {
  * Save PG Owner's Payment QR Code & UPI ID
  * PUT /api/v1/uploads/owner-payment-qr
  */
-uploadRouter.put('/owner-payment-qr', (req: Request, res: Response) => {
+uploadRouter.put(
+  '/owner-payment-qr',
+  authMiddleware,
+  requireRole('owner', 'manager', 'super_admin'),
+  (req: AuthenticatedRequest, res: Response) => {
   const { property_id = 'default', pg_name = 'PG Mate', upi_id = '', qr_image_url = '' } = req.body || {};
   const record: OwnerPaymentQr = {
     property_id: String(property_id),
@@ -169,7 +189,7 @@ uploadRouter.put('/owner-payment-qr', (req: Request, res: Response) => {
  * Get PG Owner's Payment QR Code & UPI ID for Resident Pay screen
  * GET /api/v1/uploads/owner-payment-qr
  */
-uploadRouter.get('/owner-payment-qr', (req: Request, res: Response) => {
+uploadRouter.get('/owner-payment-qr', authMiddleware, (req: AuthenticatedRequest, res: Response) => {
   const propertyId = String(req.query.propertyId || 'default');
   const record = ownerPaymentQrStore.get(propertyId) || ownerPaymentQrStore.get('default') || null;
   return ApiResponseHelper.success(res, record);

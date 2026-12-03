@@ -57,6 +57,41 @@ export class AuthService {
   }
 
   /**
+   * Single source of truth: does an account already exist for this mobile number?
+   * Checks the in-memory registry AND Supabase Auth (survives server restarts).
+   */
+  static async findExistingAccount(
+    phone: string
+  ): Promise<{ role: UserRole; status: UserStatus; source: 'memory' | 'supabase'; sbUser?: any } | null> {
+    const cleanPhone = this.normalizePhone(phone);
+    if (!cleanPhone) return null;
+
+    const local = userRegistry.get(cleanPhone);
+    if (local) {
+      return { role: local.role, status: local.status, source: 'memory' };
+    }
+
+    if (isSupabaseConfigured) {
+      const email = `${cleanPhone}@pgsystem.local`;
+      const sbUsers = await this.getCachedSupabaseUsers();
+      const sbUser = sbUsers.find(
+        (u) => u.email?.toLowerCase() === email || this.normalizePhone(String(u.user_metadata?.phone || '')) === cleanPhone
+      );
+      if (sbUser) {
+        const meta = sbUser.user_metadata || {};
+        return {
+          role: ((meta.role as UserRole) || 'tenant'),
+          status: ((meta.status as UserStatus) || 'active'),
+          source: 'supabase',
+          sbUser,
+        };
+      }
+    }
+
+    return null;
+  }
+
+  /**
    * Universal Login using Phone Number + Password
    * Automatically validates role & approval status
    */
@@ -180,7 +215,7 @@ export class AuthService {
 
       if (!error && data.session && data.user) {
         const metadata = data.user.user_metadata || {};
-        const role = (metadata.role as UserRole) || 'owner';
+        const role = (metadata.role as UserRole) || 'tenant';
         const status = (metadata.status as UserStatus) || 'active';
         const propertyId = metadata.property_id || `prop-${cleanPhone}`;
 
@@ -240,8 +275,14 @@ export class AuthService {
   static async registerOwner(phone: string, password: string, fullName: string, orgName: string) {
     const cleanPhone = this.normalizePhone(phone);
 
-    if (userRegistry.has(cleanPhone)) {
-      throw new Error('A user with this mobile number already exists. Please sign in instead.');
+    if (cleanPhone.length !== 10) {
+      throw new Error('Please enter a valid 10-digit mobile number.');
+    }
+
+    // Block duplicates in memory AND in Supabase Auth (prevents duplicate accounts after server restarts)
+    const existingAccount = await this.findExistingAccount(cleanPhone);
+    if (existingAccount || cleanPhone === env.DEFAULT_SUPERADMIN_PHONE) {
+      throw new Error('An account with this mobile number already exists. Please sign in instead.');
     }
 
     const userId = `owner-${Date.now()}`;
@@ -627,6 +668,37 @@ export class AuthService {
     initialStatus: UserStatus = 'pending_approval'
   ) {
     const cleanPhone = this.normalizePhone(phone);
+    if (cleanPhone.length !== 10) {
+      throw new Error('Please enter a valid 10-digit mobile number.');
+    }
+    if (cleanPhone === env.DEFAULT_SUPERADMIN_PHONE || cleanPhone === '0000000000') {
+      throw new Error('This mobile number cannot be used for resident registration.');
+    }
+
+    // ── One mobile number = one account. Never overwrite an existing account's password/role. ──
+    const existingAccount = await this.findExistingAccount(cleanPhone);
+    if (existingAccount) {
+      if (existingAccount.role !== 'tenant') {
+        throw new Error(
+          'This mobile number is already registered as a PG Owner / staff account. Please use a different number or sign in.'
+        );
+      }
+      if (existingAccount.status === 'active') {
+        throw new Error(
+          'You already have an active Resident account with this mobile number. Please sign in with your password instead of checking in again.'
+        );
+      }
+      if (existingAccount.status === 'pending_approval') {
+        throw new Error(
+          'A check-in request for this mobile number is already pending PG Owner approval. Please wait for approval, then sign in with the password you created.'
+        );
+      }
+      if (existingAccount.status === 'suspended') {
+        throw new Error('This Resident account is suspended. Please contact your PG Owner.');
+      }
+      // status === 'rejected' → allowed to re-apply (account is re-used below, not duplicated)
+    }
+
     const existing = userRegistry.get(cleanPhone);
     let userId = existing?.id || `resident-${Date.now()}`;
 
@@ -695,21 +767,26 @@ export class AuthService {
       }
     }
 
-    const token = jwt.sign(
-      {
-        id: userId,
-        phone: cleanPhone,
-        full_name: fullName.trim(),
-        role: 'tenant',
-        propertyId,
-      },
-      env.JWT_SECRET,
-      { expiresIn: '7d' }
-    );
+    const isActive = newStudent.status === 'active';
+    const token = isActive
+      ? jwt.sign(
+          {
+            id: userId,
+            phone: cleanPhone,
+            full_name: fullName.trim(),
+            role: 'tenant',
+            propertyId,
+            status: newStudent.status,
+          },
+          env.JWT_SECRET,
+          { expiresIn: '7d' }
+        )
+      : undefined;
 
     return {
+      // Pending residents get NO session token — they can sign in only after owner approval
       access_token: token,
-      token_type: 'bearer',
+      token_type: token ? 'bearer' : undefined,
       user: {
         id: userId,
         phone: cleanPhone,
@@ -830,5 +907,64 @@ export class AuthService {
 
   static async linkStudentProfile(userId: string, phone: string, fullName: string) {
     return { success: true, message: 'Profile linked locally' };
+  }
+
+  /**
+   * Signed-in user changes their OWN password (verifies current password first).
+   * Updates both the in-memory registry and Supabase Auth so the new password works after logout/restart.
+   */
+  static async changeOwnPassword(phone: string, currentPassword: string, newPassword: string) {
+    const cleanPhone = this.normalizePhone(phone || '');
+    if (cleanPhone.length !== 10) {
+      throw new Error('Your session has no valid mobile number. Please sign in again.');
+    }
+    if (cleanPhone === '0000000000' || cleanPhone === env.DEFAULT_SUPERADMIN_PHONE) {
+      throw new Error('Password cannot be changed for this built-in account.');
+    }
+    const nextPass = (newPassword || '').trim();
+    if (nextPass.length < 6) {
+      throw new Error('New password must be at least 6 characters.');
+    }
+    if (!currentPassword) {
+      throw new Error('Please enter your current password.');
+    }
+
+    // 1. Verify the current password
+    let verified = false;
+    const local = userRegistry.get(cleanPhone);
+    if (local && local.password === currentPassword) {
+      verified = true;
+    }
+    if (!verified && isSupabaseConfigured) {
+      const { data, error } = await supabaseClient.auth.signInWithPassword({
+        email: `${cleanPhone}@pgsystem.local`,
+        password: currentPassword,
+      });
+      verified = !error && Boolean(data?.user);
+    }
+    if (!verified) {
+      throw new Error('Current password is incorrect.');
+    }
+
+    // 2. Persist new password everywhere
+    if (local) {
+      local.password = nextPass;
+      userRegistry.set(cleanPhone, local);
+    }
+    if (isSupabaseConfigured) {
+      const account = await this.findExistingAccount(cleanPhone);
+      const sbUser =
+        account?.sbUser ||
+        (await this.getCachedSupabaseUsers()).find(
+          (u) => u.email?.toLowerCase() === `${cleanPhone}@pgsystem.local`
+        );
+      if (sbUser) {
+        const { error } = await supabaseAdmin.auth.admin.updateUserById(sbUser.id, { password: nextPass });
+        if (error) throw new Error(error.message || 'Could not update password.');
+        this.invalidateSupabaseUsersCache();
+      }
+    }
+
+    return { success: true, message: 'Password changed successfully. Use your new password next time you sign in.' };
   }
 }
