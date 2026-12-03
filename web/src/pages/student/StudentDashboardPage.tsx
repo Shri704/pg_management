@@ -17,6 +17,10 @@ import {
   isFirebaseConfigured,
 } from '../../lib/firebaseNotifications';
 import { useAppDialog } from '../../components/AppDialog';
+import {
+  AadhaarUploadVerifier,
+  AadhaarVerificationResult,
+} from '../../components/AadhaarUploadVerifier';
 import { uploadToCloudinary } from '../../lib/cloudinary';
 import { ownerOpsService } from '../../services/ownerOps.service';
 import { apiRequest } from '../../lib/api';
@@ -1671,6 +1675,63 @@ h1{margin:0 0 4px;font-size:20px}small{color:#666}.row{display:flex;justify-cont
                         ))}
                       </div>
                     )}
+
+                    <div className="pt-2">
+                      <AadhaarUploadVerifier
+                        compact
+                        expectedName={displayName}
+                        initialResult={(() => {
+                          try {
+                            const p = (resident?.phone || currentUser?.phone || '').replace(/\D/g, '').slice(-10);
+                            if (!p) return null;
+                            const raw = localStorage.getItem(`pg_mate_aadhaar_kyc_${p}`);
+                            return raw ? (JSON.parse(raw) as AadhaarVerificationResult) : null;
+                          } catch {
+                            return null;
+                          }
+                        })()}
+                        onResult={async ({ file, result }) => {
+                          const p = (resident?.phone || currentUser?.phone || '').replace(/\D/g, '').slice(-10);
+                          if (p) {
+                            try {
+                              localStorage.setItem(`pg_mate_aadhaar_kyc_${p}`, JSON.stringify(result));
+                            } catch {
+                              // ignore storage quota errors
+                            }
+                          }
+                          if (resident) {
+                            try {
+                              const url = await uploadToCloudinary(file, 'pg-mate/documents');
+                              const existing = resident.documents || [];
+                              pgDataService.updateResidentProfile(resident.id, {
+                                documents: [
+                                  {
+                                    id: `doc-${Date.now()}`,
+                                    name: result.verified ? `Aadhaar (UIDAI Verified) - ${file.name}` : file.name,
+                                    type: 'Aadhaar',
+                                    data_url: url,
+                                    uploaded_at: new Date().toLocaleDateString('en-GB', {
+                                      day: '2-digit',
+                                      month: 'short',
+                                      year: 'numeric',
+                                    }),
+                                  },
+                                  ...existing,
+                                ],
+                              });
+                              loadData();
+                            } catch {
+                              // non-blocking
+                            }
+                          }
+                          showNotice(
+                            result.verified
+                              ? 'Aadhaar verified against UIDAI digital signature!'
+                              : result.message
+                          );
+                        }}
+                      />
+                    </div>
                   </div>
                 </div>
               )}

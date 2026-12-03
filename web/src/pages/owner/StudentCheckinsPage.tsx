@@ -228,7 +228,7 @@ export const StudentCheckinsPage: React.FC = () => {
                   {chk.full_name[0]}
                 </div>
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-extrabold text-slate-900">{chk.full_name}</h3>
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
@@ -241,6 +241,25 @@ export const StudentCheckinsPage: React.FC = () => {
                     >
                       {chk.status}
                     </span>
+                    {(() => {
+                      try {
+                        const clean = (chk.phone || '').replace(/\D/g, '').slice(-10);
+                        const raw = clean ? localStorage.getItem(`pg_mate_aadhaar_kyc_${clean}`) : null;
+                        if (!raw) return null;
+                        const kyc = JSON.parse(raw);
+                        return kyc?.verified ? (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            ✓ UIDAI Verified
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-50 text-amber-700 border border-amber-200">
+                            Aadhaar Manual Review
+                          </span>
+                        );
+                      } catch {
+                        return null;
+                      }
+                    })()}
                   </div>
                   <div className="text-xs text-slate-600 flex flex-wrap items-center gap-3">
                     <span className="flex items-center gap-1 font-semibold text-slate-800">

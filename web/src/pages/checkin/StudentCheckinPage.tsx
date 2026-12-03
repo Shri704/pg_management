@@ -6,6 +6,10 @@ import { pgDataService } from '../../services/pgData.service';
 import { uploadToCloudinary } from '../../lib/cloudinary';
 import { authService } from '../../services/auth.service';
 import {
+  AadhaarUploadVerifier,
+  AadhaarVerificationResult,
+} from '../../components/AadhaarUploadVerifier';
+import {
   CheckinFormConfig,
   DEFAULT_CHECKIN_FORM_CONFIG,
   decodeQrConfig,
@@ -102,6 +106,7 @@ export const StudentCheckinPage: React.FC = () => {
   const [idProofNumber, setIdProofNumber] = useState('');
   const [idProofFile, setIdProofFile] = useState<File | null>(null);
   const [idProofPreview, setIdProofPreview] = useState<string | null>(null);
+  const [aadhaarVerification, setAadhaarVerification] = useState<AadhaarVerificationResult | null>(null);
 
   // Guardian & Address
   const [emergencyName, setEmergencyName] = useState('');
@@ -1040,45 +1045,77 @@ export const StudentCheckinPage: React.FC = () => {
               </div>
 
               {/* Document Upload */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Upload Government ID Photo or PDF <span className="text-red-500">*</span>
-                </label>
-
-                {idProofFile ? (
-                  <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <FileText className="w-6 h-6 text-emerald-600" />
-                      <div>
-                        <p className="text-xs font-bold text-emerald-900">{idProofFile.name}</p>
-                        <p className="text-[11px] text-emerald-600">Document attached ready to upload</p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIdProofFile(null);
-                        setIdProofPreview(null);
-                      }}
-                      className="text-xs font-bold text-red-600 hover:text-red-700 px-2 py-1 bg-white rounded-lg border border-red-200"
-                    >
-                      Change
-                    </button>
-                  </div>
-                ) : (
-                  <label className="cursor-pointer border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50 hover:bg-blue-50/50 rounded-2xl p-6 flex flex-col items-center justify-center text-center transition">
-                    <Upload className="w-7 h-7 text-slate-400 mb-2" />
-                    <span className="text-xs font-bold text-slate-700">Click to Upload Government ID</span>
-                    <span className="text-[11px] text-slate-400 mt-0.5">Supports JPG, PNG, or PDF up to 10MB</span>
-                    <input
-                      type="file"
-                      accept="image/*,application/pdf"
-                      onChange={handleIdProofChange}
-                      className="hidden"
-                    />
+              {idProofType === 'aadhaar' ? (
+                <div>
+                  <AadhaarUploadVerifier
+                    expectedName={fullName}
+                    initialResult={aadhaarVerification}
+                    onResult={({ file, result }) => {
+                      setIdProofFile(file);
+                      setAadhaarVerification(result);
+                      if (file.type.startsWith('image/')) {
+                        setIdProofPreview(URL.createObjectURL(file));
+                      } else {
+                        setIdProofPreview(file.name);
+                      }
+                      if (result.details.maskedAadhaar && !idProofNumber.trim()) {
+                        setIdProofNumber(result.details.maskedAadhaar);
+                      }
+                      const cleanPhone = phone.replace(/\D/g, '').slice(-10);
+                      if (cleanPhone.length === 10) {
+                        try {
+                          localStorage.setItem(
+                            `pg_mate_aadhaar_kyc_${cleanPhone}`,
+                            JSON.stringify(result)
+                          );
+                        } catch {
+                          // ignore storage quota errors
+                        }
+                      }
+                    }}
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Upload Government ID Photo or PDF <span className="text-red-500">*</span>
                   </label>
-                )}
-              </div>
+
+                  {idProofFile ? (
+                    <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <FileText className="w-6 h-6 text-emerald-600" />
+                        <div>
+                          <p className="text-xs font-bold text-emerald-900">{idProofFile.name}</p>
+                          <p className="text-[11px] text-emerald-600">Document attached ready to upload</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIdProofFile(null);
+                          setIdProofPreview(null);
+                        }}
+                        className="text-xs font-bold text-red-600 hover:text-red-700 px-2 py-1 bg-white rounded-lg border border-red-200"
+                      >
+                        Change
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="cursor-pointer border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50 hover:bg-blue-50/50 rounded-2xl p-6 flex flex-col items-center justify-center text-center transition">
+                      <Upload className="w-7 h-7 text-slate-400 mb-2" />
+                      <span className="text-xs font-bold text-slate-700">Click to Upload Government ID</span>
+                      <span className="text-[11px] text-slate-400 mt-0.5">Supports JPG, PNG, or PDF up to 5MB</span>
+                      <input
+                        type="file"
+                        accept="image/*,application/pdf"
+                        onChange={handleIdProofChange}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+                </div>
+              )}
             </section>
 
             {/* ─── 5. EMERGENCY CONTACT & PERMANENT ADDRESS ─── */}
