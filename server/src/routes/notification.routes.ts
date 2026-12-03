@@ -4,7 +4,14 @@ import { ApiResponseHelper } from '../utils/apiResponse.js';
 
 export const notificationRouter = Router();
 
-// List notifications for a user (phone & role passed as query params so both real JWT & demo resident work smoothly)
+// Public VAPID key so browsers can create real OS-level PushManager subscriptions
+notificationRouter.get('/vapid-public-key', (_req: Request, res: Response) => {
+  return ApiResponseHelper.success(res, {
+    publicKey: NotificationService.getVapidPublicKey(),
+  });
+});
+
+// List notifications for a user
 notificationRouter.get('/', (req: Request, res: Response, next: NextFunction) => {
   try {
     const phone = String(req.query.phone || '');
@@ -16,7 +23,7 @@ notificationRouter.get('/', (req: Request, res: Response, next: NextFunction) =>
   }
 });
 
-// Create a notification (Owner announcements, rent requests, payment confirmations, complaints)
+// Create a notification & dispatch background Web Push
 notificationRouter.post('/', (req: Request, res: Response, next: NextFunction) => {
   try {
     const { type, title, message, target_phone } = req.body || {};
@@ -35,22 +42,23 @@ notificationRouter.post('/', (req: Request, res: Response, next: NextFunction) =
   }
 });
 
-// Subscribe device token for Firebase Cloud Messaging / Push
+// Subscribe device with real Web Push PushSubscription JSON (works when screen is locked / browser closed)
 notificationRouter.post('/subscribe', (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { token, phone, role } = req.body || {};
-    const result = NotificationService.subscribeDevice(
-      String(token || ''),
-      String(phone || ''),
-      String(role || 'tenant')
-    );
-    return ApiResponseHelper.success(res, result, 'Device subscribed for notifications');
+    const { subscription, token, phone, role } = req.body || {};
+    const result = NotificationService.subscribeDevice({
+      subscription,
+      token: token ? String(token) : undefined,
+      phone: phone ? String(phone) : '',
+      role: role ? String(role) : 'tenant',
+    });
+    return ApiResponseHelper.success(res, result, 'Device subscribed for background push notifications');
   } catch (err) {
     next(err);
   }
 });
 
-// Mark all notifications read for a user
+// Mark all notifications read
 notificationRouter.post('/read-all', (req: Request, res: Response, next: NextFunction) => {
   try {
     const { phone, role } = req.body || {};

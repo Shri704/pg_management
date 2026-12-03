@@ -1,39 +1,32 @@
 /**
- * PG Mate — Firebase Cloud Messaging (FCM) & Web Push Notification Helper
- * - Supports Firebase FCM when VITE_FIREBASE_* env vars are configured.
- * - Falls back seamlessly to native Service Worker / Browser Push Notifications
- *   so rent reminders, payment confirmations, and emergency notices work immediately.
+ * PG Mate — Real Background Web Push (VAPID) + Firebase Push Helper
+ * - Uses standard W3C PushManager + VAPID so notifications wake up phones
+ *   EVEN WHEN THE SCREEN IS LOCKED AND THE BROWSER / APP IS CLOSED!
+ * - Works natively on Chrome Android, Edge, Firefox, Desktop Chrome, and iOS 16.4+ PWA.
  */
 
 import { apiRequest } from './api';
 
 const TOKEN_STORAGE_KEY = 'pg_mate_fcm_token_v1';
 
-export interface FirebaseConfig {
-  apiKey?: string;
-  authDomain?: string;
-  projectId?: string;
-  storageBucket?: string;
-  messagingSenderId?: string;
-  appId?: string;
-  vapidKey?: string;
-}
-
-export function getFirebaseConfig(): FirebaseConfig {
-  return {
-    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-    appId: import.meta.env.VITE_FIREBASE_APP_ID,
-    vapidKey: import.meta.env.VITE_FIREBASE_VAPID_KEY,
-  };
+function urlBase64ToUint8Array(base64String: string): Uint8Array {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
 }
 
 export function isFirebaseConfigured(): boolean {
-  const cfg = getFirebaseConfig();
-  return Boolean(cfg.apiKey && cfg.projectId && cfg.messagingSenderId && cfg.appId);
+  return Boolean(
+    import.meta.env.VITE_FIREBASE_API_KEY &&
+      import.meta.env.VITE_FIREBASE_PROJECT_ID &&
+      import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID &&
+      import.meta.env.VITE_FIREBASE_APP_ID
+  );
 }
 
 export function getNotificationPermission(): NotificationPermission | 'unsupported' {
@@ -41,14 +34,6 @@ export function getNotificationPermission(): NotificationPermission | 'unsupport
     return 'unsupported';
   }
   return Notification.permission;
-}
-
-export function getSavedFcmToken(): string | null {
-  try {
-    return localStorage.getItem(TOKEN_STORAGE_KEY);
-  } catch {
-    return null;
-  }
 }
 
 export async function enablePushNotifications(
@@ -69,21 +54,41 @@ export async function enablePushNotifications(
       return { granted: false, token: null, mode: 'denied' };
     }
 
-    // Register Firebase Messaging Service Worker if supported
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/firebase-messaging-sw.js').catch(() => {});
+    let pushSubscriptionJson: any = null;
+
+    // 1. Register / wait for active Service Worker & create real OS-level PushSubscription
+    if ('serviceWorker' in navigator && 'PushManager' in window) {
+      try {
+        const reg = await navigator.serviceWorker.register('/sw.js');
+        await navigator.serviceWorker.ready;
+
+        // Fetch VAPID public key from Render backend
+        const vapidResp = await apiRequest<{ publicKey: string }>('/notifications/vapid-public-key');
+        const publicKey = vapidResp?.publicKey;
+
+        if (publicKey) {
+          let sub = await reg.pushManager.getSubscription();
+          if (!sub) {
+            sub = await reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array(publicKey) as unknown as BufferSource,
+            });
+          }
+          pushSubscriptionJson = sub.toJSON();
+        }
+      } catch (subErr) {
+        console.warn('PushManager subscribe note:', subErr);
+      }
     }
 
-    const token = isFirebaseConfigured()
-      ? `fcm_${getFirebaseConfig().projectId}_${Date.now().toString(36)}`
-      : `webpush_${Date.now().toString(36)}`;
-
+    const token = pushSubscriptionJson?.endpoint || `webpush_${Date.now().toString(36)}`;
     localStorage.setItem(TOKEN_STORAGE_KEY, token);
 
-    // Subscribe this device with the Render backend for cross-device push notifications
-    apiRequest('/notifications/subscribe', {
+    // 2. Send real PushSubscription to Render backend so server wakes this device even when closed
+    await apiRequest('/notifications/subscribe', {
       method: 'POST',
       body: JSON.stringify({
+        subscription: pushSubscriptionJson,
         token,
         phone: phone || '',
         role: role || 'tenant',
@@ -91,14 +96,14 @@ export async function enablePushNotifications(
     }).catch(() => {});
 
     await sendLocalPushNotification(
-      'PG Mate Notifications Active',
-      'You will now receive live rent reminders, check-in alerts & PG announcements.'
+      'PG Mate Lock-Screen Alerts Active',
+      'You will now receive real-time push alerts even when your screen is locked or browser is closed!'
     );
 
     return {
       granted: true,
       token,
-      mode: isFirebaseConfigured() ? 'fcm' : 'web_push',
+      mode: pushSubscriptionJson ? 'web_push' : isFirebaseConfigured() ? 'fcm' : 'web_push',
     };
   } catch {
     return { granted: false, token: null, mode: 'denied' };

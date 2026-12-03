@@ -1,3 +1,5 @@
+import webpush, { PushSubscription } from 'web-push';
+
 export type ServerNotificationType =
   | 'rent_reminder'
   | 'payment_confirmation'
@@ -18,10 +20,26 @@ export interface ServerNotification {
 }
 
 interface DeviceSubscription {
-  token: string;
+  key: string;
   phone: string;
   role: string;
+  subscription?: PushSubscription;
+  fcmToken?: string;
   updated_at: string;
+}
+
+const VAPID_PUBLIC_KEY =
+  process.env.VAPID_PUBLIC_KEY ||
+  'BLGCrwXzreZXz2IFf8Ut58FRLz0Xn1z16bTkBWFOVG3wV6uA6tKHuvJTIpPyTQNTfKQFAER54KCTvBmDbKxbbL4';
+const VAPID_PRIVATE_KEY =
+  process.env.VAPID_PRIVATE_KEY ||
+  'TiEoLkqJkZBhKXeTToj7Cdp3FvYNjcL5H5R9-o-z1Z8';
+const VAPID_SUBJECT = process.env.VAPID_SUBJECT || 'mailto:support@pgmate.in';
+
+try {
+  webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+} catch (err) {
+  console.warn('VAPID setup note:', err);
 }
 
 const notificationsStore: ServerNotification[] = [];
@@ -42,58 +60,107 @@ const readableDate = () =>
   });
 
 export class NotificationService {
-  static subscribeDevice(token: string, phone: string, role: string): { subscribed: boolean } {
-    const cleanToken = (token || '').trim();
-    if (!cleanToken) return { subscribed: false };
-    deviceSubscriptions.set(cleanToken, {
-      token: cleanToken,
-      phone: normalizePhone(phone),
-      role: role || 'tenant',
-      updated_at: new Date().toISOString(),
-    });
-    return { subscribed: true };
+  static getVapidPublicKey(): string {
+    return VAPID_PUBLIC_KEY;
   }
 
-  static async sendFcmPush(targetPhone: string, title: string, body: string): Promise<void> {
-    const serverKey = process.env.FIREBASE_SERVER_KEY;
-    if (!serverKey) return;
+  static subscribeDevice(data: {
+    subscription?: PushSubscription;
+    token?: string;
+    phone?: string;
+    role?: string;
+  }): { subscribed: boolean; webPushActive: boolean } {
+    const cleanPhone = normalizePhone(data.phone);
+    const role = data.role || 'tenant';
 
+    if (data.subscription && data.subscription.endpoint) {
+      deviceSubscriptions.set(data.subscription.endpoint, {
+        key: data.subscription.endpoint,
+        phone: cleanPhone,
+        role,
+        subscription: data.subscription,
+        updated_at: new Date().toISOString(),
+      });
+      return { subscribed: true, webPushActive: true };
+    }
+
+    const cleanToken = (data.token || '').trim();
+    if (cleanToken) {
+      deviceSubscriptions.set(cleanToken, {
+        key: cleanToken,
+        phone: cleanPhone,
+        role,
+        fcmToken: cleanToken,
+        updated_at: new Date().toISOString(),
+      });
+      return { subscribed: true, webPushActive: false };
+    }
+
+    return { subscribed: false, webPushActive: false };
+  }
+
+  static async dispatchBackgroundPush(
+    targetPhone: string,
+    title: string,
+    body: string,
+    url: string = '/'
+  ): Promise<void> {
     const cleanTarget = normalizePhone(targetPhone);
-    const matchingTokens: string[] = [];
+    const payload = JSON.stringify({
+      title,
+      body,
+      url,
+      icon: '/logo.png',
+      badge: '/logo.png',
+      timestamp: Date.now(),
+    });
 
-    deviceSubscriptions.forEach((sub) => {
-      if (
+    const fcmTokens: string[] = [];
+    const sendPromises: Promise<any>[] = [];
+
+    deviceSubscriptions.forEach((sub, key) => {
+      const matches =
         cleanTarget === 'all' ||
         (cleanTarget === 'owner' && (sub.role === 'owner' || sub.role === 'super_admin')) ||
-        (cleanTarget && sub.phone === cleanTarget)
-      ) {
-        if (!sub.token.startsWith('webpush_')) {
-          matchingTokens.push(sub.token);
-        }
+        (cleanTarget && sub.phone === cleanTarget);
+
+      if (!matches) return;
+
+      // 1. Standard W3C Web Push (VAPID) — wakes locked phones & closed browsers natively!
+      if (sub.subscription) {
+        sendPromises.push(
+          webpush.sendNotification(sub.subscription, payload).catch((err: any) => {
+            if (err?.statusCode === 404 || err?.statusCode === 410) {
+              deviceSubscriptions.delete(key);
+            }
+          })
+        );
+      }
+
+      if (sub.fcmToken && !sub.fcmToken.startsWith('webpush_')) {
+        fcmTokens.push(sub.fcmToken);
       }
     });
 
-    if (matchingTokens.length === 0) return;
+    await Promise.allSettled(sendPromises);
 
-    try {
-      await fetch('https://fcm.googleapis.com/fcm/send', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `key=${serverKey}`,
-        },
-        body: JSON.stringify({
-          registration_ids: matchingTokens,
-          notification: {
-            title,
-            body,
-            icon: '/logo.png',
+    // 2. Optional Legacy FCM fallback if FIREBASE_SERVER_KEY is configured
+    const serverKey = process.env.FIREBASE_SERVER_KEY;
+    if (serverKey && fcmTokens.length > 0) {
+      try {
+        await fetch('https://fcm.googleapis.com/fcm/send', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `key=${serverKey}`,
           },
-          priority: 'high',
-        }),
-      });
-    } catch (err) {
-      console.warn('FCM dispatch warning:', err);
+          body: JSON.stringify({
+            registration_ids: fcmTokens,
+            notification: { title, body, icon: '/logo.png' },
+            priority: 'high',
+          }),
+        });
+      } catch {}
     }
   }
 
@@ -118,8 +185,18 @@ export class NotificationService {
       notificationsStore.length = 200;
     }
 
-    // Fire FCM push asynchronously (non-blocking)
-    this.sendFcmPush(item.target_phone, item.title, item.message).catch(() => {});
+    const targetUrl =
+      item.target_phone === 'owner'
+        ? item.type === 'checkin'
+          ? '/owner/checkins'
+          : '/owner/dashboard'
+        : '/student/dashboard';
+
+    // Dispatch real background Web Push to locked phones & closed browsers
+    this.dispatchBackgroundPush(item.target_phone, item.title, item.message, targetUrl).catch(
+      () => {}
+    );
+
     return item;
   }
 
@@ -131,7 +208,11 @@ export class NotificationService {
     return notificationsStore
       .filter((n) => {
         if (isOwner) {
-          return n.target_phone === 'owner' || n.target_phone === 'all' || (cleanPhone && n.target_phone === cleanPhone);
+          return (
+            n.target_phone === 'owner' ||
+            n.target_phone === 'all' ||
+            (cleanPhone && n.target_phone === cleanPhone)
+          );
         }
         return n.target_phone === 'all' || (cleanPhone && n.target_phone === cleanPhone);
       })
@@ -153,7 +234,9 @@ export class NotificationService {
 
     notificationsStore.forEach((n) => {
       const matches = isOwner
-        ? n.target_phone === 'owner' || n.target_phone === 'all' || (cleanPhone && n.target_phone === cleanPhone)
+        ? n.target_phone === 'owner' ||
+          n.target_phone === 'all' ||
+          (cleanPhone && n.target_phone === cleanPhone)
         : n.target_phone === 'all' || (cleanPhone && n.target_phone === cleanPhone);
       if (matches && !n.read_by.includes(readerKey)) {
         n.read_by.push(readerKey);

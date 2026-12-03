@@ -1,5 +1,5 @@
-// PG Mate Service Worker (v3 - Purges stale caches & never blocks CSS/JS assets)
-const CACHE_NAME = 'pg-mate-v3';
+// PG Mate Service Worker (v4 - Background Push Notifications + Cache-Safe Fetch)
+const CACHE_NAME = 'pg-mate-v4';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -47,5 +47,63 @@ self.addEventListener('fetch', (event) => {
           headers: new Headers({ 'Content-Type': 'text/plain' }),
         })
     )
+  );
+});
+
+// ─── TRUE BACKGROUND PUSH NOTIFICATIONS (WORKS WHEN SCREEN IS LOCKED / BROWSER CLOSED) ───
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'PG Mate Alert',
+    body: 'You have a new update in PG Mate.',
+    url: '/',
+    icon: '/logo.png',
+    badge: '/logo.png',
+  };
+
+  try {
+    if (event.data) {
+      const parsed = event.data.json();
+      payload = {
+        title: parsed.title || payload.title,
+        body: parsed.body || payload.body,
+        url: parsed.url || payload.url,
+        icon: parsed.icon || '/logo.png',
+        badge: parsed.badge || '/logo.png',
+      };
+    }
+  } catch {
+    if (event.data) {
+      payload.body = event.data.text();
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: payload.icon,
+      badge: payload.badge,
+      vibrate: [200, 100, 200],
+      data: { url: payload.url },
+      requireInteraction: false,
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/';
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ('focus' in client) {
+          client.navigate(targetUrl).catch(() => {});
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+    })
   );
 });
