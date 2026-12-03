@@ -7,6 +7,7 @@ import {
   PaymentRequestRecord,
 } from '../../services/pgData.service';
 import { useAppDialog } from '../../components/AppDialog';
+import { apiRequest } from '../../lib/api';
 import { formatCurrency } from '../../lib/utils';
 import {
   Users,
@@ -47,6 +48,10 @@ export const OwnerTenantsPage: React.FC = () => {
   const [reqDueDate, setReqDueDate] = useState('');
   const [reqNote, setReqNote] = useState('');
 
+  // Resident Uploaded Aadhaar / Document Viewer Modal
+  const [aadhaarByPhone, setAadhaarByPhone] = useState<Record<string, any>>({});
+  const [kycResident, setKycResident] = useState<ResidentRecord | null>(null);
+
   const loadData = () => {
     setResidents(pgDataService.getResidents());
     setRequests(pgDataService.getPaymentRequests());
@@ -54,6 +59,17 @@ export const OwnerTenantsPage: React.FC = () => {
 
   useEffect(() => {
     loadData();
+    apiRequest<{ records: any[] }>('/aadhaar/records')
+      .then((resp) => {
+        if (resp?.records) {
+          const map: Record<string, any> = {};
+          for (const rec of resp.records) {
+            if (rec.phone) map[rec.phone] = rec;
+          }
+          setAadhaarByPhone(map);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const showToast = (msg: string) => {
@@ -428,6 +444,14 @@ export const OwnerTenantsPage: React.FC = () => {
                         <span>{pendingReq ? 'Remind Pay' : 'Send Pay Request'}</span>
                       </button>
                       <button
+                        onClick={() => setKycResident(t)}
+                        className="py-2 px-3 rounded-xl bg-[#2E1A05]/85 text-[#F2D7A4] border border-[#D1A450]/45 font-bold text-xs transition inline-flex items-center gap-1"
+                        title="View Uploaded ID & Aadhaar"
+                      >
+                        <FileText size={13} className="text-[#D1A450]" />
+                        <span>ID Doc</span>
+                      </button>
+                      <button
                         onClick={() => handleTogglePaid(t)}
                         className="py-2 px-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs transition"
                       >
@@ -522,13 +546,13 @@ export const OwnerTenantsPage: React.FC = () => {
                               <Send size={12} />
                               <span>Pay Request</span>
                             </button>
-                            <Link
-                              to="/owner/police-verification"
-                              className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-blue-600 font-bold text-[11px] transition inline-flex items-center gap-1"
+                            <button
+                              onClick={() => setKycResident(t)}
+                              className="px-2.5 py-1.5 rounded-xl bg-[#2E1A05]/85 border border-[#D1A450]/45 text-[#F2D7A4] font-bold text-[11px] transition inline-flex items-center gap-1"
                             >
-                              <FileText size={12} />
-                              <span>KYC</span>
-                            </Link>
+                              <FileText size={12} className="text-[#D1A450]" />
+                              <span>View ID</span>
+                            </button>
                             <button
                               onClick={() => handleDeleteResident(t.id, t.full_name)}
                               className="p-1.5 rounded-xl text-rose-600 hover:bg-rose-50 transition"
@@ -639,6 +663,87 @@ export const OwnerTenantsPage: React.FC = () => {
               </form>
             </div>
           </div>,
+          document.body
+        )}
+
+      {/* Resident Uploaded Document & Aadhaar KYC Viewer Modal */}
+      {kycResident &&
+        createPortal(
+          (() => {
+            const clean = (kycResident.phone || '').replace(/\D/g, '').slice(-10);
+            const remoteRec = clean ? aadhaarByPhone[clean] : undefined;
+            const firstDoc = kycResident.documents?.[0];
+            const docUrl: string | undefined = remoteRec?.document_url || firstDoc?.data_url;
+            const v = remoteRec?.verification;
+            const isPdf =
+              remoteRec?.file_type === 'PDF' ||
+              Boolean(docUrl && (docUrl.startsWith('data:application/pdf') || /\.pdf(\?|$)/i.test(docUrl)));
+            return (
+              <div
+                className="fixed inset-0 z-[9995] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+                onClick={() => setKycResident(null)}
+              >
+                <div
+                  className="bg-gradient-to-b from-[#5C3311] to-[#2E1A05] border border-[#D1A450]/55 rounded-3xl p-5 max-w-xl w-full max-h-[90dvh] overflow-y-auto shadow-2xl space-y-4 text-[#FFF5E1]"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-base font-black">{kycResident.full_name} — Uploaded ID</h3>
+                      <p className="text-[11px] text-[#F2D7A4]">
+                        {kycResident.id_proof_type}: {v?.details?.maskedAadhaar || kycResident.id_proof_number || 'Provided'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setKycResident(null)}
+                      className="p-1.5 rounded-xl bg-[#2E1A05] border border-[#A66B2E]/50 text-[#F2D7A4]"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+
+                  {v && (
+                    <div className="p-3 rounded-2xl bg-[#2E1A05]/85 border border-[#D1A450]/40 text-xs space-y-1.5">
+                      <span
+                        className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                          v.verified ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-[#F2D7A4]'
+                        }`}
+                      >
+                        {v.verified ? '✓ UIDAI Verified' : v.status}
+                      </span>
+                      <p className="text-[11px] text-[#F2D7A4]">{v.message}</p>
+                    </div>
+                  )}
+
+                  {docUrl ? (
+                    <div className="space-y-2">
+                      <div className="rounded-2xl overflow-hidden bg-black/40 border border-[#A66B2E]/40 p-2 flex justify-center">
+                        {isPdf ? (
+                          <iframe src={docUrl} title="Uploaded Aadhaar PDF" className="w-full h-[55dvh] rounded-xl bg-white" />
+                        ) : (
+                          <img src={docUrl} alt="Uploaded ID" className="max-h-[55dvh] object-contain rounded-xl" />
+                        )}
+                      </div>
+                      <a
+                        href={docUrl}
+                        download={remoteRec?.file_name || `${kycResident.full_name}-id`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] font-black text-xs flex items-center justify-center"
+                      >
+                        Download / Open Full Document
+                      </a>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[#F2D7A4]/85 bg-[#2E1A05]/70 p-4 rounded-2xl border border-[#A66B2E]/35">
+                      No uploaded ID file image/PDF attached yet for this resident.
+                    </p>
+                  )}
+                </div>
+              </div>
+            );
+          })(),
           document.body
         )}
     </div>

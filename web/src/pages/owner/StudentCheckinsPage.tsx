@@ -72,6 +72,12 @@ export const StudentCheckinsPage: React.FC = () => {
   const [checkins, setCheckins] = useState<CheckinRecord[]>([]);
   const [aadhaarByPhone, setAadhaarByPhone] = useState<Record<string, RemoteAadhaarRecord>>({});
   const [expandedKycId, setExpandedKycId] = useState<string | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<{
+    title: string;
+    url: string;
+    isPdf: boolean;
+    fileName?: string;
+  } | null>(null);
 
   const [selectedCheckin, setSelectedCheckin] = useState<CheckinRecord | null>(null);
   const [vacantBeds, setVacantBeds] = useState<ReturnType<typeof pgDataService.getVacantBeds>>([]);
@@ -357,16 +363,25 @@ export const StudentCheckinsPage: React.FC = () => {
                             <ShieldCheck size={13} className="text-[#D1A450]" />
                             <span>{isOpen ? 'Hide Uploaded ID & Details' : 'View Uploaded Aadhaar & Details'}</span>
                           </button>
-                          {docUrl && docUrl.startsWith('http') && (
-                            <a
-                              href={docUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold inline-flex items-center gap-1"
+                          {docUrl && (docUrl.startsWith('http') || docUrl.startsWith('data:')) && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPreviewDoc({
+                                  title: `${chk.full_name} — ${remoteRec?.file_type || 'Uploaded'} ID`,
+                                  url: docUrl,
+                                  isPdf:
+                                    remoteRec?.file_type === 'PDF' ||
+                                    docUrl.startsWith('data:application/pdf') ||
+                                    /\.pdf(\?|$)/i.test(docUrl),
+                                  fileName: remoteRec?.file_name || `${chk.full_name}-aadhaar`,
+                                })
+                              }
+                              className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/45 text-[11px] font-bold inline-flex items-center gap-1 hover:bg-emerald-500/30 transition"
                             >
                               <FileCheck2 size={13} />
                               <span>Open Uploaded {remoteRec?.file_type || 'ID'}</span>
-                            </a>
+                            </button>
                           )}
                         </div>
                         {isOpen && (
@@ -417,14 +432,25 @@ export const StudentCheckinsPage: React.FC = () => {
                                 </div>
                               )}
                             </div>
-                            {docUrl && (docUrl.startsWith('http') || docUrl.startsWith('data:image')) && remoteRec?.file_type !== 'PDF' && (
-                              <a href={docUrl} target="_blank" rel="noopener noreferrer" className="block">
+                            {docUrl && (docUrl.startsWith('http') || docUrl.startsWith('data:image')) && remoteRec?.file_type !== 'PDF' && !docUrl.startsWith('data:application/pdf') && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPreviewDoc({
+                                    title: `${chk.full_name} — Uploaded ID`,
+                                    url: docUrl,
+                                    isPdf: false,
+                                    fileName: remoteRec?.file_name || `${chk.full_name}-aadhaar.jpg`,
+                                  })
+                                }
+                                className="block text-left"
+                              >
                                 <img
                                   src={docUrl}
                                   alt="Uploaded Resident Aadhaar"
                                   className="max-h-48 rounded-xl border border-[#D1A450]/45 object-contain bg-black/30"
                                 />
-                              </a>
+                              </button>
                             )}
                           </div>
                         )}
@@ -547,6 +573,58 @@ export const StudentCheckinsPage: React.FC = () => {
             </div>
           </div>
         </div>,
+          document.body
+        )}
+
+      {/* Uploaded Aadhaar / ID Document Viewer Modal */}
+      {previewDoc &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9995] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+            onClick={() => setPreviewDoc(null)}
+          >
+            <div
+              className="bg-gradient-to-b from-[#5C3311] to-[#2E1A05] rounded-3xl p-4 sm:p-5 max-w-2xl w-full max-h-[90dvh] flex flex-col gap-3 shadow-2xl border border-[#D1A450]/55 text-[#FFF5E1]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-black truncate">{previewDoc.title}</h3>
+                <button
+                  type="button"
+                  onClick={() => setPreviewDoc(null)}
+                  className="px-3 py-1 rounded-xl bg-[#2E1A05] border border-[#A66B2E]/50 text-xs font-bold text-[#F2D7A4]"
+                >
+                  Close
+                </button>
+              </div>
+              <div className="flex-1 min-h-0 overflow-auto rounded-2xl bg-black/40 border border-[#A66B2E]/40 flex items-center justify-center p-2">
+                {previewDoc.isPdf ? (
+                  <iframe
+                    src={previewDoc.url}
+                    title={previewDoc.title}
+                    className="w-full h-[65dvh] rounded-xl bg-white"
+                  />
+                ) : (
+                  <img
+                    src={previewDoc.url}
+                    alt={previewDoc.title}
+                    className="max-h-[70dvh] max-w-full object-contain rounded-xl"
+                  />
+                )}
+              </div>
+              <div className="flex items-center justify-end gap-2">
+                <a
+                  href={previewDoc.url}
+                  download={previewDoc.fileName || 'resident-aadhaar'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] font-black text-xs"
+                >
+                  Download / Open Full File
+                </a>
+              </div>
+            </div>
+          </div>,
           document.body
         )}
     </div>
