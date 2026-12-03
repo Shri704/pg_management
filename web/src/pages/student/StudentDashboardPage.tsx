@@ -312,10 +312,44 @@ export const StudentDashboardPage: React.FC = () => {
     showNotice('Payment screenshot attached!');
   };
 
-  const handleConfirmPayRequest = (e: React.FormEvent) => {
+  const handleConfirmPayRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!payingRequest) return;
-    const utr = paymentRef.trim() || `UPI-${Date.now().toString().slice(-6)}`;
+    const utr = paymentRef.trim();
+    if (utr.length < 4) {
+      await showAlert({
+        title: 'Enter Valid UTR',
+        message: 'Please enter the UPI UTR / Transaction Reference number from your payment app.',
+        variant: 'warning',
+      });
+      return;
+    }
+
+    try {
+      // 1. Submit to live Render backend (validates duplicate UTR & pushes instant alert to PG Owner's phone!)
+      await apiRequest('/uploads/upi-payments', {
+        method: 'POST',
+        body: JSON.stringify({
+          property_id: currentUser?.propertyId || 'default',
+          resident_name: displayName,
+          resident_phone: resident?.phone || currentUser?.phone || '',
+          room_number: resident?.room_number || 'Allotted',
+          amount: payingRequest.amount,
+          billing_month: payingRequest.billing_month,
+          utr_number: utr,
+          screenshot_data: paymentScreenshot || undefined,
+        }),
+      });
+    } catch (err: any) {
+      if (err?.message?.toLowerCase().includes('already been submitted')) {
+        await showAlert({
+          title: 'Duplicate UTR',
+          message: err.message,
+          variant: 'warning',
+        });
+        return;
+      }
+    }
 
     try {
       ownerOpsService.addUpiSubmission({
@@ -330,18 +364,11 @@ export const StudentDashboardPage: React.FC = () => {
       });
     } catch {}
 
-    pgDataService.addNotification({
-      type: 'payment_confirmation',
-      title: `UPI Payment Proof: ${displayName}`,
-      message: `${displayName} submitted UTR ${utr} for ${formatCurrency(payingRequest.amount)} (${payingRequest.billing_month}). Open PG Operations → UPI Verification to confirm.`,
-      target_phone: 'owner',
-    });
-
     setPayingRequest(null);
     setPaymentRef('');
     setPaymentScreenshot('');
     loadData();
-    showNotice(`Payment proof (UTR: ${utr}) submitted! PG Owner has been notified to verify.`);
+    showNotice(`Payment proof (UTR: ${utr}) sent! PG Owner has been notified to verify.`);
   };
 
   const handleQuickPayMonthlyRent = () => {

@@ -40,6 +40,8 @@ export const OwnerDashboardPage: React.FC = () => {
   const [residents, setResidents] = useState<ResidentRecord[]>([]);
   const [complaints, setComplaints] = useState<ComplaintRecord[]>([]);
   const [pendingCheckins, setPendingCheckins] = useState<any[]>([]);
+  const [livePayments, setLivePayments] = useState<any[]>([]);
+  const [verifiedPaymentsTotal, setVerifiedPaymentsTotal] = useState<number>(0);
   const [pushPerm, setPushPerm] = useState<string>(getNotificationPermission());
 
   // Post Announcement form
@@ -84,12 +86,73 @@ export const OwnerDashboardPage: React.FC = () => {
           ).catch(() => {});
         }
       } catch {}
+
+      // Also poll live UPI payments submitted by residents across devices
+      try {
+        const payResp = await apiRequest<{
+          payments: any[];
+          total_verified_collected: number;
+          total_pending_verification: number;
+        }>('/uploads/upi-payments');
+        if (payResp && Array.isArray(payResp.payments)) {
+          setLivePayments(payResp.payments);
+          setVerifiedPaymentsTotal(Number(payResp.total_verified_collected || 0));
+
+          const SEEN_PAY_KEY = 'pg_owner_seen_pay_ids_v1';
+          const seenPay: string[] = JSON.parse(localStorage.getItem(SEEN_PAY_KEY) || '[]');
+          const pendingPays = payResp.payments.filter((p) => p.status === 'Pending Verification');
+          const newPays = pendingPays.filter((p) => !seenPay.includes(p.id));
+          if (newPays.length > 0) {
+            localStorage.setItem(
+              SEEN_PAY_KEY,
+              JSON.stringify(Array.from(new Set([...seenPay, ...newPays.map((p) => p.id)])))
+            );
+            const lp = newPays[0];
+            sendLocalPushNotification(
+              `Rent Payment Received: ₹${Number(lp.amount || 0).toLocaleString('en-IN')}`,
+              `${lp.resident_name} (Room ${lp.room_number}) submitted UTR ${lp.utr_number}. Tap to verify.`
+            ).catch(() => {});
+          }
+        }
+      } catch {}
     };
 
     checkForNewCheckins();
     const timer = setInterval(checkForNewCheckins, 20_000);
     return () => clearInterval(timer);
   }, []);
+
+  const handleVerifyLivePayment = async (payment: any, decision: 'Verified' | 'Rejected') => {
+    try {
+      await apiRequest(`/uploads/upi-payments/${payment.id}/verify`, {
+        method: 'POST',
+        body: JSON.stringify({ decision }),
+      });
+      if (decision === 'Verified') {
+        const matchedRes = pgDataService.findResidentByPhone(payment.resident_phone);
+        if (matchedRes) {
+          pgDataService.toggleCurrentMonthPaid(matchedRes.id, true);
+        }
+      }
+      setLivePayments((prev) => {
+        const updated = prev.map((p) => (p.id === payment.id ? { ...p, status: decision } : p));
+        setVerifiedPaymentsTotal(
+          updated
+            .filter((p) => p.status === 'Verified')
+            .reduce((sum, p) => sum + Number(p.amount || 0), 0)
+        );
+        return updated;
+      });
+      loadData();
+      showToast(
+        decision === 'Verified'
+          ? `Verified ₹${Number(payment.amount).toLocaleString('en-IN')} from ${payment.resident_name}! Added to Collected Rent.`
+          : `Rejected payment (UTR ${payment.utr_number}). Resident notified.`
+      );
+    } catch (err: any) {
+      showToast(err?.message || 'Could not update payment status.');
+    }
+  };
 
   const handleEnableOwnerPush = async () => {
     const res = await enablePushNotifications(currentUser?.phone, 'owner');
@@ -133,7 +196,10 @@ export const OwnerDashboardPage: React.FC = () => {
   const occupancyRate = totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 0;
   const activeTenants = residents.length;
   const paidResidents = residents.filter((r) => pgDataService.isPaidForCurrentMonth(r));
-  const totalCollected = paidResidents.reduce((acc, res) => acc + res.monthly_rent, 0);
+  const localCollected = paidResidents.reduce((acc, res) => acc + res.monthly_rent, 0);
+  const totalCollected = Math.max(localCollected, verifiedPaymentsTotal);
+  const pendingUpiPayments = livePayments.filter((p) => p.status === 'Pending Verification');
+  const verifiedUpiPayments = livePayments.filter((p) => p.status === 'Verified');
   const pendingRent = residents
     .filter((r) => !pgDataService.isPaidForCurrentMonth(r))
     .reduce((acc, res) => acc + res.monthly_rent, 0);
@@ -235,6 +301,87 @@ export const OwnerDashboardPage: React.FC = () => {
                 Review &amp; Allot Bed →
               </Link>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Live Payment Verifications & Recent Money Received */}
+      {livePayments.length > 0 && (
+        <div className="gform-card border-t-[6px] border-t-[#D1A450] p-5 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-black text-[#FFF5E1] flex items-center gap-2">
+                <IndianRupee className="w-4 h-4 text-[#D1A450]" />
+                <span>
+                  Resident Rent Payments ({pendingUpiPayments.length} Pending • {verifiedUpiPayments.length} Verified)
+                </span>
+              </h2>
+              <p className="text-[11px] text-[#F2D7A4]">
+                Total Verified Received: <strong className="text-emerald-300">{formatCurrency(verifiedPaymentsTotal)}</strong>
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+            {livePayments.slice(0, 8).map((p) => (
+              <div
+                key={p.id}
+                className="p-3.5 rounded-2xl bg-[#2E1A05]/80 border border-[#A66B2E]/45 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+              >
+                <div className="flex items-start gap-3">
+                  {p.screenshot_data && (
+                    <a href={p.screenshot_data} target="_blank" rel="noreferrer" className="shrink-0">
+                      <img
+                        src={p.screenshot_data}
+                        alt="Payment Proof"
+                        className="w-12 h-12 rounded-xl object-cover border border-[#D1A450]/50"
+                      />
+                    </a>
+                  )}
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-black text-[#FFF5E1] text-sm">
+                        {formatCurrency(p.amount)}
+                      </span>
+                      <span className="font-bold text-[#F2D7A4]">
+                        from {p.resident_name} (Room {p.room_number})
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase border ${
+                          p.status === 'Verified'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : p.status === 'Rejected'
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : 'bg-amber-50 text-amber-700 border-amber-200'
+                        }`}
+                      >
+                        {p.status}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#D1A450] font-mono mt-0.5">
+                      UTR: {p.utr_number} • {p.billing_month} • {p.submitted_at}
+                    </p>
+                  </div>
+                </div>
+
+                {p.status === 'Pending Verification' && (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      onClick={() => handleVerifyLivePayment(p, 'Verified')}
+                      className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] font-black text-[11px] shadow-sm"
+                    >
+                      Verify &amp; Credit
+                    </button>
+                    <button
+                      onClick={() => handleVerifyLivePayment(p, 'Rejected')}
+                      className="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[11px]"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
         </div>
       )}

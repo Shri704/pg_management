@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { Router, Request, Response, NextFunction } from 'express';
 import { ApiResponseHelper } from '../utils/apiResponse.js';
+import { NotificationService } from '../services/notification.service.js';
 
 export const uploadRouter = Router();
 
@@ -13,6 +14,138 @@ interface OwnerPaymentQr {
   updated_at: string;
 }
 const ownerPaymentQrStore = new Map<string, OwnerPaymentQr>();
+
+export interface ServerUpiPayment {
+  id: string;
+  property_id: string;
+  resident_name: string;
+  resident_phone: string;
+  room_number: string;
+  amount: number;
+  billing_month: string;
+  utr_number: string;
+  screenshot_data?: string;
+  status: 'Pending Verification' | 'Verified' | 'Rejected';
+  submitted_at: string;
+  verified_at?: string;
+}
+const upiPaymentsStore: ServerUpiPayment[] = [];
+
+const fmtNow = () =>
+  `${new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })} ${new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`;
+
+/**
+ * Resident submits UPI payment proof (UTR + optional Cloudinary screenshot)
+ * POST /api/v1/uploads/upi-payments
+ */
+uploadRouter.post('/upi-payments', (req: Request, res: Response) => {
+  const {
+    property_id = 'default',
+    resident_name = 'Resident',
+    resident_phone = '',
+    room_number = 'Allotted',
+    amount = 0,
+    billing_month = '',
+    utr_number = '',
+    screenshot_data = '',
+  } = req.body || {};
+
+  const cleanUtr = String(utr_number).trim();
+  if (!cleanUtr || cleanUtr.length < 4) {
+    return ApiResponseHelper.badRequest(res, 'Valid UTR / Transaction reference is required.');
+  }
+
+  // Prevent duplicate UTR submissions
+  if (upiPaymentsStore.some((p) => p.utr_number.toLowerCase() === cleanUtr.toLowerCase())) {
+    return ApiResponseHelper.badRequest(res, 'This UTR / Transaction reference has already been submitted.');
+  }
+
+  const numericAmount = Math.max(0, Number(amount) || 0);
+  const record: ServerUpiPayment = {
+    id: `pay-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    property_id: String(property_id),
+    resident_name: String(resident_name).trim(),
+    resident_phone: String(resident_phone).replace(/\D/g, '').slice(-10),
+    room_number: String(room_number),
+    amount: numericAmount,
+    billing_month: String(billing_month || new Date().toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })),
+    utr_number: cleanUtr,
+    screenshot_data: screenshot_data ? String(screenshot_data) : undefined,
+    status: 'Pending Verification',
+    submitted_at: fmtNow(),
+  };
+
+  upiPaymentsStore.unshift(record);
+
+  // Immediately notify PG Owner across all devices + lock-screen Web Push!
+  NotificationService.create({
+    type: 'payment_confirmation',
+    title: `Payment Received: ₹${numericAmount.toLocaleString('en-IN')} (${record.resident_name})`,
+    message: `${record.resident_name} (Room ${record.room_number}) paid ₹${numericAmount.toLocaleString('en-IN')} for ${record.billing_month} • UTR: ${cleanUtr}. Open Dashboard to verify.`,
+    target_phone: 'owner',
+  });
+
+  return ApiResponseHelper.success(res, record, 'Payment proof submitted for owner verification', 201);
+});
+
+/**
+ * List all UPI payments + live collected/pending totals for Owner Dashboard
+ * GET /api/v1/uploads/upi-payments
+ */
+uploadRouter.get('/upi-payments', (req: Request, res: Response) => {
+  const phoneFilter = String(req.query.phone || '').replace(/\D/g, '').slice(-10);
+  const items = phoneFilter
+    ? upiPaymentsStore.filter((p) => p.resident_phone === phoneFilter)
+    : upiPaymentsStore;
+
+  const total_verified_collected = items
+    .filter((p) => p.status === 'Verified')
+    .reduce((sum, p) => sum + p.amount, 0);
+  const total_pending_verification = items
+    .filter((p) => p.status === 'Pending Verification')
+    .reduce((sum, p) => sum + p.amount, 0);
+
+  return ApiResponseHelper.success(res, {
+    payments: items,
+    total_verified_collected,
+    total_pending_verification,
+    pending_count: items.filter((p) => p.status === 'Pending Verification').length,
+    verified_count: items.filter((p) => p.status === 'Verified').length,
+  });
+});
+
+/**
+ * PG Owner verifies or rejects a resident's UPI payment
+ * POST /api/v1/uploads/upi-payments/:id/verify
+ */
+uploadRouter.post('/upi-payments/:id/verify', (req: Request, res: Response) => {
+  const { id } = req.params;
+  const decision = req.body?.decision === 'Rejected' ? 'Rejected' : 'Verified';
+  const target = upiPaymentsStore.find((p) => p.id === id);
+
+  if (!target) {
+    return ApiResponseHelper.notFound(res, 'Payment record not found');
+  }
+
+  target.status = decision;
+  target.verified_at = fmtNow();
+
+  // Notify resident immediately with live push notification
+  NotificationService.create({
+    type: 'payment_confirmation',
+    title:
+      decision === 'Verified'
+        ? `Rent Verified: ₹${target.amount.toLocaleString('en-IN')} Paid!`
+        : `Payment Rejected (UTR ${target.utr_number})`,
+    message:
+      decision === 'Verified'
+        ? `PG Owner verified your ${target.billing_month} rent payment of ₹${target.amount.toLocaleString('en-IN')} (UTR: ${target.utr_number}).`
+        : `Your payment proof for UTR ${target.utr_number} could not be verified. Please contact your PG Owner.`,
+    target_phone: target.resident_phone,
+  });
+
+  return ApiResponseHelper.success(res, target, `Payment ${decision.toLowerCase()} successfully`);
+});
 
 /**
  * Save PG Owner's Payment QR Code & UPI ID
