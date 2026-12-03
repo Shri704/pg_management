@@ -318,6 +318,10 @@ export const StudentCheckinPage: React.FC = () => {
       setFormError('Please enter a valid 10-digit mobile number.');
       return;
     }
+    if (!residentPassword.trim() || residentPassword.trim().length < 4) {
+      setFormError('Please create a Resident Portal Password (minimum 4 characters).');
+      return;
+    }
     if (!photoFile) {
       setFormError('Please upload a resident photo or selfie.');
       return;
@@ -858,17 +862,19 @@ export const StudentCheckinPage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Create Resident Portal Password (Optional)
+                  Create Resident Portal Password <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="password"
+                  required
+                  minLength={4}
                   value={residentPassword}
                   onChange={(e) => setResidentPassword(e.target.value)}
-                  placeholder="Create a password to sign in later"
+                  placeholder="Create a password (min 4 characters)"
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 />
                 <p className="text-[11px] text-slate-400 mt-1">
-                  You can use your mobile number and this password to sign in, view Wi-Fi password, and pay rent.
+                  Required — use your mobile number and this password to sign into your Resident Portal.
                 </p>
               </div>
             </section>
