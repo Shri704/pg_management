@@ -17,6 +17,7 @@ import {
   isFirebaseConfigured,
 } from '../../lib/firebaseNotifications';
 import { useAppDialog } from '../../components/AppDialog';
+import { uploadToCloudinary } from '../../lib/cloudinary';
 import { formatCurrency } from '../../lib/utils';
 import appLogo from '../../assets/logo.png';
 import bannerLounge from '../../assets/banner-lounge.jpg';
@@ -170,50 +171,45 @@ export const StudentDashboardPage: React.FC = () => {
     navigate('/login', { replace: true });
   };
 
-  // ─── MODULE 1: PROFILE PHOTO, DOCS, EDIT & PASSWORD ───
-  const handleProfilePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // ─── MODULE 1: PROFILE PHOTO, DOCS, EDIT & PASSWORD (Cloudinary) ───
+  const handleProfilePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = String(reader.result || '');
-      setLocalPhoto(dataUrl);
-      localStorage.setItem(`pg_res_photo_${currentUser?.phone || ''}`, dataUrl);
-      if (resident) {
-        pgDataService.updateResidentProfile(resident.id, { photo_url: dataUrl });
-        loadData();
-      }
-      showNotice('Profile photo updated!');
-    };
-    reader.readAsDataURL(file);
+    showNotice('Uploading profile photo to Cloudinary...');
+    const url = await uploadToCloudinary(file, 'pg-mate/profile-photos');
+    setLocalPhoto(url);
+    localStorage.setItem(`pg_res_photo_${currentUser?.phone || ''}`, url);
+    if (resident) {
+      pgDataService.updateResidentProfile(resident.id, { photo_url: url });
+      loadData();
+    }
+    showNotice('Profile photo saved!');
   };
 
-  const handleDocumentUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleDocumentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !resident) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const existing = resident.documents || [];
-      pgDataService.updateResidentProfile(resident.id, {
-        documents: [
-          {
-            id: `doc-${Date.now()}`,
-            name: file.name,
-            type: file.type || 'Document',
-            uploaded_at: new Date().toLocaleDateString('en-GB', {
-              day: '2-digit',
-              month: 'short',
-              year: 'numeric',
-            }),
-            data_url: String(reader.result || ''),
-          },
-          ...existing,
-        ],
-      });
-      loadData();
-      showNotice(`Uploaded "${file.name}" to your profile documents.`);
-    };
-    reader.readAsDataURL(file);
+    showNotice('Uploading document to Cloudinary...');
+    const url = await uploadToCloudinary(file, 'pg-mate/documents');
+    const existing = resident.documents || [];
+    pgDataService.updateResidentProfile(resident.id, {
+      documents: [
+        {
+          id: `doc-${Date.now()}`,
+          name: file.name,
+          type: file.type || 'Document',
+          uploaded_at: new Date().toLocaleDateString('en-GB', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+          }),
+          data_url: url,
+        },
+        ...existing,
+      ],
+    });
+    loadData();
+    showNotice(`Uploaded "${file.name}" to your profile documents.`);
   };
 
   const handleSaveProfile = (e: React.FormEvent) => {
@@ -340,13 +336,14 @@ h1{margin:0 0 4px;font-size:20px}small{color:#666}.row{display:flex;justify-cont
     showNotice('Rent receipt downloaded!');
   };
 
-  // ─── MODULE 4: COMPLAINTS & MAINTENANCE ───
-  const handleComplaintImage = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // ─── MODULE 4: COMPLAINTS & MAINTENANCE (Cloudinary Image Upload) ───
+  const handleComplaintImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => setCmpImage(String(reader.result || ''));
-    reader.readAsDataURL(file);
+    showNotice('Uploading issue photo...');
+    const url = await uploadToCloudinary(file, 'pg-mate/complaints');
+    setCmpImage(url);
+    showNotice('Issue photo attached!');
   };
 
   const handleSubmitComplaint = (e: React.FormEvent) => {

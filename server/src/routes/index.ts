@@ -7,6 +7,7 @@ import { financeRouter } from './finance.routes.js';
 import { operationsRouter } from './operations.routes.js';
 import { dashboardRouter } from './dashboard.routes.js';
 import { notificationRouter } from './notification.routes.js';
+import { uploadRouter } from './upload.routes.js';
 
 export const apiRouter = Router();
 
@@ -18,3 +19,4 @@ apiRouter.use('/finance', financeRouter);
 apiRouter.use('/operations', operationsRouter);
 apiRouter.use('/dashboard', dashboardRouter);
 apiRouter.use('/notifications', notificationRouter);
+apiRouter.use('/uploads', uploadRouter);

@@ -17,6 +17,7 @@ import {
   ROLE_PERMISSIONS_MATRIX,
 } from '../../services/ownerOps.service';
 import { useAppDialog } from '../../components/AppDialog';
+import { uploadToCloudinary } from '../../lib/cloudinary';
 import { formatCurrency } from '../../lib/utils';
 import {
   Building2,
@@ -173,16 +174,14 @@ export const OwnerOperationsPage: React.FC<{ initialTab?: OpsTab }> = ({ initial
     showToast('New PG Property added!');
   };
 
-  const handleUploadPropertyQr = (propId: string, e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleUploadPropertyQr = async (propId: string, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      ownerOpsService.updateProperty(propId, { upi_qr_image: String(reader.result || '') });
-      loadAll();
-      showToast('Property UPI QR code uploaded!');
-    };
-    reader.readAsDataURL(file);
+    showToast('Uploading UPI QR to Cloudinary...');
+    const url = await uploadToCloudinary(file, 'pg-mate/upi-qr');
+    ownerOpsService.updateProperty(propId, { upi_qr_image: url });
+    loadAll();
+    showToast('Property UPI QR code uploaded!');
   };
 
   const handleVerifyUpi = (sub: UpiSubmissionRecord, decision: 'Verified' | 'Rejected') => {

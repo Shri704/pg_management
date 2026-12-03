@@ -3,6 +3,7 @@ import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase';
 import { apiRequest } from '../../lib/api';
 import { pgDataService } from '../../services/pgData.service';
+import { uploadToCloudinary } from '../../lib/cloudinary';
 import { authService } from '../../services/auth.service';
 import {
   CheckinFormConfig,
@@ -282,26 +283,9 @@ export const StudentCheckinPage: React.FC = () => {
     }
   };
 
-  // Upload helper to Supabase Storage
+  // Upload helper to Cloudinary (auto-compressed + CDN URL)
   const uploadToStorage = async (file: File, folder: 'photos' | 'id_proofs'): Promise<string> => {
-    const ext = file.name.split('.').pop() || 'jpg';
-    const filePath = `${folder}/${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${ext}`;
-
-    const { data, error } = await supabase.storage
-      .from('student-kyc')
-      .upload(filePath, file, {
-        contentType: file.type || 'image/jpeg',
-        upsert: true,
-      });
-
-    if (error) {
-      console.warn('Upload to student-kyc failed, using public url fallback:', error.message);
-      const { data: fallbackPub } = supabase.storage.from('student-kyc').getPublicUrl(filePath);
-      return fallbackPub?.publicUrl || '';
-    }
-
-    const { data: pubData } = supabase.storage.from('student-kyc').getPublicUrl(data.path);
-    return pubData.publicUrl;
+    return uploadToCloudinary(file, `pg-mate/${folder}`);
   };
 
   // Form submit handler
