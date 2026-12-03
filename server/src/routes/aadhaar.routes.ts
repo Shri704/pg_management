@@ -81,7 +81,7 @@ aadhaarRouter.post(
   '/verify',
   optionalAuth,
   (req: Request, res: Response, next: NextFunction) => {
-    upload.single('file')(req, res, (err: any) => {
+    upload.single('file')(req as any, res as any, (err: any) => {
       if (!err) return next();
 
       if (err instanceof multer.MulterError) {
@@ -102,7 +102,7 @@ aadhaarRouter.post(
   },
   async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const file = req.file;
+      const file = (req as any).file as Express.Multer.File | undefined;
       if (!file || !file.buffer || file.buffer.length === 0) {
         return ApiResponseHelper.badRequest(
           res,
