@@ -1,7 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { authService } from '../../services/auth.service';
-import { pgDataService, RoomRecord, ResidentRecord } from '../../services/pgData.service';
+import {
+  pgDataService,
+  RoomRecord,
+  ResidentRecord,
+  ComplaintRecord,
+  NotificationType,
+} from '../../services/pgData.service';
 import { formatCurrency } from '../../lib/utils';
 import bannerLounge from '../../assets/banner-lounge.jpg';
 import {
@@ -11,24 +17,65 @@ import {
   IndianRupee,
   QrCode,
   FileCheck2,
-  PlusCircle,
   ArrowRight,
   TrendingUp,
-  AlertCircle,
-  Sparkles,
-  Phone,
   ShieldCheck,
+  Megaphone,
+  Wrench,
+  Send,
+  CheckCircle2,
 } from 'lucide-react';
 
 export const OwnerDashboardPage: React.FC = () => {
   const currentUser = authService.getCurrentUser();
   const [rooms, setRooms] = useState<RoomRecord[]>([]);
   const [residents, setResidents] = useState<ResidentRecord[]>([]);
+  const [complaints, setComplaints] = useState<ComplaintRecord[]>([]);
 
-  useEffect(() => {
+  // Post Announcement form
+  const [noticeType, setNoticeType] = useState<NotificationType>('notice');
+  const [noticeTitle, setNoticeTitle] = useState('');
+  const [noticeMsg, setNoticeMsg] = useState('');
+  const [replyText, setReplyText] = useState<Record<string, string>>({});
+  const [toast, setToast] = useState('');
+
+  const loadData = () => {
     setRooms(pgDataService.getRooms());
     setResidents(pgDataService.getResidents());
+    setComplaints(pgDataService.getComplaints());
+  };
+
+  useEffect(() => {
+    loadData();
   }, []);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 3500);
+  };
+
+  const handlePostAnnouncement = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!noticeTitle.trim() || !noticeMsg.trim()) return;
+    pgDataService.addNotification({
+      type: noticeType,
+      title: noticeTitle.trim(),
+      message: noticeMsg.trim(),
+      target_phone: 'all',
+    });
+    setNoticeTitle('');
+    setNoticeMsg('');
+    showToast('Announcement sent to all residents!');
+  };
+
+  const handleUpdateComplaint = (id: string, status: 'In Progress' | 'Resolved') => {
+    pgDataService.updateComplaint(id, {
+      status,
+      admin_response: replyText[id]?.trim() || (status === 'Resolved' ? 'Issue has been resolved by PG staff.' : 'Maintenance staff assigned.'),
+    });
+    loadData();
+    showToast(`Complaint marked as ${status} & resident notified.`);
+  };
 
   const totalBeds = rooms.reduce((acc, r) => acc + r.total_beds, 0);
   const occupiedBeds = rooms.reduce((acc, r) => acc + r.occupied_beds, 0);
@@ -229,11 +276,150 @@ export const OwnerDashboardPage: React.FC = () => {
                 <Users size={20} />
               </div>
               <div className="text-left">
-                <div className="text-xs font-bold text-slate-900">Tenants & Monthly Rent</div>
-                <div className="text-[11px] text-slate-500">Send WhatsApp reminders & record rent</div>
+                <div className="text-xs font-bold text-slate-900">Residents &amp; Monthly Rent</div>
+                <div className="text-[11px] text-slate-500">Send pay requests &amp; track rent</div>
               </div>
             </Link>
           </div>
+        </div>
+      </div>
+
+      {toast && (
+        <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-bold flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{toast}</span>
+        </div>
+      )}
+
+      {/* Announcements Broadcast + Resident Complaints Management */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Post Announcement / Notice to Residents */}
+        <form onSubmit={handlePostAnnouncement} className="gform-card p-5 sm:p-6 space-y-3.5">
+          <div className="flex items-center gap-2">
+            <Megaphone className="w-5 h-5 text-[#D1A450]" />
+            <div>
+              <h2 className="text-sm font-black text-[#FFF5E1]">Post PG Announcement</h2>
+              <p className="text-[11px] text-[#F2D7A4]">
+                Sends instant notification to all residents&apos; Notices tab
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                { id: 'notice', label: 'Notice' },
+                { id: 'maintenance', label: 'Maintenance' },
+                { id: 'emergency', label: 'Emergency' },
+              ] as { id: NotificationType; label: string }[]
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setNoticeType(t.id)}
+                className={`py-2 rounded-xl text-xs font-bold border transition ${
+                  noticeType === t.id
+                    ? 'bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] border-transparent'
+                    : 'bg-[#2E1A05]/80 text-[#F2D7A4] border-[#A66B2E]/45'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          <input
+            type="text"
+            required
+            value={noticeTitle}
+            onChange={(e) => setNoticeTitle(e.target.value)}
+            placeholder="Announcement title (e.g. Power Backup Maintenance)"
+            className="w-full px-3.5 py-2.5 rounded-xl text-xs"
+          />
+          <textarea
+            required
+            rows={2}
+            value={noticeMsg}
+            onChange={(e) => setNoticeMsg(e.target.value)}
+            placeholder="Write details for all PG residents..."
+            className="w-full px-3.5 py-2.5 rounded-xl text-xs"
+          />
+          <button
+            type="submit"
+            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] font-black text-xs flex items-center justify-center gap-1.5 shadow-md"
+          >
+            <Send className="w-3.5 h-3.5" />
+            <span>Broadcast Announcement</span>
+          </button>
+        </form>
+
+        {/* Resident Complaints & Maintenance Queue */}
+        <div className="gform-card p-5 sm:p-6 space-y-3.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Wrench className="w-5 h-5 text-[#D1A450]" />
+              <div>
+                <h2 className="text-sm font-black text-[#FFF5E1]">
+                  Resident Complaints ({complaints.length})
+                </h2>
+                <p className="text-[11px] text-[#F2D7A4]">Respond &amp; resolve maintenance tickets</p>
+              </div>
+            </div>
+          </div>
+
+          {complaints.length === 0 ? (
+            <div className="p-6 rounded-2xl bg-[#2E1A05]/65 border border-[#A66B2E]/35 text-center text-xs text-[#F2D7A4]">
+              No active resident complaints right now.
+            </div>
+          ) : (
+            <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
+              {complaints.slice(0, 5).map((c) => (
+                <div
+                  key={c.id}
+                  className="p-3.5 rounded-2xl bg-[#2E1A05]/75 border border-[#A66B2E]/40 space-y-2 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-black text-[#FFF5E1]">
+                      {c.category}: {c.title}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#5C3311] text-[#D1A450]">
+                      {c.status}
+                    </span>
+                  </div>
+                  <p className="text-[#F2D7A4] text-[11px]">
+                    {c.resident_name} (Room {c.room_number}) — {c.description}
+                  </p>
+                  {c.status !== 'Resolved' && (
+                    <div className="flex items-center gap-2 pt-1">
+                      <input
+                        type="text"
+                        value={replyText[c.id] || ''}
+                        onChange={(e) =>
+                          setReplyText((prev) => ({ ...prev, [c.id]: e.target.value }))
+                        }
+                        placeholder="Add response..."
+                        className="flex-1 px-2.5 py-1.5 rounded-lg text-[11px]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateComplaint(c.id, 'In Progress')}
+                        className="px-2.5 py-1.5 rounded-lg bg-[#5C3311] border border-[#D1A450]/45 text-[#F2D7A4] font-bold text-[10px]"
+                      >
+                        In Progress
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateComplaint(c.id, 'Resolved')}
+                        className="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-[#F2D7A4] to-[#D1A450] text-[#2E1A05] font-black text-[10px]"
+                      >
+                        Resolve
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

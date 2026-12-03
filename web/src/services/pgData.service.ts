@@ -1,3 +1,5 @@
+import { sendLocalPushNotification } from '../lib/firebaseNotifications';
+
 export interface BedRecord {
   id: string;
   label: string; // "Bed A", "Bed B", "Bed C"
@@ -20,10 +22,19 @@ export interface RoomRecord {
   beds: BedRecord[];
 }
 
+export interface ResidentDocument {
+  id: string;
+  name: string;
+  type: string;
+  uploaded_at: string;
+  data_url?: string;
+}
+
 export interface ResidentRecord {
   id: string;
   full_name: string;
   phone: string;
+  email?: string;
   alternate_phone?: string;
   gender: 'Male' | 'Female' | 'Other';
   dob_or_age: string;
@@ -32,6 +43,7 @@ export interface ResidentRecord {
   city_state: string;
   id_proof_type: 'Aadhaar Card' | 'Passport' | 'Voter ID' | 'Driving License';
   id_proof_number: string;
+  documents?: ResidentDocument[];
   purpose_of_stay: string;
   college_or_company: string;
   emergency_contact_name: string;
@@ -41,12 +53,68 @@ export interface ResidentRecord {
   bed_label: string;
   monthly_rent: number;
   deposit_amount: number;
+  extra_charges?: { electricity: number; laundry: number; other?: number };
   checkin_date: string;
   checkin_iso?: string; // YYYY-MM-DD for accurate date-wise sorting & next-month cycle
   paid_months?: string[]; // ["2026-12", ...]
   last_paid_date?: string;
   police_verification_status: 'Verified' | 'Pending Submission' | 'Submitted to Station';
   police_station_name?: string;
+}
+
+export type ComplaintCategory =
+  | 'Water'
+  | 'Electricity'
+  | 'Wi-Fi'
+  | 'Cleaning'
+  | 'Furniture'
+  | 'Bathroom';
+
+export interface ComplaintRecord {
+  id: string;
+  resident_id: string;
+  resident_phone: string;
+  resident_name: string;
+  room_number: string;
+  category: ComplaintCategory;
+  title: string;
+  description: string;
+  image_data?: string;
+  status: 'Open' | 'In Progress' | 'Resolved' | 'Reopened';
+  admin_response?: string;
+  rating?: number; // 1-5
+  created_at: string;
+  updated_at: string;
+}
+
+export type NotificationType =
+  | 'rent_reminder'
+  | 'payment_confirmation'
+  | 'notice'
+  | 'maintenance'
+  | 'complaint_update'
+  | 'emergency';
+
+export interface NotificationRecord {
+  id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  target_phone: string; // 'all' or 10-digit resident phone
+  created_at: string;
+  read: boolean;
+}
+
+export interface RoomChangeRequestRecord {
+  id: string;
+  resident_id: string;
+  resident_phone: string;
+  resident_name: string;
+  current_room: string;
+  preferred_type: string;
+  reason: string;
+  status: 'Pending' | 'Approved' | 'Declined';
+  created_at: string;
 }
 
 export interface PaymentRequestRecord {
@@ -69,6 +137,9 @@ export interface PaymentRequestRecord {
 const STORAGE_KEY_ROOMS = 'pg_rooms_data_real_v2';
 const STORAGE_KEY_RESIDENTS = 'pg_residents_data_real_v2';
 const STORAGE_KEY_PAYMENT_REQUESTS = 'pg_payment_requests_v1';
+const STORAGE_KEY_COMPLAINTS = 'pg_complaints_v1';
+const STORAGE_KEY_NOTIFICATIONS = 'pg_notifications_v1';
+const STORAGE_KEY_ROOM_CHANGE = 'pg_room_change_requests_v1';
 
 const DEFAULT_ROOMS: RoomRecord[] = [];
 const DEFAULT_RESIDENTS: ResidentRecord[] = [];
@@ -434,6 +505,13 @@ export const pgDataService = {
     const requests = this.getPaymentRequests();
     requests.unshift(newReq);
     this.savePaymentRequests(requests);
+
+    this.addNotification({
+      type: 'rent_reminder',
+      title: `Rent Payment Request (${newReq.billing_month})`,
+      message: `₹${newReq.amount.toLocaleString('en-IN')} due by ${newReq.due_date}. ${newReq.note}`,
+      target_phone: newReq.resident_phone,
+    });
     return newReq;
   },
 
@@ -441,17 +519,19 @@ export const pgDataService = {
     const todayStr = formatDateReadable(new Date());
     let targetResidentId = '';
     let targetMonthKey = '';
+    let paidReq: PaymentRequestRecord | undefined;
 
     const requests = this.getPaymentRequests().map((req) => {
       if (req.id !== requestId) return req;
       targetResidentId = req.resident_id;
       targetMonthKey = req.billing_month_key;
-      return {
+      paidReq = {
         ...req,
         status: 'paid' as const,
         paid_at: todayStr,
         payment_ref: paymentRef?.trim() || `UPI-${Date.now().toString().slice(-6)}`,
       };
+      return paidReq;
     });
     this.savePaymentRequests(requests);
 
@@ -467,6 +547,236 @@ export const pgDataService = {
       });
       this.saveResidents(residents);
     }
+
+    if (paidReq) {
+      this.addNotification({
+        type: 'payment_confirmation',
+        title: `Payment Confirmed (${paidReq.billing_month})`,
+        message: `₹${paidReq.amount.toLocaleString('en-IN')} received via ${paidReq.payment_ref}. Receipt is ready to download.`,
+        target_phone: paidReq.resident_phone,
+      });
+    }
+  },
+
+  // ─── MODULE 2: MY ROOM HELPERS & ROOM CHANGE REQUESTS ───
+  getRoomForResident(resident?: ResidentRecord): RoomRecord | undefined {
+    if (!resident) return undefined;
+    return this.getRooms().find(
+      (rm) => rm.room_number.toLowerCase() === resident.room_number.toLowerCase()
+    );
+  },
+
+  getRoommates(resident?: ResidentRecord): ResidentRecord[] {
+    if (!resident) return [];
+    return this.getResidents().filter(
+      (r) =>
+        r.id !== resident.id &&
+        r.room_number.toLowerCase() === resident.room_number.toLowerCase()
+    );
+  },
+
+  getStayDurationLabel(resident?: ResidentRecord): string {
+    if (!resident) return 'Active Resident';
+    const joined = this.getJoinDateObj(resident);
+    const diffDays = Math.max(0, Math.floor((Date.now() - joined.getTime()) / (1000 * 60 * 60 * 24)));
+    if (diffDays < 30) return `${Math.max(1, diffDays)} day${diffDays === 1 ? '' : 's'}`;
+    const months = Math.floor(diffDays / 30);
+    const remDays = diffDays % 30;
+    return remDays > 0 ? `${months} mo ${remDays} d` : `${months} month${months === 1 ? '' : 's'}`;
+  },
+
+  getRoomChangeRequests(): RoomChangeRequestRecord[] {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY_ROOM_CHANGE);
+      if (stored) return JSON.parse(stored);
+    } catch {}
+    return [];
+  },
+
+  submitRoomChangeRequest(data: {
+    residentId: string;
+    residentPhone: string;
+    residentName: string;
+    currentRoom: string;
+    preferredType: string;
+    reason: string;
+  }): RoomChangeRequestRecord {
+    const req: RoomChangeRequestRecord = {
+      id: `rc-${Date.now()}`,
+      resident_id: data.residentId,
+      resident_phone: normalizePhone10(data.residentPhone),
+      resident_name: data.residentName,
+      current_room: data.currentRoom,
+      preferred_type: data.preferredType,
+      reason: data.reason.trim(),
+      status: 'Pending',
+      created_at: formatDateReadable(new Date()),
+    };
+    const list = this.getRoomChangeRequests();
+    list.unshift(req);
+    localStorage.setItem(STORAGE_KEY_ROOM_CHANGE, JSON.stringify(list));
+
+    this.addNotification({
+      type: 'notice',
+      title: 'Room Change Request Submitted',
+      message: `Requested switch from Room ${req.current_room} to ${req.preferred_type}. Management will review shortly.`,
+      target_phone: req.resident_phone,
+    });
+    return req;
+  },
+
+  // ─── MODULE 4: COMPLAINTS & MAINTENANCE ───
+  getComplaints(): ComplaintRecord[] {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY_COMPLAINTS);
+      if (stored) return JSON.parse(stored);
+    } catch {}
+    return [];
+  },
+
+  saveComplaints(list: ComplaintRecord[]): void {
+    localStorage.setItem(STORAGE_KEY_COMPLAINTS, JSON.stringify(list));
+  },
+
+  getComplaintsForPhone(phone?: string): ComplaintRecord[] {
+    const target = normalizePhone10(phone);
+    if (!target) return [];
+    return this.getComplaints().filter((c) => normalizePhone10(c.resident_phone) === target);
+  },
+
+  submitComplaint(data: {
+    residentId: string;
+    residentPhone: string;
+    residentName: string;
+    roomNumber: string;
+    category: ComplaintCategory;
+    title: string;
+    description: string;
+    imageData?: string;
+  }): ComplaintRecord {
+    const nowStr = formatDateReadable(new Date());
+    const item: ComplaintRecord = {
+      id: `cmp-${Date.now()}`,
+      resident_id: data.residentId,
+      resident_phone: normalizePhone10(data.residentPhone),
+      resident_name: data.residentName,
+      room_number: data.roomNumber || 'Allotted',
+      category: data.category,
+      title: data.title.trim() || `${data.category} Issue`,
+      description: data.description.trim(),
+      image_data: data.imageData,
+      status: 'Open',
+      created_at: nowStr,
+      updated_at: nowStr,
+    };
+    const list = this.getComplaints();
+    list.unshift(item);
+    this.saveComplaints(list);
+
+    this.addNotification({
+      type: 'complaint_update',
+      title: `Complaint Logged: ${item.category}`,
+      message: `Your ${item.category} ticket "${item.title}" is now Open. Warden has been notified.`,
+      target_phone: item.resident_phone,
+    });
+    return item;
+  },
+
+  updateComplaint(
+    complaintId: string,
+    patch: Partial<Pick<ComplaintRecord, 'status' | 'admin_response' | 'rating'>>
+  ): void {
+    const nowStr = formatDateReadable(new Date());
+    let updated: ComplaintRecord | undefined;
+    const list = this.getComplaints().map((c) => {
+      if (c.id !== complaintId) return c;
+      updated = { ...c, ...patch, updated_at: nowStr };
+      return updated;
+    });
+    this.saveComplaints(list);
+
+    if (updated && (patch.status || patch.admin_response)) {
+      this.addNotification({
+        type: 'complaint_update',
+        title: `Complaint ${updated.status}: ${updated.category}`,
+        message: patch.admin_response
+          ? `Management replied: "${patch.admin_response}"`
+          : `Ticket "${updated.title}" status changed to ${updated.status}.`,
+        target_phone: updated.resident_phone,
+      });
+    }
+  },
+
+  // ─── MODULE 5: NOTIFICATIONS & ANNOUNCEMENTS (FCM + WEB PUSH) ───
+  getNotifications(): NotificationRecord[] {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY_NOTIFICATIONS);
+      if (stored) return JSON.parse(stored);
+    } catch {}
+    // Seed 2 helpful welcome notices on first visit
+    const initial: NotificationRecord[] = [
+      {
+        id: 'notif-welcome-1',
+        type: 'notice',
+        title: 'Welcome to PG Mate Residence',
+        message: 'Check your monthly rent, room details, complaints & PG announcements anytime from this portal.',
+        target_phone: 'all',
+        created_at: formatDateReadable(new Date()),
+        read: false,
+      },
+      {
+        id: 'notif-maint-1',
+        type: 'maintenance',
+        title: 'Scheduled Water Tank Cleaning',
+        message: 'Routine overhead tank cleaning is scheduled Sunday 10:00 AM – 11:30 AM.',
+        target_phone: 'all',
+        created_at: formatDateReadable(new Date()),
+        read: false,
+      },
+    ];
+    localStorage.setItem(STORAGE_KEY_NOTIFICATIONS, JSON.stringify(initial));
+    return initial;
+  },
+
+  getNotificationsForPhone(phone?: string): NotificationRecord[] {
+    const target = normalizePhone10(phone);
+    return this.getNotifications().filter(
+      (n) => n.target_phone === 'all' || (target && normalizePhone10(n.target_phone) === target)
+    );
+  },
+
+  addNotification(data: {
+    type: NotificationType;
+    title: string;
+    message: string;
+    target_phone: string;
+  }): NotificationRecord {
+    const item: NotificationRecord = {
+      id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      type: data.type,
+      title: data.title,
+      message: data.message,
+      target_phone: data.target_phone === 'all' ? 'all' : normalizePhone10(data.target_phone),
+      created_at: formatDateReadable(new Date()),
+      read: false,
+    };
+    const list = this.getNotifications();
+    list.unshift(item);
+    localStorage.setItem(STORAGE_KEY_NOTIFICATIONS, JSON.stringify(list));
+
+    // Fire real browser/Firebase push notification if enabled
+    sendLocalPushNotification(item.title, item.message).catch(() => {});
+    return item;
+  },
+
+  markAllNotificationsRead(phone?: string): void {
+    const target = normalizePhone10(phone);
+    const list = this.getNotifications().map((n) =>
+      n.target_phone === 'all' || (target && normalizePhone10(n.target_phone) === target)
+        ? { ...n, read: true }
+        : n
+    );
+    localStorage.setItem(STORAGE_KEY_NOTIFICATIONS, JSON.stringify(list));
   },
 
   getVacantBeds(): {
