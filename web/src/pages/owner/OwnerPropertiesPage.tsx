@@ -29,11 +29,11 @@ export const OwnerPropertiesPage: React.FC = () => {
   const [showAddRoom, setShowAddRoom] = useState(false);
   const [toast, setToast] = useState('');
 
-  // Form State for Adding Room
+  // Form State for Adding Room (no pre-selected defaults — owner chooses explicitly)
   const [newRoomNumber, setNewRoomNumber] = useState('');
-  const [newFloor, setNewFloor] = useState(1);
-  const [newSharingBeds, setNewSharingBeds] = useState(2);
-  const [newCategory, setNewCategory] = useState<'AC' | 'Non-AC' | 'Deluxe' | 'Premium'>('AC');
+  const [newFloor, setNewFloor] = useState('');
+  const [newSharingBeds, setNewSharingBeds] = useState('');
+  const [newCategory, setNewCategory] = useState<'' | 'AC' | 'Non-AC' | 'Deluxe' | 'Premium'>('');
   const [newRent, setNewRent] = useState('');
 
   // Allot Bed Modal State
@@ -75,6 +75,34 @@ export const OwnerPropertiesPage: React.FC = () => {
       return;
     }
 
+    const parsedSharing = Number(newSharingBeds);
+    if (!parsedSharing || parsedSharing < 1 || parsedSharing > 10) {
+      await showAlert({
+        title: 'Select Room Sharing',
+        message: 'Please select or enter the number of beds / sharing (e.g. 2-Sharing or 3-Sharing).',
+        variant: 'warning',
+      });
+      return;
+    }
+
+    if (newFloor === '') {
+      await showAlert({
+        title: 'Select Floor',
+        message: 'Please select the floor number for this room.',
+        variant: 'warning',
+      });
+      return;
+    }
+
+    if (!newCategory) {
+      await showAlert({
+        title: 'Select Room Category',
+        message: 'Please select a room category (AC, Non-AC, Deluxe, or Premium).',
+        variant: 'warning',
+      });
+      return;
+    }
+
     const parsedRent = Number(newRent);
     if (!parsedRent || parsedRent <= 0) {
       await showAlert({
@@ -87,18 +115,21 @@ export const OwnerPropertiesPage: React.FC = () => {
 
     pgDataService.addRoom({
       room_number: newRoomNumber.trim(),
-      floor: newFloor,
-      sharing_beds: newSharingBeds,
+      floor: Number(newFloor),
+      sharing_beds: parsedSharing,
       category: newCategory,
       rent_per_bed: parsedRent,
     });
 
     loadRooms();
-    setToast(`Room ${newRoomNumber.trim()} (${newSharingBeds}-Sharing) created successfully!`);
+    setToast(`Room ${newRoomNumber.trim()} (${parsedSharing}-Sharing) created successfully!`);
     setTimeout(() => setToast(''), 3500);
 
-    // Reset Form
+    // Reset Form (back to empty, no defaults)
     setNewRoomNumber('');
+    setNewFloor('');
+    setNewSharingBeds('');
+    setNewCategory('');
     setNewRent('');
     setShowAddRoom(false);
   };
@@ -419,31 +450,36 @@ export const OwnerPropertiesPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#F2D7A4] mb-1">Floor Number</label>
+                  <label className="block text-xs font-bold text-[#F2D7A4] mb-1">
+                    Floor Number <span className="text-[#D1A450]">*</span>
+                  </label>
                   <select
+                    required
                     value={newFloor}
-                    onChange={(e) => setNewFloor(Number(e.target.value))}
+                    onChange={(e) => setNewFloor(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#2E1A05] border border-[#A66B2E]/55 text-xs font-medium text-[#FFF5E1] focus:outline-none focus:border-[#D1A450]"
                   >
-                    <option value={0}>Ground Floor</option>
-                    <option value={1}>1st Floor</option>
-                    <option value={2}>2nd Floor</option>
-                    <option value={3}>3rd Floor</option>
-                    <option value={4}>4th Floor</option>
+                    <option value="">Select Floor</option>
+                    <option value="0">Ground Floor</option>
+                    <option value="1">1st Floor</option>
+                    <option value="2">2nd Floor</option>
+                    <option value="3">3rd Floor</option>
+                    <option value="4">4th Floor</option>
+                    <option value="5">5th Floor</option>
                   </select>
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-[#F2D7A4] mb-1.5">
-                  How Many Beds / Sharing for this Room?
+                  Sharing / Beds for this Room <span className="text-[#D1A450]">*</span>
                 </label>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-4 gap-2 mb-2">
                   {[
-                    { count: 1, label: 'Single' },
-                    { count: 2, label: '2-Sharing' },
-                    { count: 3, label: '3-Sharing' },
-                    { count: 4, label: '4-Sharing' },
+                    { count: '1', label: 'Single' },
+                    { count: '2', label: '2-Sharing' },
+                    { count: '3', label: '3-Sharing' },
+                    { count: '4', label: '4-Sharing' },
                   ].map((item) => (
                     <button
                       key={item.count}
@@ -459,19 +495,34 @@ export const OwnerPropertiesPage: React.FC = () => {
                     </button>
                   ))}
                 </div>
-                <p className="text-[11px] text-[#F2D7A4]/85 mt-1.5">
-                  Automatically creates <strong className="text-[#FFF5E1]">{newSharingBeds} bed slot{newSharingBeds > 1 ? 's' : ''}</strong> (Bed A{newSharingBeds > 1 ? ` – Bed ${['A','B','C','D'][newSharingBeds - 1]}` : ''}).
-                </p>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  required
+                  value={newSharingBeds}
+                  onChange={(e) => setNewSharingBeds(e.target.value.replace(/\D/g, '').slice(0, 2))}
+                  placeholder="Or enter sharing number (e.g. 2, 3, 5)"
+                  className="w-full px-3.5 py-2 rounded-xl bg-[#2E1A05] border border-[#A66B2E]/55 text-xs font-medium text-[#FFF5E1] placeholder:text-[#F2D7A4]/45 focus:outline-none focus:border-[#D1A450]"
+                />
+                {Number(newSharingBeds) > 0 && (
+                  <p className="text-[11px] text-[#F2D7A4]/85 mt-1.5">
+                    Creates <strong className="text-[#FFF5E1]">{newSharingBeds} bed slot{Number(newSharingBeds) > 1 ? 's' : ''}</strong> for Room {newRoomNumber || '...'}.
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#F2D7A4] mb-1">Room Category</label>
+                  <label className="block text-xs font-bold text-[#F2D7A4] mb-1">
+                    Room Category <span className="text-[#D1A450]">*</span>
+                  </label>
                   <select
+                    required
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value as any)}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#2E1A05] border border-[#A66B2E]/55 text-xs font-medium text-[#FFF5E1] focus:outline-none focus:border-[#D1A450]"
                   >
+                    <option value="">Select Category</option>
                     <option value="AC">AC Room</option>
                     <option value="Non-AC">Non-AC Room</option>
                     <option value="Deluxe">Deluxe Room</option>
