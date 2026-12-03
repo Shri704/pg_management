@@ -1900,22 +1900,52 @@ h1{margin:0 0 4px;font-size:20px}small{color:#666}.row{display:flex;justify-cont
                 </div>
 
                 {ownerQr?.qr_image_url ? (
-                  <div className="bg-white p-2.5 rounded-2xl inline-block shadow-md">
-                    <img
-                      src={ownerQr.qr_image_url}
-                      alt="PG Owner Payment QR Code"
-                      className="w-48 h-48 object-contain mx-auto"
-                    />
+                  <div className="space-y-2">
+                    <div className="bg-white p-2.5 rounded-2xl inline-block shadow-md">
+                      <img
+                        src={ownerQr.qr_image_url}
+                        alt="PG Owner Payment QR Code"
+                        className="w-48 h-48 object-contain mx-auto"
+                      />
+                    </div>
+                    <div>
+                      <a
+                        href={ownerQr.qr_image_url}
+                        download="pg-owner-payment-qr.png"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#5C3311] border border-[#D1A450]/45 text-[11px] font-bold text-[#F2D7A4] hover:text-[#FFF5E1]"
+                      >
+                        <Download className="w-3.5 h-3.5 text-[#D1A450]" />
+                        <span>Save QR (Scan from Gallery in PhonePe / GPay)</span>
+                      </a>
+                    </div>
                   </div>
                 ) : ownerQr?.upi_id ? (
-                  <div className="bg-white p-2.5 rounded-2xl inline-block shadow-md">
-                    <img
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(
-                        `upi://pay?pa=${ownerQr.upi_id}&pn=${ownerQr.pg_name || pgBrand}&am=${payingRequest.amount}&cu=INR`
-                      )}`}
-                      alt="PG Owner UPI QR"
-                      className="w-48 h-48 object-contain mx-auto"
-                    />
+                  <div className="space-y-2">
+                    <div className="bg-white p-2.5 rounded-2xl inline-block shadow-md">
+                      <img
+                        src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(
+                          `upi://pay?pa=${ownerQr.upi_id.trim()}&pn=${(ownerQr.pg_name || pgBrand).replace(/[^a-zA-Z0-9 ]/g, '').trim() || 'PGMate'}${payingRequest.amount > 0 ? `&am=${Number(payingRequest.amount).toFixed(2)}` : ''}&cu=INR`
+                        )}`}
+                        alt="PG Owner UPI QR"
+                        className="w-48 h-48 object-contain mx-auto"
+                      />
+                    </div>
+                    <div>
+                      <a
+                        href={`https://api.qrserver.com/v1/create-qr-code/?size=480x480&data=${encodeURIComponent(
+                          `upi://pay?pa=${ownerQr.upi_id.trim()}&pn=${(ownerQr.pg_name || pgBrand).replace(/[^a-zA-Z0-9 ]/g, '').trim() || 'PGMate'}${payingRequest.amount > 0 ? `&am=${Number(payingRequest.amount).toFixed(2)}` : ''}&cu=INR`
+                        )}`}
+                        download="pg-owner-payment-qr.png"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#5C3311] border border-[#D1A450]/45 text-[11px] font-bold text-[#F2D7A4] hover:text-[#FFF5E1]"
+                      >
+                        <Download className="w-3.5 h-3.5 text-[#D1A450]" />
+                        <span>Save QR (Scan from Gallery in PhonePe / GPay)</span>
+                      </a>
+                    </div>
                   </div>
                 ) : (
                   <div className="p-4 rounded-xl bg-[#5C3311]/50 border border-[#A66B2E]/45 text-xs text-[#F2D7A4]">
@@ -1943,17 +1973,20 @@ h1{margin:0 0 4px;font-size:20px}small{color:#666}.row{display:flex;justify-cont
                 )}
 
                 {ownerQr?.upi_id && (
-                  <a
-                    href={`upi://pay?pa=${encodeURIComponent(ownerQr.upi_id)}&pn=${encodeURIComponent(
-                      ownerQr.pg_name || pgBrand
-                    )}&am=${payingRequest.amount}&cu=INR&tn=${encodeURIComponent(
-                      `PG Rent ${payingRequest.billing_month}`
-                    )}`}
-                    className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] font-black text-xs flex items-center justify-center gap-2 shadow-md"
-                  >
-                    <CreditCard className="w-4 h-4" />
-                    <span>Open UPI App (GPay / PhonePe / Paytm)</span>
-                  </a>
+                  <div className="space-y-1.5">
+                    <a
+                      href={`upi://pay?pa=${ownerQr.upi_id.trim()}&pn=${encodeURIComponent(
+                        (ownerQr.pg_name || pgBrand).replace(/[^a-zA-Z0-9 ]/g, '').trim() || 'PGMate'
+                      )}&cu=INR`}
+                      className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] font-black text-xs flex items-center justify-center gap-2 shadow-md"
+                    >
+                      <CreditCard className="w-4 h-4" />
+                      <span>Open UPI App (GPay / PhonePe / Paytm)</span>
+                    </a>
+                    <p className="text-[10px] text-[#F2D7A4]/75">
+                      Tip: If PhonePe blocks direct browser links for a personal UPI ID, tap <strong>Copy UPI</strong> or <strong>Save QR → Scan from Gallery</strong>.
+                    </p>
+                  </div>
                 )}
               </div>
 
