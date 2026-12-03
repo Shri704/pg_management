@@ -156,7 +156,7 @@ export const OwnerProfilePage: React.FC = () => {
     });
     if (!ok) return;
     authService.logout();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   return (

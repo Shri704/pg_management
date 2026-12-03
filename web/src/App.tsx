@@ -78,9 +78,17 @@ const PageLoader: React.FC = () => (
 const SmartDashboardRedirect: React.FC = () => {
   const user = authService.getCurrentUser();
   if (!user) return <Navigate to="/login" replace />;
-  if (user.role === 'super_admin') return <Navigate to="/admin" replace />;
-  if (user.role === 'owner') return <Navigate to="/owner/dashboard" replace />;
-  return <Navigate to="/student/dashboard" replace />;
+  return <Navigate to={authService.getRedirectPathForRole(user.role)} replace />;
+};
+
+// Prevent logged-in users from bouncing back to /login or / when pressing browser/phone Back
+const GuestOnlyRoute: React.FC<{ children: React.ReactElement }> = ({ children }) => {
+  const user = authService.getCurrentUser();
+  const token = authService.getToken();
+  if (user && token) {
+    return <Navigate to={authService.getRedirectPathForRole(user.role)} replace />;
+  }
+  return children;
 };
 
 export const App: React.FC = () => {
@@ -94,10 +102,24 @@ export const App: React.FC = () => {
           <Suspense fallback={<PageLoader />}>
             <Routes>
               {/* Main Portal Landing Page */}
-              <Route path="/" element={<HomePage />} />
+              <Route
+                path="/"
+                element={
+                  <GuestOnlyRoute>
+                    <HomePage />
+                  </GuestOnlyRoute>
+                }
+              />
 
               {/* Unified Role-Based Login (Phone + Password for All Roles) */}
-              <Route path="/login" element={<LoginPage />} />
+              <Route
+                path="/login"
+                element={
+                  <GuestOnlyRoute>
+                    <LoginPage />
+                  </GuestOnlyRoute>
+                }
+              />
 
               {/* Smart Dynamic Dashboard Route */}
               <Route path="/dashboard" element={<SmartDashboardRedirect />} />
@@ -113,8 +135,22 @@ export const App: React.FC = () => {
               <Route path="/checkin" element={<StudentCheckinPage />} />
 
               {/* PG Owner Web Auth */}
-              <Route path="/owner/login" element={<LoginPage />} />
-              <Route path="/owner/register" element={<OwnerAuthPage />} />
+              <Route
+                path="/owner/login"
+                element={
+                  <GuestOnlyRoute>
+                    <LoginPage />
+                  </GuestOnlyRoute>
+                }
+              />
+              <Route
+                path="/owner/register"
+                element={
+                  <GuestOnlyRoute>
+                    <OwnerAuthPage />
+                  </GuestOnlyRoute>
+                }
+              />
               <Route path="/register" element={<Navigate to="/owner/register" replace />} />
 
               {/* PG Owner Management Suite */}
@@ -148,7 +184,14 @@ export const App: React.FC = () => {
               <Route path="/police" element={<Navigate to="/owner/police-verification" replace />} />
 
               {/* Super Admin / Developer Control Center */}
-              <Route path="/admin/login" element={<LoginPage />} />
+              <Route
+                path="/admin/login"
+                element={
+                  <GuestOnlyRoute>
+                    <LoginPage />
+                  </GuestOnlyRoute>
+                }
+              />
               <Route path="/admin" element={<AdminLayout />}>
                 <Route index element={<DashboardPage />} />
                 <Route path="owners" element={<OwnersPage />} />

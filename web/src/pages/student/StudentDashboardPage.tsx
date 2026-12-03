@@ -138,7 +138,7 @@ export const StudentDashboardPage: React.FC = () => {
 
   useEffect(() => {
     if (!currentUser) {
-      navigate('/login');
+      navigate('/login', { replace: true });
       return;
     }
     loadData();
@@ -159,7 +159,7 @@ export const StudentDashboardPage: React.FC = () => {
     });
     if (!ok) return;
     authService.logout();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   // ─── MODULE 1: PROFILE PHOTO, DOCS, EDIT & PASSWORD ───

@@ -56,7 +56,7 @@ export const OwnerAuthPage: React.FC = () => {
         setIsSubmittedForApproval(true);
       } else {
         await authService.login(cleanPhone, password);
-        navigate('/owner/dashboard');
+        navigate('/owner/dashboard', { replace: true });
       }
     } catch (err: any) {
       setError(err.message || 'Authentication failed.');

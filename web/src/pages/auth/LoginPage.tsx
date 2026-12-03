@@ -43,7 +43,7 @@ export const LoginPage: React.FC = () => {
     try {
       const response = await authService.login(cleanPhone, password);
       const redirectPath = authService.getRedirectPathForRole(response.user.role);
-      navigate(redirectPath);
+      navigate(redirectPath, { replace: true });
     } catch (err: any) {
       setError(err.message || 'Invalid mobile number or password.');
     } finally {

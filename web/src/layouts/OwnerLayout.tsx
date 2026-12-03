@@ -19,7 +19,7 @@ export const OwnerLayout: React.FC = () => {
 
   useEffect(() => {
     if (!currentUser || (currentUser.role !== 'owner' && currentUser.role !== 'super_admin')) {
-      navigate('/login');
+      navigate('/login', { replace: true });
     }
   }, [currentUser, navigate]);
 
