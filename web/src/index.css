@@ -318,19 +318,52 @@ body {
   border-color: rgba(251, 113, 133, 0.4) !important;
 }
 
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
 @media print {
   html,
   body,
-  .pg-ambient-bg {
+  #root,
+  .pg-ambient-bg,
+  .pg-ambient-bg > div,
+  main {
     background: #ffffff !important;
     color: #0f172a !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    display: block !important;
+    position: static !important;
+    padding: 0 !important;
+    margin: 0 !important;
   }
+  aside,
+  nav,
+  .print\:hidden,
   .pg-ambient-bg::before,
   .pg-ambient-bg::after {
     display: none !important;
   }
+  .gform-card,
+  .pg-ambient-bg .bg-white:not(#printable-poster):not(#printable-poster *) {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .pg-ambient-bg * {
+    color: #0f172a !important;
+    text-shadow: none !important;
+  }
   .animate-fade-up,
   .animate-scale-in {
     animation: none !important;
+    transform: none !important;
   }
 }

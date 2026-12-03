@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { apiRequest } from '../../lib/api';
+import { pgDataService } from '../../services/pgData.service';
 import { authService } from '../../services/auth.service';
 import {
   CheckinFormConfig,
@@ -474,6 +475,14 @@ export const StudentCheckinPage: React.FC = () => {
         const randomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
         refCode = `CHK-2026-${randomCode}`;
       }
+
+      // Notify PG Owner immediately (in-app alert + Firebase/Web Push notification)
+      pgDataService.addNotification({
+        type: 'notice',
+        title: `New Resident Check-in: ${fullName.trim()}`,
+        message: `${fullName.trim()} (+91 ${phone.trim()}) submitted check-in (${refCode}). Open Check-in Requests to allot a bed.`,
+        target_phone: 'owner',
+      });
 
       setReferenceCode(refCode);
       setSubmitSuccess(true);

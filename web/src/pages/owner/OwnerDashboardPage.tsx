@@ -9,6 +9,12 @@ import {
   NotificationType,
 } from '../../services/pgData.service';
 import { ownerOpsService } from '../../services/ownerOps.service';
+import { apiRequest } from '../../lib/api';
+import {
+  enablePushNotifications,
+  getNotificationPermission,
+  sendLocalPushNotification,
+} from '../../lib/firebaseNotifications';
 import { formatCurrency } from '../../lib/utils';
 import bannerLounge from '../../assets/banner-lounge.jpg';
 import {
@@ -25,6 +31,7 @@ import {
   Wrench,
   Send,
   CheckCircle2,
+  BellRing,
 } from 'lucide-react';
 
 export const OwnerDashboardPage: React.FC = () => {
@@ -32,6 +39,8 @@ export const OwnerDashboardPage: React.FC = () => {
   const [rooms, setRooms] = useState<RoomRecord[]>([]);
   const [residents, setResidents] = useState<ResidentRecord[]>([]);
   const [complaints, setComplaints] = useState<ComplaintRecord[]>([]);
+  const [pendingCheckins, setPendingCheckins] = useState<any[]>([]);
+  const [pushPerm, setPushPerm] = useState<string>(getNotificationPermission());
 
   // Post Announcement form
   const [noticeType, setNoticeType] = useState<NotificationType>('notice');
@@ -48,7 +57,47 @@ export const OwnerDashboardPage: React.FC = () => {
 
   useEffect(() => {
     loadData();
+
+    // Poll live check-ins and notify PG owner immediately when any new check-in arrives
+    const SEEN_KEY = 'pg_owner_seen_checkin_ids_v1';
+    const checkForNewCheckins = async () => {
+      try {
+        const list = await apiRequest<any[]>('/checkin');
+        if (!Array.isArray(list)) return;
+        const pending = list.filter((c) => c.status === 'pending' || c.status === 'submitted');
+        setPendingCheckins(pending);
+        localStorage.setItem('pg_owner_pending_checkins_count', String(pending.length));
+
+        const seenRaw = localStorage.getItem(SEEN_KEY);
+        const seenIds: string[] = seenRaw ? JSON.parse(seenRaw) : [];
+        const newlyArrived = pending.filter((c) => !seenIds.includes(c.id));
+
+        if (newlyArrived.length > 0) {
+          const latest = newlyArrived[0];
+          const updatedSeen = Array.from(new Set([...seenIds, ...newlyArrived.map((c) => c.id)]));
+          localStorage.setItem(SEEN_KEY, JSON.stringify(updatedSeen));
+
+          // Fire real browser/Firebase push notification for the PG owner
+          sendLocalPushNotification(
+            `New Resident Check-in: ${latest.full_name}`,
+            `${latest.full_name} (+91 ${latest.phone}) submitted a check-in request. Tap to allot a bed.`
+          ).catch(() => {});
+        }
+      } catch {}
+    };
+
+    checkForNewCheckins();
+    const timer = setInterval(checkForNewCheckins, 20_000);
+    return () => clearInterval(timer);
   }, []);
+
+  const handleEnableOwnerPush = async () => {
+    const res = await enablePushNotifications();
+    setPushPerm(getNotificationPermission());
+    if (res.granted) {
+      showToast('Check-in push alerts enabled! You will be notified whenever a resident checks in.');
+    }
+  };
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -147,6 +196,48 @@ export const OwnerDashboardPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Live Check-in Notification Banner for PG Owner */}
+      {(pendingCheckins.length > 0 || pushPerm !== 'granted') && (
+        <div className="gform-card border-l-4 border-l-[#D1A450] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#2E1A05]/85 border border-[#D1A450]/50 text-[#D1A450] flex items-center justify-center shrink-0">
+              <BellRing className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-xs font-black text-[#FFF5E1]">
+                {pendingCheckins.length > 0
+                  ? `${pendingCheckins.length} New Resident Check-in Request${pendingCheckins.length > 1 ? 's' : ''} Waiting!`
+                  : 'Get Instant Check-in Notifications'}
+              </p>
+              <p className="text-[11px] text-[#F2D7A4]">
+                {pendingCheckins.length > 0
+                  ? `Latest: ${pendingCheckins[0].full_name} (+91 ${pendingCheckins[0].phone}) — review & allot bed`
+                  : 'Enable alerts to be notified the moment a resident scans your Wall QR & checks in.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {pushPerm !== 'granted' && (
+              <button
+                onClick={handleEnableOwnerPush}
+                className="px-3.5 py-2 rounded-xl bg-[#2E1A05]/85 border border-[#D1A450]/45 text-[#F2D7A4] font-bold text-xs"
+              >
+                Enable Alerts
+              </button>
+            )}
+            {pendingCheckins.length > 0 && (
+              <Link
+                to="/owner/checkins"
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] font-black text-xs shadow-md"
+              >
+                Review &amp; Allot Bed →
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Business Financial Summary & Analytics Bar */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

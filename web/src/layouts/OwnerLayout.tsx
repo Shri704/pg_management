@@ -131,9 +131,22 @@ export const OwnerLayout: React.FC = () => {
                     }`
                   }
                 >
-                  {({ isActive }) => (
-                    <Icon size={22} strokeWidth={isActive ? 2.5 : 2.1} />
-                  )}
+                  {({ isActive }) => {
+                    const pendingCount =
+                      item.to === '/owner/checkins'
+                        ? Number(localStorage.getItem('pg_owner_pending_checkins_count') || 0)
+                        : 0;
+                    return (
+                      <div className="relative">
+                        <Icon size={22} strokeWidth={isActive ? 2.5 : 2.1} />
+                        {pendingCount > 0 && (
+                          <span className="absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[#FF3B4E] text-white text-[10px] font-black flex items-center justify-center shadow-sm">
+                            {pendingCount}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  }}
                 </NavLink>
               );
             })}
