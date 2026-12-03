@@ -524,10 +524,10 @@ h1{margin:0 0 4px;font-size:20px}small{color:#666}.row{display:flex;justify-cont
                     <img
                       src={avatarPhoto}
                       alt={displayName}
-                      className="w-13 h-13 rounded-2xl object-cover border-2 border-[#D1A450] shrink-0"
+                      className="w-14 h-14 rounded-full object-cover object-top border-2 border-[#D1A450] shadow-md shrink-0"
                     />
                   ) : (
-                    <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] flex items-center justify-center text-lg font-black shrink-0 shadow-lg">
+                    <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] flex items-center justify-center text-lg font-black shrink-0 shadow-lg">
                       {displayName[0].toUpperCase()}
                     </div>
                   )}
@@ -543,7 +543,7 @@ h1{margin:0 0 4px;font-size:20px}small{color:#666}.row{display:flex;justify-cont
                   </div>
                 </div>
                 <span className="shrink-0 inline-flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase">
-                  ● Active Resident
+                  ● Active
                 </span>
               </div>
             </div>
