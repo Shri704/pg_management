@@ -621,6 +621,7 @@ h1{margin:0 0 4px;font-size:20px}small{color:#666}.row{display:flex;justify-cont
                     <img
                       src={avatarPhoto}
                       alt={displayName}
+                      style={{ width: 56, height: 56, minWidth: 56, minHeight: 56 }}
                       className="w-14 h-14 rounded-full object-cover object-top border-2 border-[#D1A450] shadow-md shrink-0"
                     />
                   ) : (
@@ -1489,7 +1490,8 @@ h1{margin:0 0 4px;font-size:20px}small{color:#666}.row{display:flex;justify-cont
                       <img
                         src={avatarPhoto}
                         alt={displayName}
-                        className="w-16 h-16 rounded-2xl object-cover border-2 border-[#D1A450]"
+                        style={{ width: 64, height: 64, minWidth: 64, minHeight: 64 }}
+                        className="w-16 h-16 rounded-2xl object-cover object-top border-2 border-[#D1A450]"
                       />
                     ) : (
                       <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] font-black text-2xl flex items-center justify-center shadow-lg">
@@ -1742,7 +1744,8 @@ h1{margin:0 0 4px;font-size:20px}small{color:#666}.row{display:flex;justify-cont
               <img
                 src={avatarPhoto}
                 alt={displayName}
-                className={`w-8 h-8 rounded-full object-cover ${
+                style={{ width: 32, height: 32, minWidth: 32, minHeight: 32 }}
+                className={`w-8 h-8 rounded-full object-cover object-top ${
                   activeTab === 'profile'
                     ? 'ring-2 ring-[#2E1A05] ring-offset-1 ring-offset-[#FFF5E1]'
                     : 'ring-1 ring-[#A66B2E]/50'

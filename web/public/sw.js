@@ -1,5 +1,5 @@
-// PG Mate Service Worker (v4 - Background Push Notifications + Cache-Safe Fetch)
-const CACHE_NAME = 'pg-mate-v4';
+// PG Mate Service Worker (v5 - Background Push Notifications + No-Stale-HTML Fetch)
+const CACHE_NAME = 'pg-mate-v5';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -38,8 +38,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  const fetchPromise =
+    event.request.mode === 'navigate'
+      ? fetch(event.request, { cache: 'no-store' })
+      : fetch(event.request);
+
   event.respondWith(
-    fetch(event.request).catch(
+    fetchPromise.catch(
       () =>
         new Response('Network unavailable. Please check your internet connection.', {
           status: 503,
