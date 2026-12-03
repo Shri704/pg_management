@@ -239,51 +239,51 @@ export const StudentCheckinsPage: React.FC = () => {
       )}
 
       {/* Checkin List */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-        <div className="p-5 border-b border-slate-100 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900">
-            Pending Submissions ({checkins.filter((c) => c.status === 'pending').length})
+      <div className="gform-card border-t-[6px] border-t-[#D1A450] overflow-hidden">
+        <div className="p-4 sm:p-5 border-b border-[#A66B2E]/35 flex items-center justify-between gap-2 bg-[#2E1A05]/45">
+          <h2 className="text-sm font-black text-[#FFF5E1]">
+            Pending Submissions ({checkins.filter((c) => c.status === 'pending' || c.status === 'submitted').length})
           </h2>
-          <span className="text-xs text-slate-500">Auto-synced with Wall QR Form</span>
+          <span className="text-[11px] font-semibold text-[#D1A450]">Auto-synced with Wall QR Form</span>
         </div>
 
         {checkins.length === 0 ? (
-          <div className="p-12 text-center text-xs text-slate-400 space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-slate-50 text-slate-400 flex items-center justify-center mx-auto">
+          <div className="p-12 text-center text-xs text-[#F2D7A4]/85 space-y-2">
+            <div className="w-12 h-12 rounded-2xl bg-[#2E1A05]/80 border border-[#D1A450]/45 text-[#D1A450] flex items-center justify-center mx-auto">
               <FileCheck2 size={24} />
             </div>
-            <p className="font-bold text-slate-600">No resident check-in submissions yet.</p>
-            <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
+            <p className="font-bold text-[#FFF5E1]">No resident check-in submissions yet.</p>
+            <p className="text-[11px] text-[#F2D7A4]/80 max-w-sm mx-auto">
               Print your Wall QR Poster and place it at your PG entrance. When walk-in residents scan and submit their details, they will appear here in real-time.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[#A66B2E]/30">
             {checkins.map((chk) => (
-            <div key={chk.id} className="p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:bg-slate-50/70 transition">
-              <div className="flex items-start gap-4">
+            <div key={chk.id} className="p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:bg-[#2E1A05]/45 transition">
+              <div className="flex items-start gap-3.5 min-w-0 w-full">
                 {chk.photo_url ? (
                   <img
                     src={chk.photo_url}
                     alt={chk.full_name}
-                    style={{ width: 48, height: 48, minWidth: 48, minHeight: 48 }}
-                    className="w-12 h-12 rounded-2xl object-cover object-top shrink-0 border border-[#D1A450]/50"
+                    style={{ width: 52, height: 52, minWidth: 52, minHeight: 52 }}
+                    className="w-[52px] h-[52px] rounded-2xl object-cover object-top shrink-0 border-2 border-[#D1A450]/65 shadow-md"
                   />
                 ) : (
-                  <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 font-black text-base flex items-center justify-center shrink-0 border border-blue-100">
+                  <div className="w-[52px] h-[52px] rounded-2xl bg-gradient-to-br from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] font-black text-base flex items-center justify-center shrink-0 shadow-md">
                     {chk.full_name[0]}
                   </div>
                 )}
-                <div className="space-y-1">
+                <div className="space-y-1.5 min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-extrabold text-slate-900">{chk.full_name}</h3>
+                    <h3 className="text-sm sm:text-base font-black text-[#FFF5E1]">{chk.full_name}</h3>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                        chk.status === 'pending'
-                          ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase border ${
+                        chk.status === 'pending' || chk.status === 'submitted'
+                          ? 'bg-amber-500/20 text-[#F2D7A4] border-[#D1A450]/50'
                           : chk.status === 'approved'
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : 'bg-rose-50 text-rose-700 border border-rose-200'
+                          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/45'
+                          : 'bg-rose-500/20 text-rose-300 border-rose-400/45'
                       }`}
                     >
                       {chk.status}
@@ -300,32 +300,44 @@ export const StudentCheckinsPage: React.FC = () => {
                       }
                       if (!kyc) return null;
                       return kyc?.verified ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-400/45">
                           ✓ UIDAI Verified
                         </span>
                       ) : kyc?.status === 'INVALID_SIGNATURE' ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-rose-50 text-rose-700 border border-rose-200">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-rose-500/20 text-rose-300 border border-rose-400/45">
                           ✕ Signature Invalid
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-50 text-amber-700 border border-amber-200">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-[#2E1A05]/85 text-[#F2D7A4] border border-[#D1A450]/45">
                           Aadhaar Manual Review
                         </span>
                       );
                     })()}
                   </div>
-                  <div className="text-xs text-slate-600 flex flex-wrap items-center gap-3">
-                    <span className="flex items-center gap-1 font-semibold text-slate-800">
-                      <Phone size={13} className="text-slate-400" />
+                  <div className="text-xs text-[#F2D7A4] flex flex-wrap items-center gap-2.5">
+                    <span className="flex items-center gap-1 font-bold text-[#FFF5E1]">
+                      <Phone size={13} className="text-[#D1A450]" />
                       +91 {chk.phone}
                     </span>
-                    <span>•</span>
-                    <span className="text-slate-500">{chk.college_or_company || chk.purpose_details || chk.purpose_of_stay}</span>
-                    <span>•</span>
-                    <span className="text-slate-500">Stay: {chk.stay_duration_months || 6} Months</span>
+                    <span className="text-[#D1A450]">•</span>
+                    <span>{chk.college_or_company || chk.purpose_details || chk.purpose_of_stay}</span>
+                    <span className="text-[#D1A450]">•</span>
+                    <span>Stay: {chk.stay_duration_months || 6} Months</span>
                   </div>
-                  <div className="text-[11px] text-slate-500">
-                    Emergency: <span className="font-medium text-slate-700">{chk.emergency_contact || `${chk.emergency_contact_name || ''} ${chk.emergency_contact_phone || ''}`.trim() || 'Provided'}</span> • Submitted {chk.created_at}
+                  <div className="text-[11px] text-[#F2D7A4]/85">
+                    Emergency:{' '}
+                    <span className="font-semibold text-[#FFF5E1]">
+                      {chk.emergency_contact ||
+                        `${chk.emergency_contact_name || ''} ${chk.emergency_contact_phone || ''}`.trim() ||
+                        'Provided'}
+                    </span>{' '}
+                    • Submitted{' '}
+                    {(() => {
+                      const d = new Date(chk.created_at);
+                      return Number.isNaN(d.getTime())
+                        ? chk.created_at
+                        : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                    })()}
                   </div>
                   {(() => {
                     const clean = (chk.phone || '').replace(/\D/g, '').slice(-10);
@@ -430,7 +442,7 @@ export const StudentCheckinsPage: React.FC = () => {
               <div className="flex items-center gap-2 self-end md:self-center shrink-0">
                 <button
                   onClick={() => handleDeleteCheckin(chk.id)}
-                  className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition border border-transparent hover:border-rose-200"
+                  className="p-2.5 rounded-xl bg-[#2E1A05]/80 text-[#F2D7A4] hover:text-rose-300 border border-[#A66B2E]/45 hover:border-rose-400/50 transition"
                   title="Delete Check-in Request"
                 >
                   <Trash2 size={16} />
@@ -439,16 +451,16 @@ export const StudentCheckinsPage: React.FC = () => {
                   <>
                     <button
                       onClick={() => handleReject(chk.id)}
-                      className="px-3.5 py-2 rounded-xl border border-slate-200 text-rose-600 hover:bg-rose-50 font-bold text-xs transition"
+                      className="px-4 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/45 text-rose-200 font-bold text-xs transition"
                     >
                       Decline
                     </button>
                     <button
                       onClick={() => handleApprove(chk)}
-                      className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shadow-sm shadow-blue-500/20 flex items-center gap-1.5"
+                      className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] hover:brightness-105 text-[#2E1A05] font-black text-xs transition shadow-md flex items-center gap-1.5"
                     >
                       <Check size={14} />
-                      <span>Approve & Assign Bed</span>
+                      <span>Approve &amp; Assign Bed</span>
                     </button>
                   </>
                 )}
