@@ -92,7 +92,7 @@ export const OwnerDashboardPage: React.FC = () => {
   }, []);
 
   const handleEnableOwnerPush = async () => {
-    const res = await enablePushNotifications();
+    const res = await enablePushNotifications(currentUser?.phone, 'owner');
     setPushPerm(getNotificationPermission());
     if (res.granted) {
       showToast('Check-in push alerts enabled! You will be notified whenever a resident checks in.');

@@ -1,4 +1,5 @@
 import { sendLocalPushNotification } from '../lib/firebaseNotifications';
+import { apiRequest } from '../lib/api';
 
 export interface BedRecord {
   id: string;
@@ -742,12 +743,51 @@ export const pgDataService = {
     list.unshift(item);
     localStorage.setItem(STORAGE_KEY_NOTIFICATIONS, JSON.stringify(list));
 
-    // Fire real browser/Firebase push notification if enabled
+    // Sync to Render backend so other devices receive it in real time + FCM push
+    apiRequest('/notifications', {
+      method: 'POST',
+      body: JSON.stringify({
+        type: item.type,
+        title: item.title,
+        message: item.message,
+        target_phone: item.target_phone,
+      }),
+    }).catch(() => {});
+
+    // Fire real browser/Firebase push notification if enabled on this device
     sendLocalPushNotification(item.title, item.message).catch(() => {});
     return item;
   },
 
-  markAllNotificationsRead(phone?: string): void {
+  async syncNotificationsFromServer(phone?: string, role: string = 'tenant'): Promise<NotificationRecord[]> {
+    try {
+      const qs = `?phone=${encodeURIComponent(phone || '')}&role=${encodeURIComponent(role)}`;
+      const remote = await apiRequest<NotificationRecord[]>(`/notifications${qs}`);
+      if (!Array.isArray(remote)) return this.getNotificationsForPhone(phone);
+
+      const local = this.getNotifications();
+      const existingIds = new Set(local.map((n) => n.id));
+      const newlyArrived: NotificationRecord[] = [];
+
+      for (const item of remote) {
+        if (!existingIds.has(item.id)) {
+          newlyArrived.push(item);
+          local.unshift(item);
+        }
+      }
+
+      if (newlyArrived.length > 0) {
+        localStorage.setItem(STORAGE_KEY_NOTIFICATIONS, JSON.stringify(local.slice(0, 150)));
+        const latestUnread = newlyArrived.find((n) => !n.read);
+        if (latestUnread) {
+          sendLocalPushNotification(latestUnread.title, latestUnread.message).catch(() => {});
+        }
+      }
+    } catch {}
+    return this.getNotificationsForPhone(phone);
+  },
+
+  markAllNotificationsRead(phone?: string, role: string = 'tenant'): void {
     const target = normalizePhone10(phone);
     const list = this.getNotifications().map((n) =>
       n.target_phone === 'all' || (target && normalizePhone10(n.target_phone) === target)
@@ -755,6 +795,10 @@ export const pgDataService = {
         : n
     );
     localStorage.setItem(STORAGE_KEY_NOTIFICATIONS, JSON.stringify(list));
+    apiRequest('/notifications/read-all', {
+      method: 'POST',
+      body: JSON.stringify({ phone: phone || '', role }),
+    }).catch(() => {});
   },
 
   getVacantBeds(): {

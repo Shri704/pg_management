@@ -142,6 +142,14 @@ export const StudentDashboardPage: React.FC = () => {
       return;
     }
     loadData();
+    // Sync cross-device notifications from Render backend every 15s
+    const pullNotifications = async () => {
+      const updated = await pgDataService.syncNotificationsFromServer(currentUser.phone, 'tenant');
+      setNotifications(updated);
+    };
+    pullNotifications();
+    const timer = setInterval(pullNotifications, 15_000);
+    return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -375,7 +383,7 @@ h1{margin:0 0 4px;font-size:20px}small{color:#666}.row{display:flex;justify-cont
 
   // ─── MODULE 5: FIREBASE / PUSH NOTIFICATIONS ───
   const handleEnablePush = async () => {
-    const res = await enablePushNotifications();
+    const res = await enablePushNotifications(currentUser?.phone, 'tenant');
     setPushPerm(getNotificationPermission());
     if (res.granted) {
       showNotice(

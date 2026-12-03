@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { CheckinService } from '../services/checkin.service.js';
+import { NotificationService } from '../services/notification.service.js';
 import { ApiResponseHelper } from '../utils/apiResponse.js';
 import { AuthenticatedRequest } from '../types/index.js';
 
@@ -19,6 +20,13 @@ export class CheckinController {
   static async submitCheckin(req: Request, res: Response, next: NextFunction): Promise<any> {
     try {
       const checkin = await CheckinService.submitCheckin(req.body);
+      // Automatically notify PG Owner across all devices + FCM push
+      NotificationService.create({
+        type: 'checkin',
+        title: `New Resident Check-in: ${req.body?.full_name || 'Resident'}`,
+        message: `${req.body?.full_name || 'A resident'} (+91 ${req.body?.phone || ''}) submitted check-in (${checkin?.reference_code || 'NEW'}). Open Check-in Requests to allot a bed.`,
+        target_phone: 'owner',
+      });
       return ApiResponseHelper.success(
         res,
         checkin,

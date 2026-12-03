@@ -5,6 +5,8 @@
  *   so rent reminders, payment confirmations, and emergency notices work immediately.
  */
 
+import { apiRequest } from './api';
+
 const TOKEN_STORAGE_KEY = 'pg_mate_fcm_token_v1';
 
 export interface FirebaseConfig {
@@ -49,7 +51,10 @@ export function getSavedFcmToken(): string | null {
   }
 }
 
-export async function enablePushNotifications(): Promise<{
+export async function enablePushNotifications(
+  phone?: string,
+  role?: string
+): Promise<{
   granted: boolean;
   token: string | null;
   mode: 'fcm' | 'web_push' | 'denied' | 'unsupported';
@@ -75,9 +80,19 @@ export async function enablePushNotifications(): Promise<{
 
     localStorage.setItem(TOKEN_STORAGE_KEY, token);
 
+    // Subscribe this device with the Render backend for cross-device push notifications
+    apiRequest('/notifications/subscribe', {
+      method: 'POST',
+      body: JSON.stringify({
+        token,
+        phone: phone || '',
+        role: role || 'tenant',
+      }),
+    }).catch(() => {});
+
     await sendLocalPushNotification(
       'PG Mate Notifications Active',
-      'You will now receive rent reminders, payment confirmations & PG announcements.'
+      'You will now receive live rent reminders, check-in alerts & PG announcements.'
     );
 
     return {
