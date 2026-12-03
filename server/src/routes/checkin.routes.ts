@@ -28,6 +28,7 @@ const checkinSubmissionSchema = z.object({
   emergency_contact_phone: z.string().optional(),
   emergency_contact_relation: z.string().optional(),
   permanent_address: z.string().optional(),
+  password: z.string().min(6, 'Password must be at least 6 characters'),
   notes: z.string().optional(),
   custom_fields: z.record(z.string()).optional(),
 });
@@ -35,7 +36,10 @@ const checkinSubmissionSchema = z.object({
 const admitStudentSchema = z.object({
   bed_id: z.string().optional(),
   room_number: z.string().optional(),
-  monthly_rent: z.number().positive().optional(),
+  bed_label: z.string().optional(),
+  phone: z.string().optional(),
+  full_name: z.string().optional(),
+  monthly_rent: z.number().nonnegative().optional(),
   deposit: z.number().nonnegative().optional(),
 });
 

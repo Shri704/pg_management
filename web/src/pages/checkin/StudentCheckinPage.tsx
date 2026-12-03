@@ -62,8 +62,9 @@ export const StudentCheckinPage: React.FC = () => {
     setLoginError('');
     setLoginLoading(true);
     try {
-      await authService.login(loginPhone.trim(), loginPassword);
-      navigate('/student/dashboard');
+      const cleanPhone = loginPhone.trim().replace(/\D/g, '');
+      await authService.login(cleanPhone, loginPassword);
+      navigate('/student/dashboard', { replace: true });
     } catch (err: any) {
       setLoginError(err.message || 'Login failed. Please check your phone and password.');
     } finally {
