@@ -81,6 +81,7 @@ export const AadhaarUploadVerifier: React.FC<AadhaarUploadVerifierProps> = ({
   const [result, setResult] = useState<AadhaarVerificationResult | null>(initialResult);
   const [showCameraModal, setShowCameraModal] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
 
   const stopCameraStream = () => {
     if (streamRef.current) {
@@ -161,28 +162,97 @@ export const AadhaarUploadVerifier: React.FC<AadhaarUploadVerifierProps> = ({
       return;
     }
 
-    try {
-      setShowCameraModal(true);
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: 'environment' },
-          width: { ideal: 1920 },
-          height: { ideal: 1080 },
-        },
-        audio: false,
-      });
-      streamRef.current = stream;
-      window.setTimeout(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.play().catch(() => {});
-        }
-      }, 60);
-    } catch {
-      stopCameraStream();
+    setShowCameraModal(true);
+    const ok = await startCameraStream('environment');
+    if (!ok) {
       setShowCameraModal(false);
-      // Graceful fallback to native camera capture input
+      // Graceful fallback to native camera capture input (opens phone's back camera)
       cameraFallbackInputRef.current?.click();
+    }
+  };
+
+  /**
+   * Start a camera stream for the requested side.
+   * Back camera strategy (works across Android Chrome, iOS Safari, Samsung Internet):
+   *  1. facingMode: { exact: 'environment' }
+   *  2. Pick a deviceId whose label contains back / rear / environment (last one = main lens on most Androids)
+   *  3. facingMode: { ideal: 'environment' }
+   */
+  const startCameraStream = async (facing: 'environment' | 'user'): Promise<boolean> => {
+    stopCameraStream();
+    setCameraError(null);
+
+    const baseRes = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+    const attempts: MediaStreamConstraints[] = [
+      { video: { ...baseRes, facingMode: { exact: facing } }, audio: false },
+    ];
+
+    let stream: MediaStream | null = null;
+    for (const c of attempts) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(c);
+        break;
+      } catch {
+        // try next strategy
+      }
+    }
+
+    // Strategy 2: choose camera by device label (labels are available after permission is granted once)
+    if (!stream) {
+      try {
+        // Ask permission once so device labels become visible
+        const tmp = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        tmp.getTracks().forEach((t) => t.stop());
+        const cams = devices.filter((d) => d.kind === 'videoinput');
+        const isBack = (label: string) => /back|rear|environment|world|main/i.test(label);
+        const matches = cams.filter((d) => (facing === 'environment' ? isBack(d.label) : !isBack(d.label)));
+        const chosen =
+          matches.length > 0
+            ? matches[facing === 'environment' ? matches.length - 1 : 0]
+            : cams.length > 1
+            ? cams[facing === 'environment' ? cams.length - 1 : 0]
+            : cams[0];
+        if (chosen?.deviceId) {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { ...baseRes, deviceId: { exact: chosen.deviceId } },
+            audio: false,
+          });
+        }
+      } catch {
+        // fall through
+      }
+    }
+
+    // Strategy 3: soft preference
+    if (!stream) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { ...baseRes, facingMode: { ideal: facing } },
+          audio: false,
+        });
+      } catch {
+        return false;
+      }
+    }
+
+    streamRef.current = stream;
+    setCameraFacing(facing);
+    window.setTimeout(() => {
+      if (videoRef.current && streamRef.current) {
+        videoRef.current.srcObject = streamRef.current;
+        videoRef.current.play().catch(() => {});
+      }
+    }, 60);
+    return true;
+  };
+
+  const flipCamera = async () => {
+    const next = cameraFacing === 'environment' ? 'user' : 'environment';
+    const ok = await startCameraStream(next);
+    if (!ok) {
+      setCameraError('Could not switch camera on this device.');
+      await startCameraStream(cameraFacing);
     }
   };
 
@@ -585,10 +655,21 @@ export const AadhaarUploadVerifier: React.FC<AadhaarUploadVerifierProps> = ({
                   autoPlay
                   playsInline
                   muted
-                  className="w-full h-full object-cover"
+                  className={`w-full h-full object-cover ${cameraFacing === 'user' ? '-scale-x-100' : ''}`}
                 />
                 {/* Aadhaar Alignment Frame */}
                 <div className="pointer-events-none absolute inset-4 rounded-xl border-2 border-dashed border-[#F2D7A4]/80" />
+                <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/60 text-[10px] font-bold text-[#F2D7A4]">
+                  {cameraFacing === 'environment' ? 'Back Camera' : 'Front Camera'}
+                </span>
+                <button
+                  type="button"
+                  onClick={flipCamera}
+                  className="absolute bottom-2 right-2 px-3 py-1.5 rounded-full bg-black/65 border border-[#D1A450]/60 text-[11px] font-bold text-[#FFF5E1] flex items-center gap-1.5"
+                >
+                  <RefreshCw className="w-3.5 h-3.5 text-[#D1A450]" />
+                  <span>Switch to {cameraFacing === 'environment' ? 'Front' : 'Back'}</span>
+                </button>
               </div>
 
               {cameraError && (
