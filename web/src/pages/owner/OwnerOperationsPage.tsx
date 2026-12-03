@@ -18,6 +18,7 @@ import {
 } from '../../services/ownerOps.service';
 import { useAppDialog } from '../../components/AppDialog';
 import { uploadToCloudinary } from '../../lib/cloudinary';
+import { apiRequest } from '../../lib/api';
 import { formatCurrency } from '../../lib/utils';
 import {
   Building2,
@@ -152,7 +153,7 @@ export const OwnerOperationsPage: React.FC<{ initialTab?: OpsTab }> = ({ initial
   const handleAddProperty = (e: React.FormEvent) => {
     e.preventDefault();
     if (!pgName.trim()) return;
-    ownerOpsService.addProperty({
+    const createdProp = ownerOpsService.addProperty({
       name: pgName.trim(),
       address: pgAddress.trim(),
       phone: pgPhone.trim(),
@@ -166,6 +167,16 @@ export const OwnerOperationsPage: React.FC<{ initialTab?: OpsTab }> = ({ initial
       upi_id: pgUpiId.trim(),
       status: 'Active',
     });
+    if (pgUpiId.trim()) {
+      apiRequest('/uploads/owner-payment-qr', {
+        method: 'PUT',
+        body: JSON.stringify({
+          property_id: currentUser?.propertyId || createdProp.id,
+          pg_name: createdProp.name,
+          upi_id: pgUpiId.trim(),
+        }),
+      }).catch(() => {});
+    }
     setPgName('');
     setPgAddress('');
     setPgEmail('');
@@ -180,8 +191,18 @@ export const OwnerOperationsPage: React.FC<{ initialTab?: OpsTab }> = ({ initial
     showToast('Uploading UPI QR to Cloudinary...');
     const url = await uploadToCloudinary(file, 'pg-mate/upi-qr');
     ownerOpsService.updateProperty(propId, { upi_qr_image: url });
+    const prop = ownerOpsService.getProperties().find((p) => p.id === propId);
+    apiRequest('/uploads/owner-payment-qr', {
+      method: 'PUT',
+      body: JSON.stringify({
+        property_id: currentUser?.propertyId || propId,
+        pg_name: prop?.name || currentUser?.orgName || 'PG Mate',
+        upi_id: prop?.upi_id || '',
+        qr_image_url: url,
+      }),
+    }).catch(() => {});
     loadAll();
-    showToast('Property UPI QR code uploaded!');
+    showToast('Property UPI QR code uploaded & synced to residents!');
   };
 
   const handleVerifyUpi = (sub: UpiSubmissionRecord, decision: 'Verified' | 'Rejected') => {

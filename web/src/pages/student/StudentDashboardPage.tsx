@@ -18,6 +18,8 @@ import {
 } from '../../lib/firebaseNotifications';
 import { useAppDialog } from '../../components/AppDialog';
 import { uploadToCloudinary } from '../../lib/cloudinary';
+import { ownerOpsService } from '../../services/ownerOps.service';
+import { apiRequest } from '../../lib/api';
 import { formatCurrency } from '../../lib/utils';
 import appLogo from '../../assets/logo.png';
 import bannerLounge from '../../assets/banner-lounge.jpg';
@@ -81,9 +83,12 @@ export const StudentDashboardPage: React.FC = () => {
 
   const [toast, setToast] = useState('');
 
-  // Pay confirmation modal
+  // Pay QR modal (shows PG Owner's Payment QR Code & UPI ID)
   const [payingRequest, setPayingRequest] = useState<PaymentRequestRecord | null>(null);
   const [paymentRef, setPaymentRef] = useState('');
+  const [paymentScreenshot, setPaymentScreenshot] = useState('');
+  const [ownerQr, setOwnerQr] = useState<{ pg_name?: string; upi_id?: string; qr_image_url?: string } | null>(null);
+  const [copiedUpi, setCopiedUpi] = useState(false);
 
   // Module 2: Room Change Request modal
   const [showRoomChangeModal, setShowRoomChangeModal] = useState(false);
@@ -143,6 +148,29 @@ export const StudentDashboardPage: React.FC = () => {
       return;
     }
     loadData();
+    // Sync PG Owner's Payment QR Code & UPI ID (from backend + local fallback)
+    const fetchOwnerQr = async () => {
+      try {
+        const qs = currentUser.propertyId ? `?propertyId=${encodeURIComponent(currentUser.propertyId)}` : '';
+        const remoteQr = await apiRequest<{ pg_name?: string; upi_id?: string; qr_image_url?: string } | null>(
+          `/uploads/owner-payment-qr${qs}`
+        );
+        if (remoteQr && (remoteQr.qr_image_url || remoteQr.upi_id)) {
+          setOwnerQr(remoteQr);
+          return;
+        }
+      } catch {}
+      const localProps = ownerOpsService.getProperties();
+      const activeProp = localProps.find((p) => p.upi_qr_image || p.upi_id) || localProps[0];
+      if (activeProp) {
+        setOwnerQr({
+          pg_name: activeProp.name,
+          upi_id: activeProp.upi_id,
+          qr_image_url: activeProp.upi_qr_image,
+        });
+      }
+    };
+    fetchOwnerQr();
     // Sync cross-device notifications from Render backend every 15s
     const pullNotifications = async () => {
       const updated = await pgDataService.syncNotificationsFromServer(currentUser.phone, 'tenant');
@@ -274,18 +302,46 @@ export const StudentDashboardPage: React.FC = () => {
     showNotice('Room change request sent to PG Management!');
   };
 
-  // ─── MODULE 3: PAYMENTS & RECEIPT DOWNLOAD ───
+  // ─── MODULE 3: PAYMENTS & OWNER QR CODE ───
+  const handlePaymentScreenshot = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    showNotice('Uploading payment screenshot...');
+    const url = await uploadToCloudinary(file, 'pg-mate/payment-proofs');
+    setPaymentScreenshot(url);
+    showNotice('Payment screenshot attached!');
+  };
+
   const handleConfirmPayRequest = (e: React.FormEvent) => {
     e.preventDefault();
     if (!payingRequest) return;
-    pgDataService.markPaymentRequestPaid(
-      payingRequest.id,
-      paymentRef.trim() || `UPI-${Date.now().toString().slice(-6)}`
-    );
+    const utr = paymentRef.trim() || `UPI-${Date.now().toString().slice(-6)}`;
+
+    try {
+      ownerOpsService.addUpiSubmission({
+        property_id: currentUser?.propertyId || 'default',
+        resident_name: displayName,
+        resident_phone: resident?.phone || currentUser?.phone || '',
+        room_number: resident?.room_number || 'Allotted',
+        amount: payingRequest.amount,
+        billing_month: payingRequest.billing_month,
+        utr_number: utr,
+        screenshot_data: paymentScreenshot || undefined,
+      });
+    } catch {}
+
+    pgDataService.addNotification({
+      type: 'payment_confirmation',
+      title: `UPI Payment Proof: ${displayName}`,
+      message: `${displayName} submitted UTR ${utr} for ${formatCurrency(payingRequest.amount)} (${payingRequest.billing_month}). Open PG Operations → UPI Verification to confirm.`,
+      target_phone: 'owner',
+    });
+
     setPayingRequest(null);
     setPaymentRef('');
+    setPaymentScreenshot('');
     loadData();
-    showNotice(`Payment of ${formatCurrency(payingRequest.amount)} recorded! Receipt is ready.`);
+    showNotice(`Payment proof (UTR: ${utr}) submitted! PG Owner has been notified to verify.`);
   };
 
   const handleQuickPayMonthlyRent = () => {
@@ -294,19 +350,21 @@ export const StudentDashboardPage: React.FC = () => {
       setPayingRequest(pendingReq);
       return;
     }
-    if (resident) {
-      pgDataService.toggleCurrentMonthPaid(resident.id, true);
-      pgDataService.addNotification({
-        type: 'payment_confirmation',
-        title: `Rent Paid (${pgDataService.getCurrentMonthLabel()})`,
-        message: `Monthly rent of ${formatCurrency(resident.monthly_rent)} confirmed.`,
-        target_phone: resident.phone,
-      });
-      loadData();
-      showNotice(`Monthly rent of ${formatCurrency(resident.monthly_rent)} marked as Paid!`);
-    } else {
-      showNotice('Payment recorded! Receipt generated.');
-    }
+    // Always open PG Owner Payment QR Code screen for the current month's rent
+    setPayingRequest({
+      id: `rent-${Date.now()}`,
+      resident_id: resident?.id || currentUser?.id || 'res',
+      resident_phone: resident?.phone || currentUser?.phone || '',
+      resident_name: displayName,
+      room_number: resident?.room_number || 'Allotted',
+      amount: monthlyRentDisplay,
+      billing_month: pgDataService.getCurrentMonthLabel(),
+      billing_month_key: pgDataService.getCurrentMonthKey(),
+      due_date: rentInfo?.nextDueDate || pgDataService.getCurrentMonthLabel(),
+      note: `Monthly PG Rent for ${pgBrand}`,
+      status: 'pending',
+      created_at: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+    });
   };
 
   const handleDownloadReceipt = (req: PaymentRequestRecord) => {
@@ -1584,16 +1642,21 @@ h1{margin:0 0 4px;font-size:20px}small{color:#666}.row{display:flex;justify-cont
         </nav>
       </div>
 
-      {/* Pay Request Confirmation Modal */}
+      {/* PG Owner Payment QR Code Modal */}
       {payingRequest &&
         createPortal(
-          <div className="fixed inset-0 z-[9990] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
-            <div className="bg-gradient-to-b from-[#5C3311] to-[#2E1A05] border border-[#D1A450]/50 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4 text-[#FFF5E1] animate-scale-in">
+          <div className="fixed inset-0 z-[9990] flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+            <div className="bg-gradient-to-b from-[#5C3311] to-[#2E1A05] border border-[#D1A450]/50 rounded-3xl p-5 sm:p-6 max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-2xl space-y-4 text-[#FFF5E1] animate-scale-in">
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-black text-[#FFF5E1] flex items-center gap-2">
-                  <CreditCard className="w-5 h-5 text-[#D1A450]" />
-                  <span>Confirm Rent Payment</span>
-                </h3>
+                <div>
+                  <h3 className="text-base font-black text-[#FFF5E1] flex items-center gap-2">
+                    <CreditCard className="w-5 h-5 text-[#D1A450]" />
+                    <span>Scan PG Owner Payment QR</span>
+                  </h3>
+                  <p className="text-[11px] text-[#F2D7A4]">
+                    {ownerQr?.pg_name || pgBrand} • {payingRequest.billing_month}
+                  </p>
+                </div>
                 <button
                   onClick={() => setPayingRequest(null)}
                   className="p-1.5 rounded-xl bg-[#2E1A05]/80 text-[#F2D7A4]"
@@ -1601,25 +1664,101 @@ h1{margin:0 0 4px;font-size:20px}small{color:#666}.row{display:flex;justify-cont
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="p-4 rounded-2xl bg-[#2E1A05]/80 border border-[#A66B2E]/45 space-y-1">
-                <p className="text-xs text-[#D1A450] font-bold uppercase">{payingRequest.billing_month}</p>
-                <p className="text-2xl font-black text-[#FFF5E1]">{formatCurrency(payingRequest.amount)}</p>
-                <p className="text-xs text-[#F2D7A4]">{payingRequest.note}</p>
+
+              {/* Amount & PG Owner QR Display */}
+              <div className="p-4 rounded-2xl bg-[#2E1A05]/85 border border-[#D1A450]/45 text-center space-y-3">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#D1A450] block">
+                    Payable Amount
+                  </span>
+                  <p className="text-2xl font-black text-[#FFF5E1]">
+                    {formatCurrency(payingRequest.amount)}
+                  </p>
+                </div>
+
+                {ownerQr?.qr_image_url ? (
+                  <div className="bg-white p-2.5 rounded-2xl inline-block shadow-md">
+                    <img
+                      src={ownerQr.qr_image_url}
+                      alt="PG Owner Payment QR Code"
+                      className="w-48 h-48 object-contain mx-auto"
+                    />
+                  </div>
+                ) : ownerQr?.upi_id ? (
+                  <div className="bg-white p-2.5 rounded-2xl inline-block shadow-md">
+                    <img
+                      src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(
+                        `upi://pay?pa=${ownerQr.upi_id}&pn=${ownerQr.pg_name || pgBrand}&am=${payingRequest.amount}&cu=INR`
+                      )}`}
+                      alt="PG Owner UPI QR"
+                      className="w-48 h-48 object-contain mx-auto"
+                    />
+                  </div>
+                ) : (
+                  <div className="p-4 rounded-xl bg-[#5C3311]/50 border border-[#A66B2E]/45 text-xs text-[#F2D7A4]">
+                    PG Owner has not uploaded a Payment QR code yet. Ask your PG Owner to add their UPI ID / QR in <strong>PG Operations → PGs &amp; UPI QR</strong>.
+                  </div>
+                )}
+
+                {ownerQr?.upi_id && (
+                  <div className="flex items-center justify-center gap-2 pt-1">
+                    <span className="px-3 py-1 rounded-lg bg-[#5C3311] border border-[#A66B2E]/50 text-xs font-mono text-[#FFF5E1]">
+                      {ownerQr.upi_id}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(ownerQr.upi_id || '');
+                        setCopiedUpi(true);
+                        setTimeout(() => setCopiedUpi(false), 2000);
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-[#D1A450] text-[#2E1A05] font-black text-[11px]"
+                    >
+                      {copiedUpi ? 'Copied ✓' : 'Copy UPI'}
+                    </button>
+                  </div>
+                )}
+
+                {ownerQr?.upi_id && (
+                  <a
+                    href={`upi://pay?pa=${encodeURIComponent(ownerQr.upi_id)}&pn=${encodeURIComponent(
+                      ownerQr.pg_name || pgBrand
+                    )}&am=${payingRequest.amount}&cu=INR&tn=${encodeURIComponent(
+                      `PG Rent ${payingRequest.billing_month}`
+                    )}`}
+                    className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] font-black text-xs flex items-center justify-center gap-2 shadow-md"
+                  >
+                    <CreditCard className="w-4 h-4" />
+                    <span>Open UPI App (GPay / PhonePe / Paytm)</span>
+                  </a>
+                )}
               </div>
+
+              {/* Submit UTR & Screenshot Proof for Owner Verification */}
               <form onSubmit={handleConfirmPayRequest} className="space-y-3">
                 <div>
                   <label className="block text-xs font-bold text-[#F2D7A4] mb-1">
-                    UPI Transaction ID / Reference (Optional)
+                    UPI UTR / Transaction Reference <span className="text-[#D1A450]">*</span>
                   </label>
                   <input
                     type="text"
+                    required
                     value={paymentRef}
                     onChange={(e) => setPaymentRef(e.target.value)}
-                    placeholder="e.g. UPI-4328910293 or Cash"
+                    placeholder="Enter 12-digit UTR number after paying"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#2E1A05] border border-[#A66B2E]/55 text-xs text-[#FFF5E1] placeholder:text-[#F2D7A4]/45 focus:outline-none focus:border-[#D1A450]"
                   />
                 </div>
-                <div className="flex items-center gap-2.5 pt-2">
+
+                <div>
+                  <label className="flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-[#2E1A05]/80 border border-dashed border-[#D1A450]/50 text-xs font-bold text-[#F2D7A4] cursor-pointer">
+                    <Camera className="w-4 h-4 text-[#D1A450]" />
+                    <span>{paymentScreenshot ? 'Screenshot Attached ✓' : 'Upload Payment Screenshot (Optional)'}</span>
+                    <input type="file" accept="image/*" onChange={handlePaymentScreenshot} className="hidden" />
+                  </label>
+                </div>
+
+                <div className="flex items-center gap-2.5 pt-1">
                   <button
                     type="button"
                     onClick={() => setPayingRequest(null)}
@@ -1631,7 +1770,7 @@ h1{margin:0 0 4px;font-size:20px}small{color:#666}.row{display:flex;justify-cont
                     type="submit"
                     className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#FFF5E1] via-[#F2D7A4] to-[#D1A450] text-[#2E1A05] font-black text-xs shadow-lg"
                   >
-                    Confirm &amp; Pay
+                    Submit Payment Proof
                   </button>
                 </div>
               </form>

@@ -4,6 +4,44 @@ import { ApiResponseHelper } from '../utils/apiResponse.js';
 
 export const uploadRouter = Router();
 
+// In-memory store for PG Owner's Payment QR Code & UPI ID (accessible cross-device by residents)
+interface OwnerPaymentQr {
+  property_id: string;
+  pg_name: string;
+  upi_id: string;
+  qr_image_url?: string;
+  updated_at: string;
+}
+const ownerPaymentQrStore = new Map<string, OwnerPaymentQr>();
+
+/**
+ * Save PG Owner's Payment QR Code & UPI ID
+ * PUT /api/v1/uploads/owner-payment-qr
+ */
+uploadRouter.put('/owner-payment-qr', (req: Request, res: Response) => {
+  const { property_id = 'default', pg_name = 'PG Mate', upi_id = '', qr_image_url = '' } = req.body || {};
+  const record: OwnerPaymentQr = {
+    property_id: String(property_id),
+    pg_name: String(pg_name),
+    upi_id: String(upi_id).trim(),
+    qr_image_url: qr_image_url ? String(qr_image_url) : undefined,
+    updated_at: new Date().toISOString(),
+  };
+  ownerPaymentQrStore.set(record.property_id, record);
+  ownerPaymentQrStore.set('default', record);
+  return ApiResponseHelper.success(res, record, 'Owner payment QR saved');
+});
+
+/**
+ * Get PG Owner's Payment QR Code & UPI ID for Resident Pay screen
+ * GET /api/v1/uploads/owner-payment-qr
+ */
+uploadRouter.get('/owner-payment-qr', (req: Request, res: Response) => {
+  const propertyId = String(req.query.propertyId || 'default');
+  const record = ownerPaymentQrStore.get(propertyId) || ownerPaymentQrStore.get('default') || null;
+  return ApiResponseHelper.success(res, record);
+});
+
 /**
  * Signed Cloudinary Upload Endpoint
  * POST /api/v1/uploads/cloudinary
