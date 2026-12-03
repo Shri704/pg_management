@@ -83,13 +83,13 @@ export const OwnerOperationsPage: React.FC<{ initialTab?: OpsTab }> = ({ initial
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
   const [toast, setToast] = useState('');
 
-  // Property Add Form
+  // Property Add Form (blank — owner enters real PG details)
   const [pgName, setPgName] = useState('');
   const [pgAddress, setPgAddress] = useState('');
   const [pgPhone, setPgPhone] = useState(currentUser?.phone || '');
   const [pgEmail, setPgEmail] = useState('');
   const [pgUpiId, setPgUpiId] = useState('');
-  const [pgDefaultRent, setPgDefaultRent] = useState('8500');
+  const [pgDefaultRent, setPgDefaultRent] = useState('');
 
   // Expense Add Form
   const [expCategory, setExpCategory] = useState<ExpenseCategory>('Electricity');
@@ -153,16 +153,16 @@ export const OwnerOperationsPage: React.FC<{ initialTab?: OpsTab }> = ({ initial
     if (!pgName.trim()) return;
     ownerOpsService.addProperty({
       name: pgName.trim(),
-      address: pgAddress.trim() || 'Bengaluru, Karnataka',
+      address: pgAddress.trim(),
       phone: pgPhone.trim(),
-      email: pgEmail.trim() || 'owner@pgmate.in',
-      description: 'Managed PG Property',
-      facilities: ['Wi-Fi', 'CCTV', 'Power Backup', 'Housekeeping'],
-      rules: 'Quiet hours after 10:30 PM.',
-      checkin_time: '12:00 PM',
-      checkout_time: '11:00 AM',
-      default_rent: Number(pgDefaultRent) || 8500,
-      upi_id: pgUpiId.trim() || 'pgmate@upi',
+      email: pgEmail.trim(),
+      description: '',
+      facilities: [],
+      rules: '',
+      checkin_time: '',
+      checkout_time: '',
+      default_rent: Number(pgDefaultRent) || 0,
+      upi_id: pgUpiId.trim(),
       status: 'Active',
     });
     setPgName('');
@@ -236,12 +236,12 @@ export const OwnerOperationsPage: React.FC<{ initialTab?: OpsTab }> = ({ initial
     e.preventDefault();
     if (!stfName.trim()) return;
     ownerOpsService.addStaff({
-      property_id: selectedPgId === 'all' ? properties[0]?.id || 'pg-main-1' : selectedPgId,
+      property_id: selectedPgId === 'all' ? properties[0]?.id || '' : selectedPgId,
       full_name: stfName.trim(),
       phone: stfPhone.trim(),
       role: stfRole,
-      salary: Number(stfSalary) || 12000,
-      daily_task: stfTask.trim() || `${stfRole} daily duties`,
+      salary: Number(stfSalary) || 0,
+      daily_task: stfTask.trim(),
     });
     setStfName('');
     setStfPhone('');

@@ -138,13 +138,13 @@ const nowTimeReadable = () =>
   new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
 
 const DEFAULT_MESS_MENU: DayMessMenu[] = [
-  { day: 'Monday', breakfast: 'Idli, Vada & Sambar', lunch: 'Rice, Dal Tadka, Mix Veg, Curd', snacks: 'Tea & Samosa', dinner: 'Chapati, Paneer Butter Masala, Rice' },
-  { day: 'Tuesday', breakfast: 'Poha & Boiled Eggs / Fruits', lunch: 'Jeera Rice, Rajma, Salad', snacks: 'Coffee & Biscuits', dinner: 'Phulka, Aloo Gobi, Dal Fry' },
-  { day: 'Wednesday', breakfast: 'Masala Dosa & Chutney', lunch: 'Rice, Sambar, Bhindi Fry', snacks: 'Tea & Pakoda', dinner: 'Veg Pulao / Egg Curry & Raita' },
-  { day: 'Thursday', breakfast: 'Aloo Paratha & Curd', lunch: 'Rice, Chole, Cucumber Salad', snacks: 'Tea & Sandwich', dinner: 'Chapati, Dal Makhani, Rice' },
-  { day: 'Friday', breakfast: 'Upma & Kesari Bath', lunch: 'Rice, Kadhi Pakoda, Dry Sabzi', snacks: 'Coffee & Puffs', dinner: 'Chapati, Veg Kurma, Fried Rice' },
-  { day: 'Saturday', breakfast: 'Puri Bhaji', lunch: 'Lemon Rice, Dal, Papad', snacks: 'Tea & Bhel', dinner: 'Chapati, Matar Paneer, Sweet' },
-  { day: 'Sunday', breakfast: 'Chole Bhature / Bread Omelette', lunch: 'Special Veg/Chicken Biryani & Raita', snacks: 'Tea & Cake', dinner: 'Light Khichdi, Roti & Sabzi' },
+  { day: 'Monday', breakfast: '', lunch: '', snacks: '', dinner: '' },
+  { day: 'Tuesday', breakfast: '', lunch: '', snacks: '', dinner: '' },
+  { day: 'Wednesday', breakfast: '', lunch: '', snacks: '', dinner: '' },
+  { day: 'Thursday', breakfast: '', lunch: '', snacks: '', dinner: '' },
+  { day: 'Friday', breakfast: '', lunch: '', snacks: '', dinner: '' },
+  { day: 'Saturday', breakfast: '', lunch: '', snacks: '', dinner: '' },
+  { day: 'Sunday', breakfast: '', lunch: '', snacks: '', dinner: '' },
 ];
 
 export const ROLE_PERMISSIONS_MATRIX: {
@@ -188,28 +188,9 @@ export const ownerOpsService = {
     localStorage.setItem(KEYS.AUDIT, JSON.stringify(list.slice(0, 60)));
   },
 
-  // ─── MODULE 2: MULTI-PG PROPERTIES ───
-  getProperties(defaultPgName?: string, defaultPhone?: string): PgPropertyRecord[] {
-    const existing = readJson<PgPropertyRecord[]>(KEYS.PROPERTIES, []);
-    if (existing.length > 0) return existing;
-    const primary: PgPropertyRecord = {
-      id: 'pg-main-1',
-      name: defaultPgName || 'Main PG Residence',
-      address: 'Main Road, Bengaluru, Karnataka',
-      phone: defaultPhone || '9999999999',
-      email: 'owner@pgmate.in',
-      description: 'Safe, modern paying guest accommodation with high-speed Wi-Fi and daily housekeeping.',
-      facilities: ['High-Speed Wi-Fi', '24x7 Power Backup', 'CCTV Security', 'RO Water', 'Housekeeping'],
-      rules: 'Quiet hours after 10:30 PM. Visitors allowed at reception only.',
-      checkin_time: '12:00 PM',
-      checkout_time: '11:00 AM',
-      default_rent: 8500,
-      upi_id: 'pgmate@upi',
-      status: 'Active',
-      created_at: todayReadable(),
-    };
-    localStorage.setItem(KEYS.PROPERTIES, JSON.stringify([primary]));
-    return [primary];
+  // ─── MODULE 2: MULTI-PG PROPERTIES (100% Dynamic — Owner adds real properties) ───
+  getProperties(_defaultPgName?: string, _defaultPhone?: string): PgPropertyRecord[] {
+    return readJson<PgPropertyRecord[]>(KEYS.PROPERTIES, []);
   },
 
   saveProperties(list: PgPropertyRecord[]): void {

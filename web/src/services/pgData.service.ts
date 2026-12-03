@@ -328,7 +328,7 @@ export const pgDataService = {
       checkin_iso: isoDate,
       paid_months: [],
       police_verification_status: 'Pending Submission',
-      police_station_name: 'Koramangala Police Station',
+      police_station_name: residentData.police_station_name || '',
     };
 
     const residents = this.getResidents();
@@ -713,29 +713,7 @@ export const pgDataService = {
       const stored = localStorage.getItem(STORAGE_KEY_NOTIFICATIONS);
       if (stored) return JSON.parse(stored);
     } catch {}
-    // Seed 2 helpful welcome notices on first visit
-    const initial: NotificationRecord[] = [
-      {
-        id: 'notif-welcome-1',
-        type: 'notice',
-        title: 'Welcome to PG Mate Residence',
-        message: 'Check your monthly rent, room details, complaints & PG announcements anytime from this portal.',
-        target_phone: 'all',
-        created_at: formatDateReadable(new Date()),
-        read: false,
-      },
-      {
-        id: 'notif-maint-1',
-        type: 'maintenance',
-        title: 'Scheduled Water Tank Cleaning',
-        message: 'Routine overhead tank cleaning is scheduled Sunday 10:00 AM – 11:30 AM.',
-        target_phone: 'all',
-        created_at: formatDateReadable(new Date()),
-        read: false,
-      },
-    ];
-    localStorage.setItem(STORAGE_KEY_NOTIFICATIONS, JSON.stringify(initial));
-    return initial;
+    return [];
   },
 
   getNotificationsForPhone(phone?: string): NotificationRecord[] {

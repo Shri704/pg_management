@@ -122,7 +122,7 @@ export const QrPosterPage: React.FC = () => {
   const [wifiSsid, setWifiSsid] = useState(
     `${(currentUser?.orgName || 'PG').replace(/\s+/g, '_')}_5G`
   );
-  const [wifiPassword, setWifiPassword] = useState('Welcome@2026');
+  const [wifiPassword, setWifiPassword] = useState('');
   const [wardenPhone, setWardenPhone] = useState(currentUser?.phone || '');
   const [curfewTime, setCurfewTime] = useState('10:30 PM');
   const [securityDeposit, setSecurityDeposit] = useState('5000');

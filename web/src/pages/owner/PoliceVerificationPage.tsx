@@ -27,12 +27,21 @@ export const PoliceVerificationPage: React.FC = () => {
   const [selectedResident, setSelectedResident] = useState<ResidentRecord | null>(null);
   const [viewMode, setViewMode] = useState<'register' | 'singleForm'>('register');
 
-  // Police Station jurisdiction info
-  const [policeStation, setPoliceStation] = useState('Koramangala Police Station, South-East Division');
-  const [pgAddress, setPgAddress] = useState('Plot 42, 5th Cross, Koramangala 4th Block, Bengaluru, Karnataka - 560034');
-  const [ownerName, setOwnerName] = useState(currentUser?.full_name || 'Rajesh Kumar');
-  const [pgName, setPgName] = useState(currentUser?.orgName || 'Royal Luxury PG & Coliving');
-  const [ownerPhone, setOwnerPhone] = useState(currentUser?.phone || '9876543210');
+  // Police Station jurisdiction info (loaded dynamically from Owner PG Profile)
+  const savedProfile = (() => {
+    try {
+      const raw = localStorage.getItem(`pg_owner_profile_${currentUser?.phone || ''}`);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  })();
+
+  const [policeStation, setPoliceStation] = useState<string>(savedProfile.policeStation || '');
+  const [pgAddress, setPgAddress] = useState<string>(savedProfile.pgAddress || '');
+  const [ownerName, setOwnerName] = useState<string>(savedProfile.ownerName || currentUser?.full_name || '');
+  const [pgName, setPgName] = useState<string>(savedProfile.pgName || currentUser?.orgName || '');
+  const [ownerPhone, setOwnerPhone] = useState<string>(currentUser?.phone || '');
 
   useEffect(() => {
     loadData();

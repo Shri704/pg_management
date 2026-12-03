@@ -405,11 +405,11 @@ h1{margin:0 0 4px;font-size:20px}small{color:#666}.row{display:flex;justify-cont
   const paidRequests = paymentRequests.filter((r) => r.status === 'paid');
   const unreadNotifs = notifications.filter((n) => !n.read).length;
 
-  const pgBrand = currentUser?.orgName || 'PG Mate Residence';
+  const pgBrand = currentUser?.orgName || 'PG Mate';
   const displayName = resident?.full_name || currentUser?.full_name || 'Resident';
   const avatarPhoto = resident?.photo_url || localPhoto;
-  const monthlyRentDisplay = resident?.monthly_rent || 8000;
-  const securityDepositDisplay = resident?.deposit_amount || monthlyRentDisplay;
+  const monthlyRentDisplay = resident?.monthly_rent || 0;
+  const securityDepositDisplay = resident?.deposit_amount || 0;
   const extraCharges = resident?.extra_charges || { electricity: 0, laundry: 0 };
 
   const filteredNotices =
