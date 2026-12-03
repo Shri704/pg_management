@@ -76,6 +76,7 @@ export const StudentDashboardPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
   const [resident, setResident] = useState<ResidentRecord | undefined>(undefined);
   const [paymentRequests, setPaymentRequests] = useState<PaymentRequestRecord[]>([]);
+  const [myUpiHistory, setMyUpiHistory] = useState<any[]>([]);
   const [complaints, setComplaints] = useState<ComplaintRecord[]>([]);
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
   const [roomChangeReqs, setRoomChangeReqs] = useState<RoomChangeRequestRecord[]>([]);
@@ -171,10 +172,18 @@ export const StudentDashboardPage: React.FC = () => {
       }
     };
     fetchOwnerQr();
-    // Sync cross-device notifications from Render backend every 15s
+    // Sync cross-device notifications & resident's live UPI payment history every 15s
     const pullNotifications = async () => {
       const updated = await pgDataService.syncNotificationsFromServer(currentUser.phone, 'tenant');
       setNotifications(updated);
+      try {
+        const payResp = await apiRequest<{ payments: any[] }>(
+          `/uploads/upi-payments?phone=${encodeURIComponent(currentUser.phone || '')}`
+        );
+        if (payResp && Array.isArray(payResp.payments)) {
+          setMyUpiHistory(payResp.payments);
+        }
+      } catch {}
     };
     pullNotifications();
     const timer = setInterval(pullNotifications, 15_000);
@@ -327,7 +336,7 @@ export const StudentDashboardPage: React.FC = () => {
 
     try {
       // 1. Submit to live Render backend (validates duplicate UTR & pushes instant alert to PG Owner's phone!)
-      await apiRequest('/uploads/upi-payments', {
+      const createdPay = await apiRequest<any>('/uploads/upi-payments', {
         method: 'POST',
         body: JSON.stringify({
           property_id: currentUser?.propertyId || 'default',
@@ -340,6 +349,9 @@ export const StudentDashboardPage: React.FC = () => {
           screenshot_data: paymentScreenshot || undefined,
         }),
       });
+      if (createdPay) {
+        setMyUpiHistory((prev) => [createdPay, ...prev]);
+      }
     } catch (err: any) {
       if (err?.message?.toLowerCase().includes('already been submitted')) {
         await showAlert({
@@ -1038,13 +1050,95 @@ h1{margin:0 0 4px;font-size:20px}small{color:#666}.row{display:flex;justify-cont
 
             {/* Payment History & Download Receipts */}
             <div className="gform-card p-5 sm:p-6 space-y-3">
-              <h3 className="text-sm font-black text-[#FFF5E1]">Payment History &amp; Receipts</h3>
-              {paidRequests.length === 0 ? (
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-black text-[#FFF5E1]">Payment History &amp; Receipts</h3>
+                <span className="text-[11px] font-bold text-emerald-300">
+                  Total Paid:{' '}
+                  {formatCurrency(
+                    myUpiHistory
+                      .filter((p) => p.status === 'Verified')
+                      .reduce((s, p) => s + Number(p.amount || 0), 0) +
+                      paidRequests.reduce((s, r) => s + Number(r.amount || 0), 0)
+                  )}
+                </span>
+              </div>
+
+              {myUpiHistory.length === 0 && paidRequests.length === 0 ? (
                 <p className="text-xs text-[#F2D7A4]/80">
-                  Completed rent payments and downloadable receipts will appear here.
+                  Your submitted rent payments, verification status &amp; downloadable receipts will appear here.
                 </p>
               ) : (
                 <div className="space-y-2.5">
+                  {myUpiHistory.map((p) => (
+                    <div
+                      key={p.id}
+                      className="p-3.5 rounded-2xl bg-[#2E1A05]/75 border border-[#A66B2E]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="flex items-start gap-3">
+                        {p.screenshot_data && (
+                          <a href={p.screenshot_data} target="_blank" rel="noreferrer" className="shrink-0">
+                            <img
+                              src={p.screenshot_data}
+                              alt="Payment Receipt"
+                              className="w-11 h-11 rounded-xl object-cover border border-[#D1A450]/50"
+                            />
+                          </a>
+                        )}
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-sm font-black text-[#FFF5E1]">
+                              {formatCurrency(p.amount)}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase border ${
+                                p.status === 'Verified'
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : p.status === 'Rejected'
+                                  ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                  : 'bg-amber-50 text-amber-700 border-amber-200'
+                              }`}
+                            >
+                              {p.status === 'Verified' ? 'Verified & Paid' : p.status}
+                            </span>
+                            <span className="text-[11px] text-[#D1A450] font-semibold">
+                              {p.billing_month}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-[#F2D7A4] mt-0.5 font-mono">
+                            UTR: {p.utr_number} • {p.verified_at ? `Verified ${p.verified_at}` : `Submitted ${p.submitted_at}`}
+                          </p>
+                        </div>
+                      </div>
+
+                      {p.status === 'Verified' && (
+                        <button
+                          onClick={() =>
+                            handleDownloadReceipt({
+                              id: p.id,
+                              resident_id: resident?.id || '',
+                              resident_phone: p.resident_phone,
+                              resident_name: p.resident_name,
+                              room_number: p.room_number,
+                              amount: p.amount,
+                              billing_month: p.billing_month,
+                              billing_month_key: '',
+                              due_date: '',
+                              note: 'Verified UPI Payment',
+                              status: 'paid',
+                              created_at: p.submitted_at,
+                              paid_at: p.verified_at || p.submitted_at,
+                              payment_ref: p.utr_number,
+                            })
+                          }
+                          className="px-3.5 py-2 rounded-xl bg-[#5C3311] hover:bg-[#A66B2E]/60 border border-[#D1A450]/45 text-[#FFF5E1] font-bold text-xs flex items-center justify-center gap-1.5 transition shrink-0"
+                        >
+                          <Download className="w-3.5 h-3.5 text-[#D1A450]" />
+                          <span>Download Receipt</span>
+                        </button>
+                      )}
+                    </div>
+                  ))}
+
                   {paidRequests.map((req) => (
                     <div
                       key={req.id}
