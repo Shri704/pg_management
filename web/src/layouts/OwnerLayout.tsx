@@ -103,58 +103,6 @@ export const OwnerLayout: React.FC = () => {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-        {/* Top Navbar — Deep Espresso Champagne Gold */}
-        <header className="h-14 md:h-16 bg-[#2E1A05]/95 border-b border-[#A66B2E]/35 px-4 md:px-8 flex items-center justify-between shrink-0 shadow-md">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <img
-              src={appLogo}
-              alt="PG Mate"
-              className="md:hidden w-11 h-8 object-contain shrink-0 drop-shadow-sm"
-            />
-            <div className="min-w-0">
-              <div className="text-sm font-black text-white leading-tight truncate">
-                {currentUser?.orgName || 'PG Mate'}
-              </div>
-              <div className="text-[10px] text-amber-300 font-semibold md:hidden">
-                PG Mate Owner
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            <NavLink
-              to="/owner/police-verification"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 text-blue-100 text-xs font-bold hover:bg-white/20 transition border border-white/15"
-            >
-              <ShieldCheck size={14} className="text-amber-300" />
-              <span>Police</span>
-            </NavLink>
-
-            <NavLink
-              to="/owner/qr-poster"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 text-blue-100 text-xs font-bold hover:bg-white/20 transition border border-white/15"
-            >
-              <QrCode size={14} className="text-amber-300" />
-              <span>Wall QR</span>
-            </NavLink>
-
-            <NavLink
-              to="/owner/profile"
-              className={({ isActive }) =>
-                `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition border ${
-                  isActive
-                    ? 'bg-amber-400 text-[#09215E] border-amber-300 shadow-sm'
-                    : 'bg-white/10 hover:bg-white/20 text-white border-white/15'
-                }`
-              }
-              title="PG Profile & Settings"
-            >
-              <UserCircle2 size={16} />
-              <span>Profile</span>
-            </NavLink>
-          </div>
-        </header>
-
         {/* Dynamic Page Outlet with bottom padding on mobile for floating pill nav */}
         <main className="flex-1 overflow-y-auto p-4 md:p-8 pb-28 md:pb-8">
           <Outlet />

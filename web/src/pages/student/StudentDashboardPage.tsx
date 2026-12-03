@@ -419,8 +419,8 @@ h1{margin:0 0 4px;font-size:20px}small{color:#666}.row{display:flex;justify-cont
 
   return (
     <div className="min-h-[100dvh] pg-ambient-bg pb-28 md:pb-12">
-      {/* Top Header — Deep Espresso Champagne Gold */}
-      <header className="bg-[#2E1A05]/95 border-b border-[#A66B2E]/35 px-4 md:px-6 py-3 sticky top-0 z-20 shadow-md">
+      {/* Desktop-only Top Tab Bar (Mobile uses clean full-screen + floating pill bottom tabs) */}
+      <header className="hidden md:block bg-[#2E1A05]/95 border-b border-[#A66B2E]/35 px-6 py-3 sticky top-0 z-20 shadow-md">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
